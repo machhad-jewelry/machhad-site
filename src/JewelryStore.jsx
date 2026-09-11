@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useRef } from "react";
-import { ShoppingBag, X, Plus, CreditCard, Truck, Landmark, Smartphone, Lock, Package, BarChart3, Coins, Boxes, Users, Eye, ChevronLeft, ChevronRight, Tag, Shield, Mic, MicOff, Gem, Type, Mail, Contact, Heart, Search, Home, LayoutGrid } from "lucide-react";
+import { ShoppingBag, X, Plus, CreditCard, Truck, Landmark, Smartphone, Lock, Package, BarChart3, Coins, Boxes, Users, Eye, ChevronLeft, ChevronRight, Tag, Shield, Mic, MicOff, Gem, Type, Mail, Contact, Heart, Search, Home, LayoutGrid, SlidersHorizontal, ArrowUpDown, Minus, Clock } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from "recharts";
 import { supabase } from "./supabaseClient";
 import { downloadInvoicePdf, formatInvoiceNumber } from "./invoicePdf";
@@ -516,16 +516,16 @@ const LOGO_SRC =
   "2dmpZ6qBzgu76l/YXVnjT7zS83ZcPI2qzEG2t3dQb2/L9Lrzf1Kl29EB2dkJ/Qree/r44CX02VQKJKVSKQBpzHS3zD9XHZNKpWiqzsiLjNOhuVuzZo2xZg2wcePM8Cr+HMfjROb8eCwLkUwmaWRkhLZsOZTv/7990R3XqfXlBPJIq/HFUvlmF+0spmT1iM2B/9T3/xPd87judUSWiP7/aGwOZX3QKztWR3PY+VMciP5sZeXlDKiX+f0sjv8UeCi+PosTM75emXjeLGbx/1+Zm5WlWRytPp5dKy/nDTieQZ5W" +
   "unF2gF8cx1JuedZ6ncUs/rRyN4vZdTG7VmbglDv1Pp5y4fX2VkMMLS1bpurlzw708Y//7NjNYhazmMUs/q81EKZvZs9pAfrnQDabxSxmMYtZzGIWM4tjCTE8ryJT+hVoBTqLWcxiFrOYxSz+L8YRRTNmMYtZzGIWs5jFLIBZ42AWs5jFLGYxi//dm/xM/d0s2W4Ws5jFLGYxi/8lON7yjjyDxsYsZjGLWcxiFrP4X4xZA2EWs5jFLGYxi1nMYhazmMUsZjGL/634fwHhKxAUo7XsVQAAAABJRU5ErkJggg==";
 const THEME = {
-  bg: "#111111",
-  bgSoft: "#1B1B1B",
+  bg: "#121212",
+  bgSoft: "#1C1C1C",
   surface: "#1A1A1A",
-  surfaceLine: "rgba(201,162,75,0.16)",
-  gold: "#8C6D2E",
-  goldSoft: "#C9A24B",
-  goldBright: "#E8C468",
+  surfaceLine: "rgba(201,162,75,0.18)",
+  gold: "#C9A24B",
+  goldSoft: "#E8C468",
+  goldBright: "#F0D48A",
   ivory: "#F1EDE6",
   ivoryDim: "#A39C92",
-  garnet: "#9A3454",
+  garnet: "#C9524F",
 };
 
 const CURRENCIES = [
@@ -792,6 +792,7 @@ const T = {
     ],
   },
   heroTitle: { ar: "جواهر تُحاك بالضوء", en: "Jewels Woven in Light", fr: "Des Bijoux Tissés de Lumière" },
+  heroEyebrow: { ar: "أنيقة، هادفة، أنتِ", en: "Elegant, Meaningful, You", fr: "Élégant, Significatif, Vous" },
   heroSub: {
     ar: "خواتم وقلائد وأساور، ومسابح أحجار كريمة، مصنوعة يدويًا لتُروى قصتها جيلًا بعد جيل.",
     en: "Rings, necklaces, bracelets, and gemstone prayer beads — handcrafted to be told for generations.",
@@ -825,6 +826,16 @@ const T = {
   },
   visitorCountLabel: { ar: "عدد الزوار", en: "Visitors", fr: "Visiteurs" },
   rights: { ar: "جميع الحقوق محفوظة", en: "All rights reserved", fr: "Tous droits réservés" },
+  footerCustomerCare: { ar: "خدمة العملاء", en: "Customer Care", fr: "Service Client" },
+  footerAboutUs: { ar: "من نحن", en: "About Us", fr: "À Propos" },
+  footerShipping: { ar: "الشحن والتوصيل", en: "Shipping", fr: "Livraison" },
+  footerReturns: { ar: "الإرجاع والاستبدال", en: "Returns", fr: "Retours" },
+  footerFaq: { ar: "الأسئلة الشائعة", en: "FAQ", fr: "FAQ" },
+  footerLegal: { ar: "قانوني", en: "Legal", fr: "Légal" },
+  footerPrivacy: { ar: "سياسة الخصوصية", en: "Privacy Policy", fr: "Politique de Confidentialité" },
+  footerTerms: { ar: "الشروط والأحكام", en: "Terms & Conditions", fr: "Conditions Générales" },
+  footerLanguage: { ar: "اللغة", en: "Language", fr: "Langue" },
+  footerPayment: { ar: "طرق الدفع", en: "Payment Methods", fr: "Moyens de Paiement" },
   checkoutNote: {
     ar: "هذا عرض تجريبي — الدفع الفعلي يُضاف عند ربط المتجر ببوابة دفع.",
     en: "This is a demo — real payment activates once connected to a payment gateway.",
@@ -1165,6 +1176,34 @@ const T = {
   baseCurrencyFixed: { ar: "العملة الأساسية (ثابتة)", en: "Base Currency (fixed)", fr: "Devise de Base (fixe)" },
   saveRates: { ar: "حفظ أسعار الصرف", en: "Save Exchange Rates", fr: "Enregistrer les Taux" },
   ratesSaved: { ar: "تم تحديث أسعار الصرف", en: "Exchange rates updated", fr: "Taux de change mis à jour" },
+
+  // فلاتر وترتيب واجهة المتجر — إضافات إعادة التصميم (بدون أي تغيير بالـ backend)
+  filtersLabel: { ar: "الفلاتر", en: "Filters", fr: "Filtres" },
+  sortLabel: { ar: "الترتيب", en: "Sort", fr: "Trier" },
+  filterMaterialLabel: { ar: "المعدن", en: "Material", fr: "Matériau" },
+  filterPurityLabel: { ar: "العيار", en: "Purity", fr: "Pureté" },
+  filterPriceUpTo: { ar: "السعر حتى", en: "Price up to", fr: "Prix jusqu'à" },
+  filterDiscountOnlyLabel: { ar: "عروض فقط", en: "On Sale Only", fr: "En Promotion" },
+  clearFilters: { ar: "مسح الفلاتر", en: "Clear Filters", fr: "Effacer les Filtres" },
+  applyFilters: { ar: "عرض النتائج", en: "Show Results", fr: "Afficher les Résultats" },
+  allMaterials: { ar: "كل المعادن", en: "All Materials", fr: "Tous les Matériaux" },
+  allPurities: { ar: "كل العيارات", en: "All Purities", fr: "Toutes les Puretés" },
+  sortFeatured: { ar: "مُختارة", en: "Featured", fr: "En Vedette" },
+  sortNewest: { ar: "الأحدث", en: "Newest", fr: "Plus Récent" },
+  sortPriceAsc: { ar: "السعر: من الأقل", en: "Price: Low to High", fr: "Prix Croissant" },
+  sortPriceDesc: { ar: "السعر: من الأعلى", en: "Price: High to Low", fr: "Prix Décroissant" },
+  sortPopular: { ar: "الأكثر مشاهدة", en: "Most Viewed", fr: "Les Plus Vus" },
+  quickViewLabel: { ar: "عرض سريع", en: "Quick View", fr: "Aperçu Rapide" },
+  viewFullDetails: { ar: "عرض تفاصيل المنتج", en: "View Full Product", fr: "Voir le Produit Complet" },
+  weightTotalLabel: { ar: "الإجمالي", en: "Total", fr: "Total" },
+  noSearchResults: { ar: "لا توجد نتائج مطابقة", en: "No matching results", fr: "Aucun résultat trouvé" },
+  recentSearchesLabel: { ar: "عمليات بحث سابقة", en: "Recent Searches", fr: "Recherches Récentes" },
+  popularSearchesLabel: { ar: "عمليات بحث رائجة", en: "Popular Searches", fr: "Recherches Populaires" },
+  clearLabel: { ar: "مسح", en: "Clear", fr: "Effacer" },
+  almostGoneTitle: { ar: "شارف على النفاد", en: "Almost Gone", fr: "Presque Épuisé" },
+  lowStockBadge: { ar: "متبقي", en: "Only", fr: "Il reste" },
+  saleBannerTitle: { ar: "عروض حصرية الآن", en: "Exclusive Offers Now", fr: "Offres Exclusives" },
+  saleBannerCta: { ar: "تسوّق العروض", en: "Shop the Sale", fr: "Voir les Offres" },
 };
 
 const PAYMENT_METHODS = [
@@ -1409,7 +1448,7 @@ function ProductCarousel({ title, products, lang, isRTL, displayFont, fmtPrice, 
   if (!products || products.length === 0) return null;
   return (
     <section className="px-5 sm:px-10 pt-14 pb-2">
-      <p className="text-center text-[11px] uppercase mb-6" style={{ color: THEME.ivoryDim, letterSpacing: "0.2em" }}>
+      <p className="text-center text-2xl sm:text-3xl mb-6" style={{ color: THEME.ivory, fontFamily: displayFont, fontWeight: 600 }}>
         {title}
       </p>
       <div className="relative">
@@ -1432,10 +1471,10 @@ function ProductCarousel({ title, products, lang, isRTL, displayFont, fmtPrice, 
                     type="button"
                     aria-label={favorites?.has(p.id) ? T.removeFromFavorites[lang] : T.addToFavorites[lang]}
                     onClick={(e) => { e.stopPropagation(); onToggleFavorite(p.id); }}
-                    className="absolute top-1.5 w-7 h-7 rounded-full flex items-center justify-center"
-                    style={{ [isRTL ? "left" : "right"]: 6, background: "rgba(17,17,17,0.55)", border: `1px solid ${THEME.surfaceLine}` }}
+                    className="absolute top-1.5 w-7 h-7 rounded-full flex items-center justify-center transition-opacity hover:opacity-80"
+                    style={{ [isRTL ? "left" : "right"]: 6, background: "rgba(255,255,255,0.92)", boxShadow: "0 1px 4px rgba(15,23,42,0.16)" }}
                   >
-                    <Heart size={13} color={favorites?.has(p.id) ? THEME.garnet : THEME.ivory} fill={favorites?.has(p.id) ? THEME.garnet : "none"} />
+                    <Heart size={13} color={favorites?.has(p.id) ? THEME.garnet : "#1A1A1A"} fill={favorites?.has(p.id) ? THEME.garnet : "none"} />
                   </button>
                 )}
               </div>
@@ -1671,7 +1710,7 @@ function ImageLightbox({ product, startIndex, isRTL, onClose, onIndexChange }) {
       </div>
 
       {total > 1 && (
-        <p className="mt-3 text-xs" dir="ltr" style={{ color: THEME.ivoryDim }} onClick={(e) => e.stopPropagation()}>
+        <p className="mt-3 text-xs" dir="ltr" style={{ color: "rgba(255,255,255,0.75)" }} onClick={(e) => e.stopPropagation()}>
           {pos + 1} / {total}
         </p>
       )}
@@ -1682,7 +1721,7 @@ function ImageLightbox({ product, startIndex, isRTL, onClose, onIndexChange }) {
             <button
               key={idx}
               onClick={() => goTo(i)}
-              className="w-10 h-10 rounded-sm overflow-hidden flex-shrink-0"
+              className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0"
               style={{ border: `1px solid ${i === pos ? THEME.gold : THEME.surfaceLine}` }}
             >
               <img src={thumbs[idx] || images[idx]} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -1690,6 +1729,90 @@ function ImageLightbox({ product, startIndex, isRTL, onClose, onIndexChange }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+// Quick View: نافذة معاينة سريعة فوق شبكة المنتجات (بدون فتح صفحة التفاصيل الكاملة) — تعيد
+// استخدام نفس بيانات المنتج ونفس addToCart/openProduct الممرّرة من الجذر، بدون أي منطق جديد
+function QuickViewModal({ product, lang, isRTL, displayFont, bodyFont, fmtPrice, onClose, onViewFull, onAddToCart, favorites, onToggleFavorite, metalGramRateFor, metalGramPrices, ratingSummary }) {
+  const [qty, setQty] = useState(1);
+  const [size, setSize] = useState(product?.sizes?.[0] || null);
+  if (!product) return null;
+  const rating = ratingSummary?.(product.id);
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ background: "rgba(15,23,42,0.5)" }} onClick={onClose}>
+      <div
+        className="dr-modal w-full max-w-2xl grid grid-cols-1 sm:grid-cols-2 overflow-hidden max-h-[88vh]"
+        style={{ background: THEME.surface, borderRadius: 6 }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div style={{ aspectRatio: "1/1", background: THEME.bgSoft }}>
+          <ProductVisual product={product} variant="full" />
+        </div>
+        <div className="p-6 sm:p-7 overflow-y-auto" style={{ fontFamily: bodyFont }}>
+          <button onClick={onClose} className="absolute top-4" style={{ [isRTL ? "left" : "right"]: 16 }} aria-label={T.close?.[lang] || "Close"}>
+            <X size={18} color={THEME.ivoryDim} />
+          </button>
+          <h2 style={{ fontFamily: displayFont, color: THEME.ivory, fontSize: "1.35rem" }}>{product.name[lang]}</h2>
+          {rating && (
+            <div className="flex items-center gap-1.5 mt-2">
+              <StarRating value={rating.avg} size={12} />
+              <span className="text-[11px]" style={{ color: THEME.ivoryDim }}>({rating.count})</span>
+            </div>
+          )}
+          <div className="mt-3 flex items-center gap-2 flex-wrap">
+            <span className="text-lg" style={{ color: THEME.ivory }}>{fmtPrice(product.price)}</span>
+            {product.originalPrice > product.price && (
+              <>
+                <span className="text-sm line-through" style={{ color: THEME.ivoryDim }}>{fmtPrice(product.originalPrice)}</span>
+                <span className="text-[11px] px-1.5 py-0.5 rounded-lg" style={{ color: "#FFFFFF", background: THEME.garnet }}>-{Math.round((1 - product.price / product.originalPrice) * 100)}%</span>
+              </>
+            )}
+          </div>
+          {product.saleMethod === "weight" && product.weightGrams > 0 && (
+            <p className="text-xs mt-2" style={{ color: THEME.ivoryDim }}>
+              {product.weightGrams}{T.gramLabelShort[lang]} · {T.perGramLabel[lang]}: {fmtPrice(metalGramRateFor(product, metalGramPrices) || 0)}
+            </p>
+          )}
+          {product.desc?.[lang] && (
+            <p className="text-xs mt-4 leading-relaxed" style={{ color: THEME.ivoryDim }}>{product.desc[lang]}</p>
+          )}
+          {product.sizes && product.sizes.length > 0 && (
+            <div className="mt-4">
+              <p className="text-[10px] uppercase mb-2" style={{ color: THEME.ivoryDim, letterSpacing: "0.12em" }}>{T.sizeLabel[lang]}</p>
+              <div className="flex flex-wrap gap-2">
+                {product.sizes.map((s) => (
+                  <button key={s} onClick={() => setSize(s)} className="w-9 h-9 rounded-full border text-xs"
+                    style={{ borderColor: size === s ? THEME.gold : THEME.surfaceLine, background: size === s ? THEME.gold : "transparent", color: size === s ? "#FFFFFF" : THEME.ivory }}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="mt-5 flex items-center gap-3">
+            <div className="flex items-center border rounded-full" style={{ borderColor: THEME.surfaceLine }}>
+              <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="w-8 h-8 flex items-center justify-center" aria-label="-"><Minus size={12} color={THEME.ivory} /></button>
+              <span className="w-6 text-center text-sm" style={{ color: THEME.ivory }}>{qty}</span>
+              <button onClick={() => setQty((q) => Math.min(product.stock || 99, q + 1))} className="w-8 h-8 flex items-center justify-center" aria-label="+"><Plus size={12} color={THEME.ivory} /></button>
+            </div>
+            <button
+              onClick={() => { onAddToCart(product, size, qty); onClose(); }}
+              className="flex-1 py-3 rounded-lg text-xs uppercase dr-btn-gold"
+              style={{ letterSpacing: "0.12em" }}
+            >
+              {T.addToCart[lang]}
+            </button>
+            <button onClick={() => onToggleFavorite(product.id)} aria-label={T.addToFavorites[lang]} className="w-11 h-11 rounded-full border flex items-center justify-center flex-shrink-0" style={{ borderColor: THEME.surfaceLine }}>
+              <Heart size={16} color={favorites.has(product.id) ? THEME.garnet : THEME.ivory} fill={favorites.has(product.id) ? THEME.garnet : "none"} />
+            </button>
+          </div>
+          <button onClick={onViewFull} className="mt-4 text-[11px] underline" style={{ color: THEME.ivoryDim }}>
+            {T.viewFullDetails[lang]}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -1958,7 +2081,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
   return (
     <div className="max-w-xl mx-auto">
       {/* توليد الصنف بالذكاء الاصطناعي */}
-      <div className="mb-6 p-4 rounded-sm" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
+      <div className="mb-6 p-4 rounded-lg" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
         <p className="text-xs uppercase tracking-widest mb-2" style={{ color: THEME.goldSoft }}>{T.aiGenerate[lang]}</p>
         <div className="flex gap-2 mb-2">
           <textarea
@@ -1966,7 +2089,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
             onChange={(e) => setAiDesc(e.target.value)}
             placeholder={T.aiDescPlaceholder[lang]}
             rows={2}
-            className="flex-1 px-3 py-2 rounded-sm text-sm"
+            className="flex-1 px-3 py-2 rounded-lg text-sm"
             style={inputStyle}
           />
           <button
@@ -1974,7 +2097,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
             onClick={toggleListening}
             disabled={!speechSupported}
             title={speechSupported ? T.aiMicLabel[lang] : T.micNotSupported[lang]}
-            className="px-3 rounded-sm border flex-shrink-0"
+            className="px-3 rounded-lg border flex-shrink-0"
             style={{
               borderColor: listening ? THEME.gold : THEME.surfaceLine,
               background: listening ? "rgba(140,109,46,0.15)" : "transparent",
@@ -1995,7 +2118,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
           type="button"
           onClick={generateWithAi}
           disabled={aiLoading || !aiDesc.trim()}
-          className="px-4 py-2 rounded-sm text-xs uppercase tracking-widest dr-btn-gold"
+          className="px-4 py-2 rounded-lg text-xs uppercase tracking-widest dr-btn-gold"
           style={aiLoading || !aiDesc.trim() ? { opacity: 0.5, cursor: "not-allowed" } : undefined}
         >
           {aiLoading ? T.aiGenerating[lang] : T.aiGenerate[lang]}
@@ -2008,7 +2131,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
         <div className="flex flex-wrap gap-3 mb-2">
           {form.images.map((src, idx) => (
             <div key={idx} className="relative w-16 h-16">
-              <img src={src} alt="" className="w-full h-full object-cover rounded-sm" style={{ border: `1px solid ${THEME.surfaceLine}` }} />
+              <img src={src} alt="" className="w-full h-full object-cover rounded-lg" style={{ border: `1px solid ${THEME.surfaceLine}` }} />
               <button
                 type="button"
                 onClick={() => removeImage(idx)}
@@ -2021,7 +2144,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
           ))}
           {form.images.length < 6 && (
             <label
-              className="w-16 h-16 rounded-sm flex items-center justify-center text-xs cursor-pointer"
+              className="w-16 h-16 rounded-lg flex items-center justify-center text-xs cursor-pointer"
               style={{ border: `1px dashed ${THEME.surfaceLine}`, color: THEME.ivoryDim }}
             >
               +
@@ -2033,19 +2156,19 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-        <input placeholder={T.nameAr[lang]} value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
-        <input placeholder={T.nameEn[lang]} value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
-        <input placeholder={T.nameFr[lang]} value={form.nameFr} onChange={(e) => setForm({ ...form, nameFr: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+        <input placeholder={T.nameAr[lang]} value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+        <input placeholder={T.nameEn[lang]} value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+        <input placeholder={T.nameFr[lang]} value={form.nameFr} onChange={(e) => setForm({ ...form, nameFr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-        <input placeholder={T.materialLabel[lang] + " (AR)"} value={form.matAr} onChange={(e) => setForm({ ...form, matAr: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
-        <input placeholder={T.materialLabel[lang] + " (EN)"} value={form.matEn} onChange={(e) => setForm({ ...form, matEn: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
-        <input placeholder={T.materialLabel[lang] + " (FR)"} value={form.matFr} onChange={(e) => setForm({ ...form, matFr: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+        <input placeholder={T.materialLabel[lang] + " (AR)"} value={form.matAr} onChange={(e) => setForm({ ...form, matAr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+        <input placeholder={T.materialLabel[lang] + " (EN)"} value={form.matEn} onChange={(e) => setForm({ ...form, matEn: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+        <input placeholder={T.materialLabel[lang] + " (FR)"} value={form.matFr} onChange={(e) => setForm({ ...form, matFr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-        <textarea placeholder={T.descLabel[lang] + " (AR)"} value={form.descAr} onChange={(e) => setForm({ ...form, descAr: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} rows={2} />
-        <textarea placeholder={T.descLabel[lang] + " (EN)"} value={form.descEn} onChange={(e) => setForm({ ...form, descEn: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} rows={2} />
-        <textarea placeholder={T.descLabel[lang] + " (FR)"} value={form.descFr} onChange={(e) => setForm({ ...form, descFr: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} rows={2} />
+        <textarea placeholder={T.descLabel[lang] + " (AR)"} value={form.descAr} onChange={(e) => setForm({ ...form, descAr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} rows={2} />
+        <textarea placeholder={T.descLabel[lang] + " (EN)"} value={form.descEn} onChange={(e) => setForm({ ...form, descEn: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} rows={2} />
+        <textarea placeholder={T.descLabel[lang] + " (FR)"} value={form.descFr} onChange={(e) => setForm({ ...form, descFr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} rows={2} />
       </div>
 
       <div className="mb-3">
@@ -2054,7 +2177,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
           <button
             type="button"
             onClick={() => setForm({ ...form, saleMethod: "piece" })}
-            className="flex-1 px-3 py-2 rounded-sm text-sm border"
+            className="flex-1 px-3 py-2 rounded-lg text-sm border"
             style={{ borderColor: form.saleMethod === "piece" ? THEME.gold : THEME.surfaceLine, color: form.saleMethod === "piece" ? THEME.goldSoft : THEME.ivoryDim }}
           >
             {T.saleByPiece[lang]}
@@ -2062,7 +2185,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
           <button
             type="button"
             onClick={() => setForm({ ...form, saleMethod: "weight" })}
-            className="flex-1 px-3 py-2 rounded-sm text-sm border"
+            className="flex-1 px-3 py-2 rounded-lg text-sm border"
             style={{ borderColor: form.saleMethod === "weight" ? THEME.gold : THEME.surfaceLine, color: form.saleMethod === "weight" ? THEME.goldSoft : THEME.ivoryDim }}
           >
             {T.saleByWeight[lang]}
@@ -2073,7 +2196,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
         <div>
           <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.categoryLabel[lang]}</label>
-          <select value={form.cat} onChange={(e) => onCategoryChange(e.target.value)} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle}>
+          <select value={form.cat} onChange={(e) => onCategoryChange(e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle}>
             {categories.map((c) => (
               <option key={c.id} value={c.id} style={{ background: THEME.surface }}>{c.name[lang]}</option>
             ))}
@@ -2082,20 +2205,20 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
         {!isWeightSale && (
           <div>
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.priceLabel[lang]}</label>
-            <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+            <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
           </div>
         )}
         <div>
           <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.originalPriceLabel[lang]}</label>
-          <input type="number" value={form.originalPrice} onChange={(e) => setForm({ ...form, originalPrice: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+          <input type="number" value={form.originalPrice} onChange={(e) => setForm({ ...form, originalPrice: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
         </div>
         <div>
           <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.costLabel[lang]}</label>
-          <input type="number" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+          <input type="number" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
         </div>
         <div>
           <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.stockLabel[lang]}</label>
-          <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+          <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
         </div>
       </div>
 
@@ -2103,7 +2226,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
           <div>
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.metalTypeLabel[lang]}</label>
-            <select value={form.metalType} onChange={(e) => setForm({ ...form, metalType: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle}>
+            <select value={form.metalType} onChange={(e) => setForm({ ...form, metalType: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle}>
               <option value="gold" style={{ background: THEME.surface }}>{T.metalTypeGold[lang]}</option>
               <option value="silver" style={{ background: THEME.surface }}>{T.metalTypeSilver[lang]}</option>
             </select>
@@ -2111,7 +2234,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
           {form.metalType === "gold" ? (
             <div>
               <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.karatLabel[lang]}</label>
-              <select value={form.goldKarat} onChange={(e) => setForm({ ...form, goldKarat: Number(e.target.value) })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle}>
+              <select value={form.goldKarat} onChange={(e) => setForm({ ...form, goldKarat: Number(e.target.value) })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle}>
                 {GOLD_KARATS.map((k) => (
                   <option key={k} value={k} style={{ background: THEME.surface }}>{k}</option>
                 ))}
@@ -2120,7 +2243,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
           ) : (
             <div>
               <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.silverTypeLabel[lang]}</label>
-              <select value={form.silverType} onChange={(e) => setForm({ ...form, silverType: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle}>
+              <select value={form.silverType} onChange={(e) => setForm({ ...form, silverType: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle}>
                 <option value="male" style={{ background: THEME.surface }}>{T.silverTypeMale[lang]}</option>
                 <option value="female" style={{ background: THEME.surface }}>{T.silverTypeFemale[lang]}</option>
               </select>
@@ -2128,11 +2251,11 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
           )}
           <div>
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.weightGramsLabel[lang]}</label>
-            <input type="number" value={form.weightGrams} onChange={(e) => setForm({ ...form, weightGrams: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+            <input type="number" value={form.weightGrams} onChange={(e) => setForm({ ...form, weightGrams: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
           </div>
           <div>
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.computedPriceLabel[lang]}</label>
-            <div className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle}>
+            <div className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle}>
               {weightPricePreview > 0 ? `$${weightPricePreview}` : T.weightPriceMissingRate[lang]}
             </div>
           </div>
@@ -2141,7 +2264,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
 
       <div className="mb-3">
         <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.colorLabel[lang]}</label>
-        <input type="color" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} className="w-16 h-9 rounded-sm border" style={{ borderColor: THEME.surfaceLine, background: "transparent" }} />
+        <input type="color" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} className="w-16 h-9 rounded-lg border" style={{ borderColor: THEME.surfaceLine, background: "transparent" }} />
       </div>
 
       {selectedCategory?.requiresRingSize && (
@@ -2152,7 +2275,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
             placeholder="16, 17, 18"
             value={form.sizesText}
             onChange={(e) => setForm({ ...form, sizesText: e.target.value })}
-            className="w-full px-3 py-2 rounded-sm text-sm"
+            className="w-full px-3 py-2 rounded-lg text-sm"
             style={inputStyle}
           />
         </div>
@@ -2163,13 +2286,13 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
           {selectedCategory?.requiresBeadCount && (
             <div>
               <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.beadCountLabel[lang]}</label>
-              <input type="number" value={form.beadCount} onChange={(e) => setForm({ ...form, beadCount: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+              <input type="number" value={form.beadCount} onChange={(e) => setForm({ ...form, beadCount: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
             </div>
           )}
           {selectedCategory?.requiresBeadSize && (
             <div>
               <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.beadSizeLabel[lang]}</label>
-              <input type="text" placeholder={T.beadSizePlaceholder[lang]} value={form.beadSize} onChange={(e) => setForm({ ...form, beadSize: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+              <input type="text" placeholder={T.beadSizePlaceholder[lang]} value={form.beadSize} onChange={(e) => setForm({ ...form, beadSize: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
             </div>
           )}
         </div>
@@ -2185,7 +2308,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
         <select
           value={form.rep}
           onChange={(e) => setForm({ ...form, rep: e.target.value })}
-          className="w-full px-3 py-2 rounded-sm text-sm"
+          className="w-full px-3 py-2 rounded-lg text-sm"
           style={inputStyle}
         >
           <option value="" style={{ background: THEME.surface }}>{T.selectRep[lang]}</option>
@@ -2201,7 +2324,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
           {COUNTRIES.map((c) => (
             <button
               key={c.id} type="button" onClick={() => toggleCountry(c.id)}
-              className="px-3 py-1.5 rounded-sm text-xs border"
+              className="px-3 py-1.5 rounded-lg text-xs border"
               style={{
                 borderColor: form.countries.includes(c.id) ? THEME.gold : THEME.surfaceLine,
                 color: form.countries.includes(c.id) ? THEME.goldSoft : THEME.ivoryDim,
@@ -2214,7 +2337,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       </div>
 
       {msg && <p className="text-sm mb-3" style={{ color: THEME.goldSoft }}>{msg}</p>}
-      <button onClick={submit} disabled={saving} className="w-full py-3 rounded-sm text-sm tracking-widest uppercase dr-btn-gold" style={{ opacity: saving ? 0.6 : 1, cursor: saving ? "not-allowed" : "pointer" }}>
+      <button onClick={submit} disabled={saving} className="w-full py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold" style={{ opacity: saving ? 0.6 : 1, cursor: saving ? "not-allowed" : "pointer" }}>
         {saving ? T.uploadingImages[lang] : T.saveProduct[lang]}
       </button>
     </div>
@@ -2294,10 +2417,10 @@ function AdminReps({ lang, reps, setReps }) {
           value={newRep}
           onChange={(e) => setNewRep(e.target.value)}
           placeholder={T.repNamePlaceholder[lang]}
-          className="flex-1 px-3 py-2 rounded-sm text-sm"
+          className="flex-1 px-3 py-2 rounded-lg text-sm"
           style={inputStyle}
         />
-        <button onClick={addRep} className="px-4 py-2 rounded-sm text-xs uppercase tracking-widest dr-btn-gold">
+        <button onClick={addRep} className="px-4 py-2 rounded-lg text-xs uppercase tracking-widest dr-btn-gold">
           {T.addRep[lang]}
         </button>
       </div>
@@ -2308,7 +2431,7 @@ function AdminReps({ lang, reps, setReps }) {
         {reps.map((r, idx) => (
           <div
             key={idx}
-            className="flex flex-wrap items-center gap-2 p-3 rounded-sm"
+            className="flex flex-wrap items-center gap-2 p-3 rounded-lg"
             style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}
           >
             {editingIdx === idx ? (
@@ -2316,15 +2439,15 @@ function AdminReps({ lang, reps, setReps }) {
                 <input
                   value={editValue}
                   onChange={(e) => setEditValue(e.target.value)}
-                  className="flex-1 px-3 py-1.5 rounded-sm text-sm"
+                  className="flex-1 px-3 py-1.5 rounded-lg text-sm"
                   style={inputStyle}
                 />
-                <button onClick={() => saveEdit(idx)} className="text-xs px-3 py-1.5 rounded-sm dr-btn-gold">
+                <button onClick={() => saveEdit(idx)} className="text-xs px-3 py-1.5 rounded-lg dr-btn-gold">
                   {T.saveChanges[lang]}
                 </button>
                 <button
                   onClick={() => setEditingIdx(null)}
-                  className="text-xs px-3 py-1.5 rounded-sm border"
+                  className="text-xs px-3 py-1.5 rounded-lg border"
                   style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                 >
                   {T.confirmCancel[lang]}
@@ -2334,12 +2457,12 @@ function AdminReps({ lang, reps, setReps }) {
               <>
                 <span className="flex-1 text-sm" style={{ color: THEME.ivory }}>{r}</span>
                 <span className="text-xs" style={{ color: THEME.ivoryDim }}>{T.confirmDeleteRep[lang]}</span>
-                <button onClick={() => deleteRep(idx)} className="text-xs px-3 py-1.5 rounded-sm dr-btn-gold">
+                <button onClick={() => deleteRep(idx)} className="text-xs px-3 py-1.5 rounded-lg dr-btn-gold">
                   {T.confirmYes[lang]}
                 </button>
                 <button
                   onClick={() => setConfirmIdx(null)}
-                  className="text-xs px-3 py-1.5 rounded-sm border"
+                  className="text-xs px-3 py-1.5 rounded-lg border"
                   style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                 >
                   {T.confirmCancel[lang]}
@@ -2350,14 +2473,14 @@ function AdminReps({ lang, reps, setReps }) {
                 <span className="flex-1 text-sm" style={{ color: THEME.ivory }}>{r}</span>
                 <button
                   onClick={() => startEdit(idx)}
-                  className="text-xs px-3 py-1.5 rounded-sm border"
+                  className="text-xs px-3 py-1.5 rounded-lg border"
                   style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                 >
                   {T.editProduct[lang]}
                 </button>
                 <button
                   onClick={() => setConfirmIdx(idx)}
-                  className="text-xs px-3 py-1.5 rounded-sm border"
+                  className="text-xs px-3 py-1.5 rounded-lg border"
                   style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                 >
                   {T.deleteProduct[lang]}
@@ -2414,11 +2537,11 @@ function CategoryRuleFields({ lang, form, setForm, inputStyle }) {
       <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.categoryImageLabel[lang]}</label>
       <div className="flex items-center gap-3 mb-3">
         {form.image ? (
-          <img src={form.image} alt="" className="w-14 h-14 rounded-sm object-cover" style={{ border: `1px solid ${THEME.surfaceLine}` }} />
+          <img src={form.image} alt="" className="w-14 h-14 rounded-lg object-cover" style={{ border: `1px solid ${THEME.surfaceLine}` }} />
         ) : (
-          <div className="w-14 h-14 rounded-sm" style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}` }} />
+          <div className="w-14 h-14 rounded-lg" style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}` }} />
         )}
-        <label className="text-xs px-3 py-1.5 rounded-sm border cursor-pointer" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>
+        <label className="text-xs px-3 py-1.5 rounded-lg border cursor-pointer" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>
           {T.addImages[lang]}
           <input type="file" accept="image/*" onChange={handleImage} className="hidden" />
         </label>
@@ -2426,16 +2549,16 @@ function CategoryRuleFields({ lang, form, setForm, inputStyle }) {
 
       <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.categoryDescLabel[lang]}</label>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
-        <input value={form.descAr} onChange={(e) => setForm({ ...form, descAr: e.target.value })} placeholder={T.nameAr[lang]} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
-        <input value={form.descEn} onChange={(e) => setForm({ ...form, descEn: e.target.value })} placeholder={T.nameEn[lang]} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
-        <input value={form.descFr} onChange={(e) => setForm({ ...form, descFr: e.target.value })} placeholder={T.nameFr[lang]} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+        <input value={form.descAr} onChange={(e) => setForm({ ...form, descAr: e.target.value })} placeholder={T.nameAr[lang]} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+        <input value={form.descEn} onChange={(e) => setForm({ ...form, descEn: e.target.value })} placeholder={T.nameEn[lang]} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+        <input value={form.descFr} onChange={(e) => setForm({ ...form, descFr: e.target.value })} placeholder={T.nameFr[lang]} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
       </div>
 
       <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.saleTypeLabel[lang]}</label>
       <select
         value={form.saleType}
         onChange={(e) => setForm({ ...form, saleType: e.target.value })}
-        className="w-full px-3 py-2 rounded-sm text-sm mb-3"
+        className="w-full px-3 py-2 rounded-lg text-sm mb-3"
         style={inputStyle}
       >
         <option value="piece" style={{ background: THEME.surface }}>{T.saleTypePiece[lang]}</option>
@@ -2609,24 +2732,24 @@ function AdminCategories({ lang, categories, setCategories, products }) {
   return (
     <div className="max-w-xl mx-auto">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2">
-        <input value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} placeholder={T.nameAr[lang]} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
-        <input value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} placeholder={T.nameEn[lang]} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
-        <input value={form.nameFr} onChange={(e) => setForm({ ...form, nameFr: e.target.value })} placeholder={T.nameFr[lang]} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+        <input value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} placeholder={T.nameAr[lang]} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+        <input value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} placeholder={T.nameEn[lang]} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+        <input value={form.nameFr} onChange={(e) => setForm({ ...form, nameFr: e.target.value })} placeholder={T.nameFr[lang]} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
       </div>
       <button
         onClick={translateName}
         disabled={translating}
-        className="w-full mb-3 px-4 py-2 rounded-sm text-xs uppercase tracking-widest border"
+        className="w-full mb-3 px-4 py-2 rounded-lg text-xs uppercase tracking-widest border"
         style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim, opacity: translating ? 0.6 : 1 }}
       >
         {translating ? T.translating[lang] : T.translateBtn[lang]}
       </button>
 
-      <div className="p-3 rounded-sm mb-3" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
+      <div className="p-3 rounded-lg mb-3" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
         <CategoryRuleFields lang={lang} form={form} setForm={setForm} inputStyle={inputStyle} />
       </div>
 
-      <button onClick={addCategory} className="w-full mb-6 px-4 py-2 rounded-sm text-xs uppercase tracking-widest dr-btn-gold">
+      <button onClick={addCategory} className="w-full mb-6 px-4 py-2 rounded-lg text-xs uppercase tracking-widest dr-btn-gold">
         {T.addCategory[lang]}
       </button>
 
@@ -2636,24 +2759,24 @@ function AdminCategories({ lang, categories, setCategories, products }) {
         {sorted.map((c, idx) => (
           <div
             key={c.id}
-            className="p-3 rounded-sm"
+            className="p-3 rounded-lg"
             style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}`, opacity: c.active === false ? 0.55 : 1 }}
           >
             {editingId === c.id ? (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
-                  <input value={editForm.nameAr} onChange={(e) => setEditForm({ ...editForm, nameAr: e.target.value })} placeholder={T.nameAr[lang]} className="px-3 py-1.5 rounded-sm text-sm" style={inputStyle} />
-                  <input value={editForm.nameEn} onChange={(e) => setEditForm({ ...editForm, nameEn: e.target.value })} placeholder={T.nameEn[lang]} className="px-3 py-1.5 rounded-sm text-sm" style={inputStyle} />
-                  <input value={editForm.nameFr} onChange={(e) => setEditForm({ ...editForm, nameFr: e.target.value })} placeholder={T.nameFr[lang]} className="px-3 py-1.5 rounded-sm text-sm" style={inputStyle} />
+                  <input value={editForm.nameAr} onChange={(e) => setEditForm({ ...editForm, nameAr: e.target.value })} placeholder={T.nameAr[lang]} className="px-3 py-1.5 rounded-lg text-sm" style={inputStyle} />
+                  <input value={editForm.nameEn} onChange={(e) => setEditForm({ ...editForm, nameEn: e.target.value })} placeholder={T.nameEn[lang]} className="px-3 py-1.5 rounded-lg text-sm" style={inputStyle} />
+                  <input value={editForm.nameFr} onChange={(e) => setEditForm({ ...editForm, nameFr: e.target.value })} placeholder={T.nameFr[lang]} className="px-3 py-1.5 rounded-lg text-sm" style={inputStyle} />
                 </div>
                 <CategoryRuleFields lang={lang} form={editForm} setForm={setEditForm} inputStyle={inputStyle} />
                 <div className="flex gap-2 mt-1">
-                  <button onClick={() => saveEdit(c.id)} className="text-xs px-3 py-1.5 rounded-sm dr-btn-gold">
+                  <button onClick={() => saveEdit(c.id)} className="text-xs px-3 py-1.5 rounded-lg dr-btn-gold">
                     {T.saveChanges[lang]}
                   </button>
                   <button
                     onClick={() => setEditingId(null)}
-                    className="text-xs px-3 py-1.5 rounded-sm border"
+                    className="text-xs px-3 py-1.5 rounded-lg border"
                     style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                   >
                     {T.confirmCancel[lang]}
@@ -2663,9 +2786,9 @@ function AdminCategories({ lang, categories, setCategories, products }) {
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 {c.image ? (
-                  <img src={c.image} alt="" className="w-10 h-10 rounded-sm object-cover flex-shrink-0" />
+                  <img src={c.image} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
                 ) : (
-                  <div className="w-10 h-10 rounded-sm flex-shrink-0" style={{ background: THEME.bgSoft }} />
+                  <div className="w-10 h-10 rounded-lg flex-shrink-0" style={{ background: THEME.bgSoft }} />
                 )}
                 <div className="flex-1 min-w-[100px]">
                   <span className="text-sm block" style={{ color: THEME.ivory }}>{c.name[lang]}</span>
@@ -2674,21 +2797,21 @@ function AdminCategories({ lang, categories, setCategories, products }) {
                     {c.active === false ? ` · ${T.categoryActiveLabel[lang]}: ✕` : ""}
                   </span>
                 </div>
-                <button onClick={() => move(c.id, -1)} disabled={idx === 0} className="text-xs px-2 py-1.5 rounded-sm border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim, opacity: idx === 0 ? 0.4 : 1 }}>
+                <button onClick={() => move(c.id, -1)} disabled={idx === 0} className="text-xs px-2 py-1.5 rounded-lg border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim, opacity: idx === 0 ? 0.4 : 1 }}>
                   ↑
                 </button>
-                <button onClick={() => move(c.id, 1)} disabled={idx === sorted.length - 1} className="text-xs px-2 py-1.5 rounded-sm border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim, opacity: idx === sorted.length - 1 ? 0.4 : 1 }}>
+                <button onClick={() => move(c.id, 1)} disabled={idx === sorted.length - 1} className="text-xs px-2 py-1.5 rounded-lg border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim, opacity: idx === sorted.length - 1 ? 0.4 : 1 }}>
                   ↓
                 </button>
                 {confirmId === c.id ? (
                   <>
                     <span className="text-xs" style={{ color: THEME.ivoryDim }}>{T.confirmDeleteCategory[lang]}</span>
-                    <button onClick={() => deleteCategory(c.id)} className="text-xs px-3 py-1.5 rounded-sm dr-btn-gold">
+                    <button onClick={() => deleteCategory(c.id)} className="text-xs px-3 py-1.5 rounded-lg dr-btn-gold">
                       {T.confirmYes[lang]}
                     </button>
                     <button
                       onClick={() => setConfirmId(null)}
-                      className="text-xs px-3 py-1.5 rounded-sm border"
+                      className="text-xs px-3 py-1.5 rounded-lg border"
                       style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                     >
                       {T.confirmCancel[lang]}
@@ -2698,14 +2821,14 @@ function AdminCategories({ lang, categories, setCategories, products }) {
                   <>
                     <button
                       onClick={() => startEdit(c)}
-                      className="text-xs px-3 py-1.5 rounded-sm border"
+                      className="text-xs px-3 py-1.5 rounded-lg border"
                       style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                     >
                       {T.editProduct[lang]}
                     </button>
                     <button
                       onClick={() => setConfirmId(c.id)}
-                      className="text-xs px-3 py-1.5 rounded-sm border"
+                      className="text-xs px-3 py-1.5 rounded-lg border"
                       style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                     >
                       {T.deleteProduct[lang]}
@@ -2792,14 +2915,14 @@ function AdminUsers({ lang }) {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <div className="mb-6 p-4 rounded-sm" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
+      <div className="mb-6 p-4 rounded-lg" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
           <input
             type="email"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             placeholder={T.adminEmailPlaceholder[lang]}
-            className="px-3 py-2 rounded-sm text-sm"
+            className="px-3 py-2 rounded-lg text-sm"
             style={inputStyle}
           />
           <input
@@ -2807,7 +2930,7 @@ function AdminUsers({ lang }) {
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             placeholder={T.adminPasswordPlaceholder[lang]}
-            className="px-3 py-2 rounded-sm text-sm"
+            className="px-3 py-2 rounded-lg text-sm"
             style={inputStyle}
           />
         </div>
@@ -2818,7 +2941,7 @@ function AdminUsers({ lang }) {
               key={p}
               type="button"
               onClick={() => setForm((f) => ({ ...f, permissions: togglePerm(f.permissions, p) }))}
-              className="px-3 py-1.5 rounded-sm text-xs border"
+              className="px-3 py-1.5 rounded-lg text-xs border"
               style={{
                 borderColor: form.permissions.includes(p) ? THEME.gold : THEME.surfaceLine,
                 color: form.permissions.includes(p) ? THEME.goldSoft : THEME.ivoryDim,
@@ -2828,7 +2951,7 @@ function AdminUsers({ lang }) {
             </button>
           ))}
         </div>
-        <button onClick={addAdmin} disabled={busy} className="w-full py-2 rounded-sm text-xs uppercase tracking-widest dr-btn-gold" style={busy ? { opacity: 0.6 } : undefined}>
+        <button onClick={addAdmin} disabled={busy} className="w-full py-2 rounded-lg text-xs uppercase tracking-widest dr-btn-gold" style={busy ? { opacity: 0.6 } : undefined}>
           {T.addAdmin[lang]}
         </button>
       </div>
@@ -2838,25 +2961,25 @@ function AdminUsers({ lang }) {
       {!loading && (
         <div className="flex flex-col gap-2">
           {admins.map((a) => (
-            <div key={a.id} className="p-3 rounded-sm" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
+            <div key={a.id} className="p-3 rounded-lg" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-sm" style={{ color: THEME.ivory }}>{a.email}</span>
                 <div className="flex gap-2">
                   {editingId === a.id ? (
                     <>
-                      <button onClick={() => savePermissions(a.id)} className="text-xs px-3 py-1.5 rounded-sm dr-btn-gold">{T.saveChanges[lang]}</button>
-                      <button onClick={() => setEditingId(null)} className="text-xs px-3 py-1.5 rounded-sm border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.confirmCancel[lang]}</button>
+                      <button onClick={() => savePermissions(a.id)} className="text-xs px-3 py-1.5 rounded-lg dr-btn-gold">{T.saveChanges[lang]}</button>
+                      <button onClick={() => setEditingId(null)} className="text-xs px-3 py-1.5 rounded-lg border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.confirmCancel[lang]}</button>
                     </>
                   ) : confirmId === a.id ? (
                     <>
                       <span className="text-xs" style={{ color: THEME.ivoryDim }}>{T.confirmDeleteAdmin[lang]}</span>
-                      <button onClick={() => deleteAdmin(a.id)} className="text-xs px-3 py-1.5 rounded-sm dr-btn-gold">{T.confirmYes[lang]}</button>
-                      <button onClick={() => setConfirmId(null)} className="text-xs px-3 py-1.5 rounded-sm border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.confirmCancel[lang]}</button>
+                      <button onClick={() => deleteAdmin(a.id)} className="text-xs px-3 py-1.5 rounded-lg dr-btn-gold">{T.confirmYes[lang]}</button>
+                      <button onClick={() => setConfirmId(null)} className="text-xs px-3 py-1.5 rounded-lg border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.confirmCancel[lang]}</button>
                     </>
                   ) : (
                     <>
-                      <button onClick={() => startEdit(a)} className="text-xs px-3 py-1.5 rounded-sm border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.editProduct[lang]}</button>
-                      <button onClick={() => setConfirmId(a.id)} className="text-xs px-3 py-1.5 rounded-sm border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.deleteProduct[lang]}</button>
+                      <button onClick={() => startEdit(a)} className="text-xs px-3 py-1.5 rounded-lg border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.editProduct[lang]}</button>
+                      <button onClick={() => setConfirmId(a.id)} className="text-xs px-3 py-1.5 rounded-lg border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.deleteProduct[lang]}</button>
                     </>
                   )}
                 </div>
@@ -2868,7 +2991,7 @@ function AdminUsers({ lang }) {
                         key={p}
                         type="button"
                         onClick={() => setEditPermissions((prev) => togglePerm(prev, p))}
-                        className="px-3 py-1 rounded-sm text-[11px] border"
+                        className="px-3 py-1 rounded-lg text-[11px] border"
                         style={{
                           borderColor: editPermissions.includes(p) ? THEME.gold : THEME.surfaceLine,
                           color: editPermissions.includes(p) ? THEME.goldSoft : THEME.ivoryDim,
@@ -2879,7 +3002,7 @@ function AdminUsers({ lang }) {
                     ))
                   : (a.permissions || []).length > 0
                   ? a.permissions.map((p) => (
-                      <span key={p} className="px-2 py-0.5 rounded-sm text-[10px]" style={{ background: THEME.bgSoft, color: THEME.ivoryDim }}>
+                      <span key={p} className="px-2 py-0.5 rounded-lg text-[10px]" style={{ background: THEME.bgSoft, color: THEME.ivoryDim }}>
                         {permLabel(p)}
                       </span>
                     ))
@@ -2955,7 +3078,7 @@ function AdminMetalPrices({ lang, metalPrices, setMetalPrices }) {
         <button
           onClick={updateFromWeb}
           disabled={updating}
-          className="w-full py-3 rounded-sm text-sm tracking-widest uppercase dr-btn-gold"
+          className="w-full py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold"
           style={{ opacity: updating ? 0.6 : 1 }}
         >
           {updating ? T.updatingPrices[lang] : T.updateFromWeb[lang]}
@@ -2969,7 +3092,7 @@ function AdminMetalPrices({ lang, metalPrices, setMetalPrices }) {
           type="number"
           value={draft.goldOunce}
           onChange={(e) => setDraft((d) => ({ ...d, goldOunce: e.target.value }))}
-          className="w-full px-3 py-2 rounded-sm text-sm"
+          className="w-full px-3 py-2 rounded-lg text-sm"
           style={inputStyle}
         />
       </div>
@@ -2979,12 +3102,12 @@ function AdminMetalPrices({ lang, metalPrices, setMetalPrices }) {
           type="number"
           value={draft.silverOunce}
           onChange={(e) => setDraft((d) => ({ ...d, silverOunce: e.target.value }))}
-          className="w-full px-3 py-2 rounded-sm text-sm"
+          className="w-full px-3 py-2 rounded-lg text-sm"
           style={inputStyle}
         />
       </div>
       {msg && <p className="text-sm mb-3" style={{ color: msgIsError ? "#E07A7A" : THEME.goldSoft }}>{msg}</p>}
-      <button onClick={save} className="w-full py-3 rounded-sm text-sm tracking-widest uppercase dr-btn-gold">
+      <button onClick={save} className="w-full py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold">
         {T.saveMetalPrices[lang]}
       </button>
     </div>
@@ -3046,7 +3169,7 @@ function AdminGoldSilverRates({ lang, metalGramPrices, setMetalGramPrices }) {
               type="number"
               value={draft[`gold${k}`]}
               onChange={(e) => setDraft((d) => ({ ...d, [`gold${k}`]: e.target.value }))}
-              className="w-full px-3 py-2 rounded-sm text-sm"
+              className="w-full px-3 py-2 rounded-lg text-sm"
               style={inputStyle}
             />
           </div>
@@ -3061,7 +3184,7 @@ function AdminGoldSilverRates({ lang, metalGramPrices, setMetalGramPrices }) {
             type="number"
             value={draft.silverMale}
             onChange={(e) => setDraft((d) => ({ ...d, silverMale: e.target.value }))}
-            className="w-full px-3 py-2 rounded-sm text-sm"
+            className="w-full px-3 py-2 rounded-lg text-sm"
             style={inputStyle}
           />
         </div>
@@ -3071,14 +3194,14 @@ function AdminGoldSilverRates({ lang, metalGramPrices, setMetalGramPrices }) {
             type="number"
             value={draft.silverFemale}
             onChange={(e) => setDraft((d) => ({ ...d, silverFemale: e.target.value }))}
-            className="w-full px-3 py-2 rounded-sm text-sm"
+            className="w-full px-3 py-2 rounded-lg text-sm"
             style={inputStyle}
           />
         </div>
       </div>
 
       {msg && <p className="text-sm mb-3" style={{ color: msgIsError ? "#E07A7A" : THEME.goldSoft }}>{msg}</p>}
-      <button onClick={save} className="w-full py-3 rounded-sm text-sm tracking-widest uppercase dr-btn-gold">
+      <button onClick={save} className="w-full py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold">
         {T.saveGramPrices[lang]}
       </button>
     </div>
@@ -3132,16 +3255,16 @@ function AdminSiteContent({ lang, heroTitle, setHeroTitle, storeInfo, setStoreIn
   return (
     <div className="max-w-md mx-auto">
       <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.heroTitleArLabel[lang]}</label>
-      <input value={draft.ar} onChange={(e) => setDraft((d) => ({ ...d, ar: e.target.value }))} className="w-full px-3 py-2 rounded-sm text-sm mb-3" style={inputStyle} />
+      <input value={draft.ar} onChange={(e) => setDraft((d) => ({ ...d, ar: e.target.value }))} className="w-full px-3 py-2 rounded-lg text-sm mb-3" style={inputStyle} />
 
       <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.heroTitleEnLabel[lang]}</label>
-      <input value={draft.en} onChange={(e) => setDraft((d) => ({ ...d, en: e.target.value }))} className="w-full px-3 py-2 rounded-sm text-sm mb-3" style={inputStyle} />
+      <input value={draft.en} onChange={(e) => setDraft((d) => ({ ...d, en: e.target.value }))} className="w-full px-3 py-2 rounded-lg text-sm mb-3" style={inputStyle} />
 
       <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.heroTitleFrLabel[lang]}</label>
-      <input value={draft.fr} onChange={(e) => setDraft((d) => ({ ...d, fr: e.target.value }))} className="w-full px-3 py-2 rounded-sm text-sm mb-6" style={inputStyle} />
+      <input value={draft.fr} onChange={(e) => setDraft((d) => ({ ...d, fr: e.target.value }))} className="w-full px-3 py-2 rounded-lg text-sm mb-6" style={inputStyle} />
 
       {msg && <p className="text-sm mb-3" style={{ color: msgIsError ? "#E07A7A" : THEME.goldSoft }}>{msg}</p>}
-      <button onClick={save} className="w-full py-3 rounded-sm text-sm tracking-widest uppercase dr-btn-gold">
+      <button onClick={save} className="w-full py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold">
         {T.saveContent[lang]}
       </button>
 
@@ -3149,13 +3272,13 @@ function AdminSiteContent({ lang, heroTitle, setHeroTitle, storeInfo, setStoreIn
         <p className="text-xs mb-3" style={{ color: THEME.ivoryDim }}>{T.storeContactInfoLabel[lang]}</p>
 
         <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.storePhoneLabel[lang]}</label>
-        <input value={storeDraft.phone} onChange={(e) => setStoreDraft((d) => ({ ...d, phone: e.target.value }))} className="w-full px-3 py-2 rounded-sm text-sm mb-3" style={inputStyle} />
+        <input value={storeDraft.phone} onChange={(e) => setStoreDraft((d) => ({ ...d, phone: e.target.value }))} className="w-full px-3 py-2 rounded-lg text-sm mb-3" style={inputStyle} />
 
         <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.storeAddressLabel[lang]}</label>
-        <input value={storeDraft.address} onChange={(e) => setStoreDraft((d) => ({ ...d, address: e.target.value }))} className="w-full px-3 py-2 rounded-sm text-sm mb-6" style={inputStyle} />
+        <input value={storeDraft.address} onChange={(e) => setStoreDraft((d) => ({ ...d, address: e.target.value }))} className="w-full px-3 py-2 rounded-lg text-sm mb-6" style={inputStyle} />
 
         {storeMsg && <p className="text-sm mb-3" style={{ color: storeMsgIsError ? "#E07A7A" : THEME.goldSoft }}>{storeMsg}</p>}
-        <button onClick={saveStoreInfo} className="w-full py-3 rounded-sm text-sm tracking-widest uppercase dr-btn-gold">
+        <button onClick={saveStoreInfo} className="w-full py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold">
           {T.saveStoreInfo[lang]}
         </button>
       </div>
@@ -3221,10 +3344,10 @@ function AdminInvoiceRecipients({ lang, invoiceRecipients, setInvoiceRecipients 
           onChange={(e) => setNewEmail(e.target.value)}
           placeholder={T.emailPlaceholder[lang]}
           type="email"
-          className="flex-1 px-3 py-2 rounded-sm text-sm"
+          className="flex-1 px-3 py-2 rounded-lg text-sm"
           style={inputStyle}
         />
-        <button onClick={addEmail} className="px-4 py-2 rounded-sm text-xs uppercase tracking-widest dr-btn-gold">
+        <button onClick={addEmail} className="px-4 py-2 rounded-lg text-xs uppercase tracking-widest dr-btn-gold">
           {T.addEmail[lang]}
         </button>
       </div>
@@ -3238,19 +3361,19 @@ function AdminInvoiceRecipients({ lang, invoiceRecipients, setInvoiceRecipients 
           {invoiceRecipients.map((r) => (
             <div
               key={r.id}
-              className="flex flex-wrap items-center gap-2 p-3 rounded-sm"
+              className="flex flex-wrap items-center gap-2 p-3 rounded-lg"
               style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}
             >
               <span className="flex-1 text-sm" style={{ color: THEME.ivory }}>{r.email}</span>
               {confirmId === r.id ? (
                 <>
                   <span className="text-xs" style={{ color: THEME.ivoryDim }}>{T.confirmDeleteEmail[lang]}</span>
-                  <button onClick={() => deleteEmail(r.id)} className="text-xs px-3 py-1.5 rounded-sm dr-btn-gold">
+                  <button onClick={() => deleteEmail(r.id)} className="text-xs px-3 py-1.5 rounded-lg dr-btn-gold">
                     {T.confirmYes[lang]}
                   </button>
                   <button
                     onClick={() => setConfirmId(null)}
-                    className="text-xs px-3 py-1.5 rounded-sm border"
+                    className="text-xs px-3 py-1.5 rounded-lg border"
                     style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                   >
                     {T.confirmCancel[lang]}
@@ -3259,7 +3382,7 @@ function AdminInvoiceRecipients({ lang, invoiceRecipients, setInvoiceRecipients 
               ) : (
                 <button
                   onClick={() => setConfirmId(r.id)}
-                  className="text-xs px-3 py-1.5 rounded-sm border"
+                  className="text-xs px-3 py-1.5 rounded-lg border"
                   style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                 >
                   {T.deleteProduct[lang]}
@@ -3293,7 +3416,7 @@ function AdminCustomers({ lang, customers, orders, fmtPrice }) {
             return (
               <div
                 key={c.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 rounded-sm"
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 rounded-lg"
                 style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}
               >
                 <span className="text-sm flex-1 min-w-[140px]" style={{ color: THEME.ivory }}>{c.name || "—"}</span>
@@ -3336,7 +3459,7 @@ function AdminExchangeRates({ lang, rates, setRates }) {
 
   return (
     <div className="max-w-md mx-auto">
-      <div className="flex items-center justify-between mb-4 p-4 rounded-sm" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
+      <div className="flex items-center justify-between mb-4 p-4 rounded-lg" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
         <span className="text-sm" style={{ color: THEME.ivory }}>USD</span>
         <span className="text-xs" style={{ color: THEME.ivoryDim }}>{T.baseCurrencyFixed[lang]} — 1</span>
       </div>
@@ -3352,7 +3475,7 @@ function AdminExchangeRates({ lang, rates, setRates }) {
               type="number"
               value={draft[c.id]}
               onChange={(e) => setDraft((d) => ({ ...d, [c.id]: e.target.value }))}
-              className="flex-1 min-w-0 px-3 py-2 rounded-sm text-sm"
+              className="flex-1 min-w-0 px-3 py-2 rounded-lg text-sm"
               style={inputStyle}
             />
             <span className="text-xs whitespace-nowrap" style={{ color: THEME.ivoryDim }}>{c.symbol}</span>
@@ -3361,7 +3484,7 @@ function AdminExchangeRates({ lang, rates, setRates }) {
       ))}
 
       {msg && <p className="text-sm mb-3" style={{ color: msgIsError ? "#E07A7A" : THEME.goldSoft }}>{msg}</p>}
-      <button onClick={save} className="w-full py-3 rounded-sm text-sm tracking-widest uppercase dr-btn-gold">
+      <button onClick={save} className="w-full py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold">
         {T.saveRates[lang]}
       </button>
     </div>
@@ -3537,7 +3660,7 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: "rgba(28,28,28,0.55)" }} onClick={onCancel}>
-      <div className="dr-card dr-modal rounded-sm max-w-xl w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="dr-card dr-modal rounded-lg max-w-xl w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
           <p className="text-sm uppercase tracking-widest" style={{ color: THEME.goldSoft }}>{T.editProductTitle[lang]}</p>
           <button onClick={onCancel}><X size={18} color={THEME.ivoryDim} /></button>
@@ -3548,14 +3671,14 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
           <div className="flex flex-wrap gap-3 mb-2">
             {form.images.map((src, idx) => (
               <div key={idx} className="relative w-16 h-16">
-                <img src={src} alt="" className="w-full h-full object-cover rounded-sm" style={{ border: `1px solid ${THEME.surfaceLine}` }} />
+                <img src={src} alt="" className="w-full h-full object-cover rounded-lg" style={{ border: `1px solid ${THEME.surfaceLine}` }} />
                 <button type="button" onClick={() => removeImage(idx)} className="absolute -top-2 -right-2 w-5 h-5 rounded-full flex items-center justify-center" style={{ background: THEME.garnet }}>
                   <X size={11} color="#FFFFFF" />
                 </button>
               </div>
             ))}
             {form.images.length < 6 && (
-              <label className="w-16 h-16 rounded-sm flex items-center justify-center text-xs cursor-pointer" style={{ border: `1px dashed ${THEME.surfaceLine}`, color: THEME.ivoryDim }}>
+              <label className="w-16 h-16 rounded-lg flex items-center justify-center text-xs cursor-pointer" style={{ border: `1px dashed ${THEME.surfaceLine}`, color: THEME.ivoryDim }}>
                 +
                 <input type="file" accept="image/*" multiple onChange={handleImages} className="hidden" />
               </label>
@@ -3564,19 +3687,19 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-          <input placeholder={T.nameAr[lang]} value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
-          <input placeholder={T.nameEn[lang]} value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
-          <input placeholder={T.nameFr[lang]} value={form.nameFr} onChange={(e) => setForm({ ...form, nameFr: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+          <input placeholder={T.nameAr[lang]} value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+          <input placeholder={T.nameEn[lang]} value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+          <input placeholder={T.nameFr[lang]} value={form.nameFr} onChange={(e) => setForm({ ...form, nameFr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-          <input placeholder={T.materialLabel[lang] + " (AR)"} value={form.matAr} onChange={(e) => setForm({ ...form, matAr: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
-          <input placeholder={T.materialLabel[lang] + " (EN)"} value={form.matEn} onChange={(e) => setForm({ ...form, matEn: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
-          <input placeholder={T.materialLabel[lang] + " (FR)"} value={form.matFr} onChange={(e) => setForm({ ...form, matFr: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+          <input placeholder={T.materialLabel[lang] + " (AR)"} value={form.matAr} onChange={(e) => setForm({ ...form, matAr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+          <input placeholder={T.materialLabel[lang] + " (EN)"} value={form.matEn} onChange={(e) => setForm({ ...form, matEn: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+          <input placeholder={T.materialLabel[lang] + " (FR)"} value={form.matFr} onChange={(e) => setForm({ ...form, matFr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-          <textarea placeholder={T.descLabel[lang] + " (AR)"} value={form.descAr} onChange={(e) => setForm({ ...form, descAr: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} rows={2} />
-          <textarea placeholder={T.descLabel[lang] + " (EN)"} value={form.descEn} onChange={(e) => setForm({ ...form, descEn: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} rows={2} />
-          <textarea placeholder={T.descLabel[lang] + " (FR)"} value={form.descFr} onChange={(e) => setForm({ ...form, descFr: e.target.value })} className="px-3 py-2 rounded-sm text-sm" style={inputStyle} rows={2} />
+          <textarea placeholder={T.descLabel[lang] + " (AR)"} value={form.descAr} onChange={(e) => setForm({ ...form, descAr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} rows={2} />
+          <textarea placeholder={T.descLabel[lang] + " (EN)"} value={form.descEn} onChange={(e) => setForm({ ...form, descEn: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} rows={2} />
+          <textarea placeholder={T.descLabel[lang] + " (FR)"} value={form.descFr} onChange={(e) => setForm({ ...form, descFr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} rows={2} />
         </div>
 
         <div className="mb-3">
@@ -3585,7 +3708,7 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
             <button
               type="button"
               onClick={() => setForm({ ...form, saleMethod: "piece" })}
-              className="flex-1 px-3 py-2 rounded-sm text-sm border"
+              className="flex-1 px-3 py-2 rounded-lg text-sm border"
               style={{ borderColor: form.saleMethod === "piece" ? THEME.gold : THEME.surfaceLine, color: form.saleMethod === "piece" ? THEME.goldSoft : THEME.ivoryDim }}
             >
               {T.saleByPiece[lang]}
@@ -3593,7 +3716,7 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
             <button
               type="button"
               onClick={() => setForm({ ...form, saleMethod: "weight" })}
-              className="flex-1 px-3 py-2 rounded-sm text-sm border"
+              className="flex-1 px-3 py-2 rounded-lg text-sm border"
               style={{ borderColor: form.saleMethod === "weight" ? THEME.gold : THEME.surfaceLine, color: form.saleMethod === "weight" ? THEME.goldSoft : THEME.ivoryDim }}
             >
               {T.saleByWeight[lang]}
@@ -3604,7 +3727,7 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
           <div>
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.categoryLabel[lang]}</label>
-            <select value={form.cat} onChange={(e) => onCategoryChange(e.target.value)} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle}>
+            <select value={form.cat} onChange={(e) => onCategoryChange(e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle}>
               {categories.map((c) => (
                 <option key={c.id} value={c.id} style={{ background: THEME.surface }}>{c.name[lang]}</option>
               ))}
@@ -3613,20 +3736,20 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
           {!isWeightSale && (
             <div>
               <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.priceLabel[lang]}</label>
-              <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+              <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
             </div>
           )}
           <div>
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.originalPriceLabel[lang]}</label>
-            <input type="number" value={form.originalPrice} onChange={(e) => setForm({ ...form, originalPrice: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+            <input type="number" value={form.originalPrice} onChange={(e) => setForm({ ...form, originalPrice: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
           </div>
           <div>
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.costLabel[lang]}</label>
-            <input type="number" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+            <input type="number" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
           </div>
           <div>
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.stockLabel[lang]}</label>
-            <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+            <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
           </div>
         </div>
 
@@ -3634,7 +3757,7 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
             <div>
               <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.metalTypeLabel[lang]}</label>
-              <select value={form.metalType} onChange={(e) => setForm({ ...form, metalType: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle}>
+              <select value={form.metalType} onChange={(e) => setForm({ ...form, metalType: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle}>
                 <option value="gold" style={{ background: THEME.surface }}>{T.metalTypeGold[lang]}</option>
                 <option value="silver" style={{ background: THEME.surface }}>{T.metalTypeSilver[lang]}</option>
               </select>
@@ -3642,7 +3765,7 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
             {form.metalType === "gold" ? (
               <div>
                 <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.karatLabel[lang]}</label>
-                <select value={form.goldKarat} onChange={(e) => setForm({ ...form, goldKarat: Number(e.target.value) })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle}>
+                <select value={form.goldKarat} onChange={(e) => setForm({ ...form, goldKarat: Number(e.target.value) })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle}>
                   {GOLD_KARATS.map((k) => (
                     <option key={k} value={k} style={{ background: THEME.surface }}>{k}</option>
                   ))}
@@ -3651,7 +3774,7 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
             ) : (
               <div>
                 <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.silverTypeLabel[lang]}</label>
-                <select value={form.silverType} onChange={(e) => setForm({ ...form, silverType: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle}>
+                <select value={form.silverType} onChange={(e) => setForm({ ...form, silverType: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle}>
                   <option value="male" style={{ background: THEME.surface }}>{T.silverTypeMale[lang]}</option>
                   <option value="female" style={{ background: THEME.surface }}>{T.silverTypeFemale[lang]}</option>
                 </select>
@@ -3659,11 +3782,11 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
             )}
             <div>
               <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.weightGramsLabel[lang]}</label>
-              <input type="number" value={form.weightGrams} onChange={(e) => setForm({ ...form, weightGrams: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+              <input type="number" value={form.weightGrams} onChange={(e) => setForm({ ...form, weightGrams: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
             </div>
             <div>
               <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.computedPriceLabel[lang]}</label>
-              <div className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle}>
+              <div className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle}>
                 {weightPricePreview > 0 ? `$${weightPricePreview}` : T.weightPriceMissingRate[lang]}
               </div>
             </div>
@@ -3673,7 +3796,7 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
         {selectedCategory?.requiresRingSize && (
           <div className="mb-3">
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.sizesLabel[lang]}</label>
-            <input type="text" value={form.sizesText} onChange={(e) => setForm({ ...form, sizesText: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+            <input type="text" value={form.sizesText} onChange={(e) => setForm({ ...form, sizesText: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
           </div>
         )}
 
@@ -3682,13 +3805,13 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
             {selectedCategory?.requiresBeadCount && (
               <div>
                 <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.beadCountLabel[lang]}</label>
-                <input type="number" value={form.beadCount} onChange={(e) => setForm({ ...form, beadCount: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+                <input type="number" value={form.beadCount} onChange={(e) => setForm({ ...form, beadCount: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
               </div>
             )}
             {selectedCategory?.requiresBeadSize && (
               <div>
                 <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.beadSizeLabel[lang]}</label>
-                <input type="text" placeholder={T.beadSizePlaceholder[lang]} value={form.beadSize} onChange={(e) => setForm({ ...form, beadSize: e.target.value })} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle} />
+                <input type="text" placeholder={T.beadSizePlaceholder[lang]} value={form.beadSize} onChange={(e) => setForm({ ...form, beadSize: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
               </div>
             )}
           </div>
@@ -3701,7 +3824,7 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
 
         <div className="mb-3">
           <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.repLabel[lang]} *</label>
-          <select value={form.rep} onChange={(e) => { setForm({ ...form, rep: e.target.value }); setRepError(false); }} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle}>
+          <select value={form.rep} onChange={(e) => { setForm({ ...form, rep: e.target.value }); setRepError(false); }} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle}>
             <option value="" style={{ background: THEME.surface }}>{T.selectRep[lang]}</option>
             {reps.map((r) => (
               <option key={r} value={r} style={{ background: THEME.surface }}>{r}</option>
@@ -3712,7 +3835,7 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
 
         <div className="mb-3">
           <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.colorLabel[lang]}</label>
-          <input type="color" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} className="w-16 h-9 rounded-sm border" style={{ borderColor: THEME.surfaceLine, background: "transparent" }} />
+          <input type="color" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} className="w-16 h-9 rounded-lg border" style={{ borderColor: THEME.surfaceLine, background: "transparent" }} />
         </div>
 
         <div className="mb-6">
@@ -3721,7 +3844,7 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
             {COUNTRIES.map((c) => (
               <button
                 key={c.id} type="button" onClick={() => toggleCountry(c.id)}
-                className="px-3 py-1.5 rounded-sm text-xs border"
+                className="px-3 py-1.5 rounded-lg text-xs border"
                 style={{
                   borderColor: form.countries.includes(c.id) ? THEME.gold : THEME.surfaceLine,
                   color: form.countries.includes(c.id) ? THEME.goldSoft : THEME.ivoryDim,
@@ -3735,10 +3858,10 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
 
         {formError && <p className="text-xs mb-3" style={{ color: "#E07A7A" }}>{formError}</p>}
         <div className="flex gap-3">
-          <button onClick={submit} disabled={saving} className="flex-1 py-3 rounded-sm text-sm tracking-widest uppercase dr-btn-gold" style={{ opacity: saving ? 0.6 : 1, cursor: saving ? "not-allowed" : "pointer" }}>
+          <button onClick={submit} disabled={saving} className="flex-1 py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold" style={{ opacity: saving ? 0.6 : 1, cursor: saving ? "not-allowed" : "pointer" }}>
             {saving ? T.uploadingImages[lang] : T.saveChanges[lang]}
           </button>
-          <button onClick={onCancel} className="px-6 py-3 rounded-sm text-sm border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.confirmCancel[lang]}</button>
+          <button onClick={onCancel} className="px-6 py-3 rounded-lg text-sm border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.confirmCancel[lang]}</button>
         </div>
       </div>
     </div>
@@ -3774,7 +3897,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
       <div className="flex flex-wrap justify-center gap-2 mb-6">
         <button
           onClick={() => setFilterCountry("all")}
-          className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+          className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
           style={{
             borderColor: THEME.surfaceLine,
             background: filterCountry === "all" ? THEME.gold : "transparent",
@@ -3787,7 +3910,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
           <button
             key={c.id}
             onClick={() => setFilterCountry(c.id)}
-            className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+            className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
             style={{
               borderColor: THEME.surfaceLine,
               background: filterCountry === c.id ? THEME.gold : "transparent",
@@ -3806,7 +3929,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
         {visibleProducts.map((p) => (
           <div
             key={p.id}
-            className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-3 rounded-sm"
+            className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-3 rounded-lg"
             style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}`, opacity: p.hidden ? 0.55 : 1 }}
           >
             <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -3822,12 +3945,12 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
             {confirmId === p.id ? (
               <div className="flex flex-wrap items-center gap-2 sm:flex-shrink-0">
                 <span className="text-xs" style={{ color: THEME.ivoryDim }}>{T.confirmDeleteProduct[lang]}</span>
-                <button onClick={() => doDelete(p.id)} className="text-xs px-3 py-1.5 rounded-sm dr-btn-gold">
+                <button onClick={() => doDelete(p.id)} className="text-xs px-3 py-1.5 rounded-lg dr-btn-gold">
                   {T.confirmYes[lang]}
                 </button>
                 <button
                   onClick={() => setConfirmId(null)}
-                  className="text-xs px-3 py-1.5 rounded-sm border"
+                  className="text-xs px-3 py-1.5 rounded-lg border"
                   style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                 >
                   {T.confirmCancel[lang]}
@@ -3837,21 +3960,21 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
               <div className="flex flex-wrap items-center gap-2 sm:flex-shrink-0">
                 <button
                   onClick={() => setEditingId(p.id)}
-                  className="flex-1 sm:flex-none text-xs px-3 py-2 rounded-sm border"
+                  className="flex-1 sm:flex-none text-xs px-3 py-2 rounded-lg border"
                   style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                 >
                   {T.editProduct[lang]}
                 </button>
                 <button
                   onClick={() => doToggleHide(p.id)}
-                  className="flex-1 sm:flex-none text-xs px-3 py-2 rounded-sm border"
+                  className="flex-1 sm:flex-none text-xs px-3 py-2 rounded-lg border"
                   style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                 >
                   {p.hidden ? T.showProduct[lang] : T.hideProduct[lang]}
                 </button>
                 <button
                   onClick={() => setConfirmId(p.id)}
-                  className="flex-1 sm:flex-none text-xs px-3 py-2 rounded-sm border"
+                  className="flex-1 sm:flex-none text-xs px-3 py-2 rounded-lg border"
                   style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                 >
                   {T.deleteProduct[lang]}
@@ -3921,7 +4044,7 @@ function AdminInventory({ lang, products, rates }) {
       <div className="dr-no-print flex flex-wrap justify-center gap-2 mb-4">
         <button
           onClick={() => setFilterCountry("all")}
-          className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+          className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
           style={{
             borderColor: THEME.surfaceLine,
             background: filterCountry === "all" ? THEME.gold : "transparent",
@@ -3934,7 +4057,7 @@ function AdminInventory({ lang, products, rates }) {
           <button
             key={c.id}
             onClick={() => setFilterCountry(c.id)}
-            className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+            className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
             style={{
               borderColor: THEME.surfaceLine,
               background: filterCountry === c.id ? THEME.gold : "transparent",
@@ -3951,7 +4074,7 @@ function AdminInventory({ lang, products, rates }) {
           <button
             key={c.id}
             onClick={() => setInvCurrency(c.id)}
-            className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+            className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
             style={{
               borderColor: THEME.surfaceLine,
               background: invCurrency === c.id ? THEME.garnet : "transparent",
@@ -3967,7 +4090,7 @@ function AdminInventory({ lang, products, rates }) {
         <div className="dr-no-print flex flex-wrap justify-center gap-2 mb-6">
           <button
             onClick={() => setFilterRep("all")}
-            className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+            className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
             style={{
               borderColor: THEME.surfaceLine,
               background: filterRep === "all" ? THEME.gold : "transparent",
@@ -3980,7 +4103,7 @@ function AdminInventory({ lang, products, rates }) {
             <button
               key={r}
               onClick={() => setFilterRep(r)}
-              className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+              className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
               style={{
                 borderColor: THEME.surfaceLine,
                 background: filterRep === r ? THEME.gold : "transparent",
@@ -3996,7 +4119,7 @@ function AdminInventory({ lang, products, rates }) {
       <div className="dr-no-print flex justify-center mb-6">
         <button
           onClick={() => window.print()}
-          className="px-6 py-2 rounded-sm text-xs tracking-widest uppercase dr-btn-gold"
+          className="px-6 py-2 rounded-lg text-xs tracking-widest uppercase dr-btn-gold"
         >
           {T.exportPdf[lang]}
         </button>
@@ -4132,7 +4255,7 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
       <div className="flex flex-wrap justify-center gap-2 mb-6">
         <button
           onClick={() => setFilterCountry("all")}
-          className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+          className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
           style={{
             borderColor: THEME.surfaceLine,
             background: filterCountry === "all" ? THEME.gold : "transparent",
@@ -4145,7 +4268,7 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
           <button
             key={c.id}
             onClick={() => setFilterCountry(c.id)}
-            className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+            className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
             style={{
               borderColor: THEME.surfaceLine,
               background: filterCountry === c.id ? THEME.gold : "transparent",
@@ -4160,7 +4283,7 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
       <div className="flex flex-wrap justify-center gap-2 mb-6">
         <button
           onClick={() => setFilterStatus("all")}
-          className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+          className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
           style={{
             borderColor: THEME.surfaceLine,
             background: filterStatus === "all" ? THEME.gold : "transparent",
@@ -4176,7 +4299,7 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
             <button
               key={s}
               onClick={() => setFilterStatus(s)}
-              className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+              className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
               style={{
                 borderColor: active ? color : THEME.surfaceLine,
                 background: active ? color : "transparent",
@@ -4192,7 +4315,7 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
       {rows.length === 0 ? (
         <p className="text-sm text-center" style={{ color: THEME.ivoryDim }}>{T.noSalesYet[lang]}</p>
       ) : (
-        <div className="overflow-x-auto rounded-sm" style={{ border: `1px solid ${THEME.surfaceLine}` }}>
+        <div className="overflow-x-auto rounded-lg" style={{ border: `1px solid ${THEME.surfaceLine}` }}>
           <table className="w-full border-collapse" style={{ minWidth: 460, tableLayout: "fixed" }}>
             <thead>
               <tr style={{ background: THEME.bgSoft }}>
@@ -4217,7 +4340,7 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
                           const ok = await onStatusChange(order.id, e.target.value);
                           setStatusErrorId(ok ? null : order.id);
                         }}
-                        className="text-[11px] px-1 py-1 rounded-sm"
+                        className="text-[11px] px-1 py-1 rounded-lg"
                         style={{ background: THEME.bgSoft, border: `1px solid ${statusColor}`, color: statusColor, maxWidth: "100%" }}
                       >
                         {ORDER_STATUSES.map((s) => (
@@ -4238,7 +4361,7 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
                     <td className="px-2 py-2 whitespace-nowrap">
                       <button
                         onClick={() => setInvoiceOrder(order)}
-                        className="text-[10px] px-2 py-1 rounded-sm border"
+                        className="text-[10px] px-2 py-1 rounded-lg border"
                         style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                       >
                         {T.viewInvoice[lang]}
@@ -4254,7 +4377,7 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
 
       {invoiceOrder && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: "rgba(28,28,28,0.55)" }} onClick={() => setInvoiceOrder(null)}>
-          <div className="dr-card dr-modal rounded-sm max-w-md w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="dr-card dr-modal rounded-lg max-w-md w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="dr-no-print flex justify-end mb-2">
               <button onClick={() => setInvoiceOrder(null)}><X size={18} color={THEME.ivoryDim} /></button>
             </div>
@@ -4320,7 +4443,7 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
 
             <button
               onClick={() => downloadInvoice(invoiceOrder)}
-              className="dr-no-print w-full mt-5 py-3 rounded-sm text-sm tracking-widest uppercase dr-btn-gold"
+              className="dr-no-print w-full mt-5 py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold"
             >
               {T.printInvoice[lang]}
             </button>
@@ -4390,18 +4513,18 @@ function AdminReports({ lang, orders, products, fmtPrice }) {
       <div className="flex flex-wrap items-end justify-center gap-3 mb-6">
         <div>
           <label className="text-[11px] block mb-1" style={{ color: THEME.ivoryDim }}>{T.dateFrom[lang]}</label>
-          <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="px-3 py-2 rounded-sm text-xs" style={inputStyle} />
+          <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="px-3 py-2 rounded-lg text-xs" style={inputStyle} />
         </div>
         <div>
           <label className="text-[11px] block mb-1" style={{ color: THEME.ivoryDim }}>{T.dateTo[lang]}</label>
-          <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="px-3 py-2 rounded-sm text-xs" style={inputStyle} />
+          <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="px-3 py-2 rounded-lg text-xs" style={inputStyle} />
         </div>
       </div>
 
       <div className="flex flex-wrap justify-center gap-2 mb-4">
         <button
           onClick={() => setFilterCountry("all")}
-          className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+          className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
           style={{ borderColor: THEME.surfaceLine, background: filterCountry === "all" ? THEME.gold : "transparent", color: filterCountry === "all" ? "#FFFFFF" : THEME.ivoryDim }}
         >
           {T.allCountries[lang]}
@@ -4410,7 +4533,7 @@ function AdminReports({ lang, orders, products, fmtPrice }) {
           <button
             key={c.id}
             onClick={() => setFilterCountry(c.id)}
-            className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+            className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
             style={{ borderColor: THEME.surfaceLine, background: filterCountry === c.id ? THEME.gold : "transparent", color: filterCountry === c.id ? "#FFFFFF" : THEME.ivoryDim }}
           >
             {c[lang]}
@@ -4422,7 +4545,7 @@ function AdminReports({ lang, orders, products, fmtPrice }) {
         <div className="flex flex-wrap justify-center gap-2 mb-8">
           <button
             onClick={() => setFilterRep("all")}
-            className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+            className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
             style={{ borderColor: THEME.surfaceLine, background: filterRep === "all" ? THEME.garnet : "transparent", color: filterRep === "all" ? "#FFFFFF" : THEME.ivoryDim }}
           >
             {T.allReps[lang]}
@@ -4431,7 +4554,7 @@ function AdminReports({ lang, orders, products, fmtPrice }) {
             <button
               key={r}
               onClick={() => setFilterRep(r)}
-              className="px-4 py-1.5 rounded-sm text-xs tracking-wide uppercase border"
+              className="px-4 py-1.5 rounded-lg text-xs tracking-wide uppercase border"
               style={{ borderColor: THEME.surfaceLine, background: filterRep === r ? THEME.garnet : "transparent", color: filterRep === r ? "#FFFFFF" : THEME.ivoryDim }}
             >
               {r}
@@ -4447,7 +4570,7 @@ function AdminReports({ lang, orders, products, fmtPrice }) {
           [T.ordersCount[lang], totals.orders],
           [T.unitsSold[lang], totals.units],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-sm p-4 text-center" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
+          <div key={label} className="rounded-lg p-4 text-center" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
             <p className="text-xs" style={{ color: THEME.ivoryDim }}>{label}</p>
             <p className="text-lg mt-1" style={{ color: THEME.goldSoft, fontFamily: "'Cormorant Garamond', serif" }}>{value}</p>
           </div>
@@ -4471,7 +4594,7 @@ function AdminReports({ lang, orders, products, fmtPrice }) {
       <p className="text-xs uppercase tracking-widest mb-3" style={{ color: THEME.ivoryDim }}>{T.byCountry[lang]}</p>
       <div className="flex flex-col gap-3">
         {byCountry.map((c) => (
-          <div key={c.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-sm p-4" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
+          <div key={c.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-lg p-4" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
             <span className="text-sm" style={{ color: THEME.ivory }}>{c.name}</span>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: THEME.ivoryDim }}>
               <span>{T.revenue[lang]}: <span style={{ color: THEME.goldSoft }}>{fmtPrice(c.revenue)}</span></span>
@@ -4542,7 +4665,7 @@ function CustomDesignModal({ lang, isRTL, displayFont, metalGramPrices, fmtPrice
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(28,28,28,0.55)" }} onClick={onClose}>
-      <div className="dr-card dr-modal rounded-sm max-w-md w-full p-6 max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="dr-card dr-modal rounded-lg max-w-md w-full p-6 max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-4">
           <h2 style={{ fontFamily: displayFont, color: THEME.goldSoft }}>{T.customDesignTitle[lang]}</h2>
           <button onClick={onClose}><X size={18} color={THEME.ivoryDim} /></button>
@@ -4558,7 +4681,7 @@ function CustomDesignModal({ lang, isRTL, displayFont, metalGramPrices, fmtPrice
               onChange={(e) => setText(e.target.value)}
               placeholder={T.customDesignTextPlaceholder[lang]}
               maxLength={40}
-              className="w-full px-3 py-2 rounded-sm text-sm mb-3"
+              className="w-full px-3 py-2 rounded-lg text-sm mb-3"
               style={inputStyle}
             />
 
@@ -4566,14 +4689,14 @@ function CustomDesignModal({ lang, isRTL, displayFont, metalGramPrices, fmtPrice
             <div className="grid grid-cols-2 gap-2 mb-3">
               <button
                 onClick={() => setMetalType("gold")}
-                className="px-3 py-2 rounded-sm text-sm border"
+                className="px-3 py-2 rounded-lg text-sm border"
                 style={{ borderColor: metalType === "gold" ? THEME.gold : THEME.surfaceLine, color: metalType === "gold" ? THEME.goldSoft : THEME.ivoryDim }}
               >
                 {T.metalTypeGold[lang]}
               </button>
               <button
                 onClick={() => setMetalType("silver")}
-                className="px-3 py-2 rounded-sm text-sm border"
+                className="px-3 py-2 rounded-lg text-sm border"
                 style={{ borderColor: metalType === "silver" ? THEME.gold : THEME.surfaceLine, color: metalType === "silver" ? THEME.goldSoft : THEME.ivoryDim }}
               >
                 {T.metalTypeSilver[lang]}
@@ -4583,7 +4706,7 @@ function CustomDesignModal({ lang, isRTL, displayFont, metalGramPrices, fmtPrice
             {metalType === "gold" ? (
               <div className="mb-3">
                 <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.karatLabel[lang]}</label>
-                <select value={goldKarat} onChange={(e) => setGoldKarat(Number(e.target.value))} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle}>
+                <select value={goldKarat} onChange={(e) => setGoldKarat(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle}>
                   {GOLD_KARATS.map((k) => (
                     <option key={k} value={k} style={{ background: THEME.surface }}>{k}</option>
                   ))}
@@ -4592,7 +4715,7 @@ function CustomDesignModal({ lang, isRTL, displayFont, metalGramPrices, fmtPrice
             ) : (
               <div className="mb-3">
                 <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.silverTypeLabel[lang]}</label>
-                <select value={silverType} onChange={(e) => setSilverType(e.target.value)} className="w-full px-3 py-2 rounded-sm text-sm" style={inputStyle}>
+                <select value={silverType} onChange={(e) => setSilverType(e.target.value)} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle}>
                   <option value="male" style={{ background: THEME.surface }}>{T.silverTypeMale[lang]}</option>
                   <option value="female" style={{ background: THEME.surface }}>{T.silverTypeFemale[lang]}</option>
                 </select>
@@ -4605,7 +4728,7 @@ function CustomDesignModal({ lang, isRTL, displayFont, metalGramPrices, fmtPrice
               min="0"
               value={weightGrams}
               onChange={(e) => setWeightGrams(e.target.value)}
-              className="w-full px-3 py-2 rounded-sm text-sm mb-3"
+              className="w-full px-3 py-2 rounded-lg text-sm mb-3"
               style={inputStyle}
             />
 
@@ -4618,7 +4741,7 @@ function CustomDesignModal({ lang, isRTL, displayFont, metalGramPrices, fmtPrice
             <button
               onClick={generate}
               disabled={generating}
-              className="w-full py-3 rounded-sm text-sm tracking-widest uppercase dr-btn-gold"
+              className="w-full py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold"
               style={{ opacity: generating ? 0.6 : 1 }}
             >
               {generating ? T.generatingDesign[lang] : T.generateDesignBtn[lang]}
@@ -4626,7 +4749,7 @@ function CustomDesignModal({ lang, isRTL, displayFont, metalGramPrices, fmtPrice
           </>
         ) : (
           <>
-            <div className="w-40 mx-auto rounded-sm overflow-hidden">
+            <div className="w-40 mx-auto rounded-lg overflow-hidden">
               <img src={result.images[0]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
             </div>
             <h3 className="text-center mt-4 text-lg" style={{ fontFamily: displayFont, color: THEME.goldSoft }}>{result.name[lang]}</h3>
@@ -4639,7 +4762,7 @@ function CustomDesignModal({ lang, isRTL, displayFont, metalGramPrices, fmtPrice
                 onAdded(result);
                 onClose();
               }}
-              className="w-full mt-5 py-3 rounded-sm text-sm tracking-widest uppercase dr-btn-gold"
+              className="w-full mt-5 py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold"
             >
               {T.addToCart[lang]}
             </button>
@@ -4887,7 +5010,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
     <>
       {!session ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(28,28,28,0.55)" }} onClick={onClose}>
-          <div className="dr-card dr-modal rounded-sm max-w-xs w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="dr-card dr-modal rounded-lg max-w-xs w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-end mb-1">
               <button onClick={onClose} aria-label={T.close[lang]}><X size={18} color={THEME.ivoryDim} /></button>
             </div>
@@ -4903,7 +5026,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
                     placeholder={T.customerNamePlaceholder[lang]}
                     value={name}
                     onChange={(e) => { setName(e.target.value); setError(false); }}
-                    className="w-full text-center px-3 py-2 rounded-sm text-sm mb-3"
+                    className="w-full text-center px-3 py-2 rounded-lg text-sm mb-3"
                     style={inputStyle}
                   />
                   <input
@@ -4911,7 +5034,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
                     placeholder={T.customerPhonePlaceholder[lang]}
                     value={phone}
                     onChange={(e) => { setPhone(e.target.value); setError(false); }}
-                    className="w-full text-center px-3 py-2 rounded-sm text-sm mb-3"
+                    className="w-full text-center px-3 py-2 rounded-lg text-sm mb-3"
                     style={inputStyle}
                   />
                 </>
@@ -4922,7 +5045,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
                 placeholder={T.loginEmail[lang]}
                 value={email}
                 onChange={(e) => { setEmail(e.target.value); setError(false); }}
-                className="w-full text-center px-3 py-2 rounded-sm text-sm mb-3"
+                className="w-full text-center px-3 py-2 rounded-lg text-sm mb-3"
                 style={inputStyle}
               />
               <input
@@ -4931,7 +5054,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
                 placeholder={T.loginPassword[lang]}
                 value={password}
                 onChange={(e) => { setPassword(e.target.value); setError(false); }}
-                className="w-full text-center px-3 py-2 rounded-sm text-sm mb-3"
+                className="w-full text-center px-3 py-2 rounded-lg text-sm mb-3"
                 style={inputStyle}
               />
               {error && (
@@ -4942,7 +5065,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
               <button
                 onClick={view === "signup" ? handleSignup : handleLogin}
                 disabled={view === "signup" ? signupDisabled : loginDisabled}
-                className="w-full py-2 rounded-sm text-sm tracking-widest uppercase dr-btn-gold"
+                className="w-full py-2 rounded-lg text-sm tracking-widest uppercase dr-btn-gold"
                 style={{ opacity: (view === "signup" ? signupDisabled : loginDisabled) ? 0.6 : 1 }}
               >
                 {view === "signup" ? T.signupBtn[lang] : T.login[lang]}
@@ -4965,7 +5088,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
           >
             <button
               onClick={onClose}
-              className="text-[11px] sm:text-xs px-3 sm:px-4 py-2 rounded-sm border tracking-widest uppercase whitespace-nowrap"
+              className="text-[11px] sm:text-xs px-3 sm:px-4 py-2 rounded-lg border tracking-widest uppercase whitespace-nowrap"
               style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
             >
               {T.backBtn[lang]}
@@ -4975,7 +5098,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
             </span>
             <button
               onClick={() => { supabase.auth.signOut(); onClose(); }}
-              className="text-[11px] sm:text-xs px-3 sm:px-4 py-2 rounded-sm border tracking-widest uppercase whitespace-nowrap"
+              className="text-[11px] sm:text-xs px-3 sm:px-4 py-2 rounded-lg border tracking-widest uppercase whitespace-nowrap"
               style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
             >
               {T.logoutAccount[lang]}
@@ -5020,7 +5143,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
             {myOrders.length === 0 ? (
               <p className="text-sm text-center" style={{ color: THEME.ivoryDim }}>{T.noOrdersYet[lang]}</p>
             ) : (
-              <div className="overflow-x-auto rounded-sm" style={{ border: `1px solid ${THEME.surfaceLine}` }}>
+              <div className="overflow-x-auto rounded-lg" style={{ border: `1px solid ${THEME.surfaceLine}` }}>
                 <table className="w-full border-collapse" style={{ minWidth: 320, tableLayout: "fixed" }}>
                   <thead>
                     <tr style={{ background: THEME.bgSoft }}>
@@ -5040,7 +5163,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
                         >
                           <td className="px-2 py-2 whitespace-nowrap">
                             <span
-                              className="text-[10px] px-2 py-1 rounded-sm inline-flex items-center gap-1 w-fit"
+                              className="text-[10px] px-2 py-1 rounded-lg inline-flex items-center gap-1 w-fit"
                               style={{ background: `${statusColor}22`, color: statusColor, border: `1px solid ${statusColor}55` }}
                             >
                               <span style={{ width: 6, height: 6, borderRadius: "50%", background: statusColor, flexShrink: 0 }} />
@@ -5052,7 +5175,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
                           <td className="px-2 py-2 whitespace-nowrap">
                             <button
                               onClick={() => setInvoiceOrder(order)}
-                              className="text-[10px] px-2 py-1 rounded-sm border"
+                              className="text-[10px] px-2 py-1 rounded-lg border"
                               style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                             >
                               {T.viewInvoice[lang]}
@@ -5070,7 +5193,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
               <div className="flex justify-center mt-8">
                 <button
                   onClick={onClose}
-                  className="px-6 py-2 rounded-sm text-xs tracking-widest uppercase border"
+                  className="px-6 py-2 rounded-lg text-xs tracking-widest uppercase border"
                   style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
                 >
                   {T.backBtn[lang]}
@@ -5083,7 +5206,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
 
       {invoiceOrder && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: "rgba(28,28,28,0.55)" }} onClick={() => setInvoiceOrder(null)}>
-          <div className="dr-card dr-modal rounded-sm max-w-md w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="dr-card dr-modal rounded-lg max-w-md w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="dr-no-print flex justify-end mb-2">
               <button onClick={() => setInvoiceOrder(null)}><X size={18} color={THEME.ivoryDim} /></button>
             </div>
@@ -5152,7 +5275,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
 
             <button
               onClick={() => downloadInvoice(invoiceOrder)}
-              className="dr-no-print w-full mt-5 py-3 rounded-sm text-sm tracking-widest uppercase dr-btn-gold"
+              className="dr-no-print w-full mt-5 py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold"
             >
               {T.printInvoice[lang]}
             </button>
@@ -5168,6 +5291,16 @@ export default function JewelryStore() {
   const [currency, setCurrency] = useState("USD");
   const [category, setCategory] = useState("all");
   const [country, setCountry] = useState("all");
+  const [sortBy, setSortBy] = useState("featured");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filterMaterial, setFilterMaterial] = useState("all");
+  const [filterPurity, setFilterPurity] = useState("all");
+  const [filterMaxPrice, setFilterMaxPrice] = useState(null);
+  const [filterDiscountOnly, setFilterDiscountOnly] = useState(false);
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const [recentSearches, setRecentSearches] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("mh_recent_searches") || "[]"); } catch { return []; }
+  });
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [selectedCartKeys, setSelectedCartKeys] = useState([]);
@@ -5538,18 +5671,58 @@ export default function JewelryStore() {
   }, []);
 
   const isRTL = lang === "ar";
-  const displayFont = isRTL ? "'Amiri', serif" : "'Cormorant Garamond', serif";
-  const brandFont = isRTL ? "'Aref Ruqaa', serif" : "'Playfair Display', serif";
-  const bodyFont = isRTL ? "'Cairo', sans-serif" : "'Jost', sans-serif";
+  const displayFont = isRTL ? "'Cairo', sans-serif" : "'Archivo', sans-serif";
+  const brandFont = displayFont;
+  const bodyFont = isRTL ? "'Tajawal', sans-serif" : "'Inter', sans-serif";
 
-  const filtered = useMemo(
-    () =>
-      products
-        .filter((p) => !p.hidden && p.stock > 0)
-        .filter((p) => (category === "all" || p.cat === category))
-        .filter((p) => (country === "all" || productShipsTo(p, country))),
-    [category, country, products]
+  // خيارات الفلاتر تُحسب من المنتجات المتوفرة فعليًا (بدون قيم ثابتة)، فما تظهر خيارات فلترة
+  // لا وجود لها بالكتالوج الحالي
+  const availableMaterials = useMemo(
+    () => Array.from(new Set(products.filter((p) => !p.hidden && p.metalType).map((p) => p.metalType))),
+    [products]
   );
+  const availablePurities = useMemo(() => {
+    if (filterMaterial === "gold") return GOLD_KARATS;
+    if (filterMaterial === "silver") return ["male", "female"];
+    return [];
+  }, [filterMaterial]);
+  const maxCatalogPrice = useMemo(
+    () => Math.ceil(products.filter((p) => !p.hidden).reduce((m, p) => Math.max(m, p.price || 0), 0)) || 0,
+    [products]
+  );
+
+  // نسبة أعلى خصم فعلي حاليًا بالكتالوج — تُستخدم فقط لبانر العروض إن وُجد خصم حقيقي، بدون أي رقم وهمي
+  const maxDiscountPercent = useMemo(() => {
+    return products
+      .filter((p) => !p.hidden && p.stock > 0 && p.originalPrice > p.price)
+      .reduce((m, p) => Math.max(m, Math.round((1 - p.price / p.originalPrice) * 100)), 0);
+  }, [products]);
+
+  const filtered = useMemo(() => {
+    let list = products
+      .filter((p) => !p.hidden && p.stock > 0)
+      .filter((p) => (category === "all" || p.cat === category))
+      .filter((p) => (country === "all" || productShipsTo(p, country)))
+      .filter((p) => (filterMaterial === "all" || p.metalType === filterMaterial))
+      .filter((p) => {
+        if (filterPurity === "all") return true;
+        if (filterMaterial === "gold") return p.goldKarat === filterPurity;
+        if (filterMaterial === "silver") return p.silverType === filterPurity;
+        return true;
+      })
+      .filter((p) => (!filterMaxPrice ? true : p.price <= filterMaxPrice))
+      .filter((p) => (!filterDiscountOnly ? true : p.originalPrice > p.price));
+
+    list = list.slice();
+    if (sortBy === "newest") list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    else if (sortBy === "price_asc") list.sort((a, b) => a.price - b.price);
+    else if (sortBy === "price_desc") list.sort((a, b) => b.price - a.price);
+    else if (sortBy === "popular") list.sort((a, b) => (b.views || 0) - (a.views || 0));
+    return list;
+  }, [category, country, products, filterMaterial, filterPurity, filterMaxPrice, filterDiscountOnly, sortBy]);
+
+  const activeFilterCount = (filterMaterial !== "all" ? 1 : 0) + (filterPurity !== "all" ? 1 : 0) + (filterMaxPrice ? 1 : 0) + (filterDiscountOnly ? 1 : 0);
+  const resetFilters = () => { setFilterMaterial("all"); setFilterPurity("all"); setFilterMaxPrice(null); setFilterDiscountOnly(false); };
 
   const mostViewed = useMemo(
     () =>
@@ -5558,6 +5731,17 @@ export default function JewelryStore() {
         .filter((p) => country === "all" || productShipsTo(p, country))
         .sort((a, b) => b.views - a.views)
         .slice(0, 10),
+    [products, country]
+  );
+
+  // "شارف على النفاد" — مبني على المخزون الحقيقي (stock <= 3)، بدون أي بيانات وهمية
+  const almostGone = useMemo(
+    () =>
+      products
+        .filter((p) => !p.hidden && p.stock > 0 && p.stock <= 3)
+        .filter((p) => country === "all" || productShipsTo(p, country))
+        .sort((a, b) => a.stock - b.stock)
+        .slice(0, 6),
     [products, country]
   );
 
@@ -5702,6 +5886,21 @@ export default function JewelryStore() {
     trackView(product.id);
   };
 
+  // بحث محفوظ محليًا فقط (localStorage)، بدون أي جدول/استعلام جديد بالخلفية
+  const commitSearch = (q) => {
+    const query = q.trim();
+    if (!query) return;
+    setRecentSearches((prev) => {
+      const next = [query, ...prev.filter((s) => s.toLowerCase() !== query.toLowerCase())].slice(0, 6);
+      try { localStorage.setItem("mh_recent_searches", JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+  const clearRecentSearches = () => {
+    setRecentSearches([]);
+    try { localStorage.removeItem("mh_recent_searches"); } catch {}
+  };
+
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
 
   // تُبقي عناصر السلة المحدَّدة متزامنة: عناصر جديدة تُحدَّد تلقائيًا، والمحذوفة تُزال من التحديد
@@ -5790,14 +5989,14 @@ export default function JewelryStore() {
                 if (IS_ADMIN_DOMAIN) window.location.href = "https://machhadjewelry.com";
                 else setAdminView(null);
               }}
-              className="text-[11px] sm:text-xs px-3 sm:px-4 py-2 rounded-sm border tracking-widest uppercase whitespace-nowrap"
+              className="text-[11px] sm:text-xs px-3 sm:px-4 py-2 rounded-lg border tracking-widest uppercase whitespace-nowrap"
               style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
             >
               {T.backToStore[lang]}
             </button>
             <button
               onClick={() => { supabase.auth.signOut(); setAdminView(IS_ADMIN_DOMAIN ? "login" : null); }}
-              className="text-[11px] sm:text-xs px-3 sm:px-4 py-2 rounded-sm border tracking-widest uppercase whitespace-nowrap"
+              className="text-[11px] sm:text-xs px-3 sm:px-4 py-2 rounded-lg border tracking-widest uppercase whitespace-nowrap"
               style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
             >
               {T.logout[lang]}
@@ -5830,7 +6029,7 @@ export default function JewelryStore() {
               <button
                 key={id}
                 onClick={() => setAdminTab(id)}
-                className="flex-shrink-0 sm:flex-shrink sm:w-full flex items-center gap-1.5 px-4 py-2 rounded-sm text-xs tracking-wide uppercase border whitespace-nowrap sm:justify-start"
+                className="flex-shrink-0 sm:flex-shrink sm:w-full flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs tracking-wide uppercase border whitespace-nowrap sm:justify-start"
                 style={{
                   borderColor: THEME.surfaceLine,
                   background: adminTab === id ? THEME.gold : "transparent",
@@ -5949,45 +6148,50 @@ export default function JewelryStore() {
 
   if (dataLoading) {
     return (
-      <div style={{ background: THEME.bg, color: THEME.ivoryDim, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: bodyFont }}>
-        {T.brand[lang]}…
+      <div style={{ background: THEME.bg, color: THEME.ivoryDim, minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontFamily: bodyFont, gap: 14 }}>
+        <img src={LOGO_SRC} alt="" className="w-16 h-auto object-contain" style={{ opacity: 0.85 }} />
+        <p style={{ fontFamily: displayFont, fontSize: "1.05rem", letterSpacing: "0.08em", color: THEME.ivoryDim }}>{T.brand[lang]}</p>
+        <div className="dr-skel" style={{ width: 120, height: 3, borderRadius: 2 }} />
       </div>
     );
   }
 
+  const heroProduct = featuredSection[0] || newArrivalsSection[0] || null;
+
   return (
     <div dir={isRTL ? "rtl" : "ltr"} lang={lang} className="pb-16 sm:pb-0" style={{ background: THEME.bg, color: THEME.ivory, fontFamily: bodyFont, minHeight: "100vh" }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@300;400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Jost:wght@300;400;500;600&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Tajawal:wght@300;400;500;700&family=Archivo:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap');
         * { box-sizing: border-box; }
         .dr-hairline { border-color: ${THEME.surfaceLine}; }
-        .dr-btn-gold { background: ${THEME.gold}; color: #FFFFFF; border: 1px solid ${THEME.gold}; }
+        .dr-btn-gold { background: ${THEME.gold}; color: #121212; border: 1px solid ${THEME.gold}; border-radius: 4px; }
         .dr-btn-gold:hover { background: ${THEME.goldSoft}; border-color: ${THEME.goldSoft}; }
-        .dr-card { background: ${THEME.surface}; border: 1px solid ${THEME.surfaceLine}; box-shadow: none; transition: transform .35s ease, box-shadow .35s ease, border-color .35s ease; }
-        .dr-card:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(0,0,0,0.12); border-color: rgba(201,162,75,0.45); }
-        .dr-modal { box-shadow: 0 20px 60px rgba(28,28,28,0.22); transform: none !important; }
-        .dr-product-img { overflow: hidden; border-radius: 2px; }
+        .dr-btn-outline { background: transparent; color: ${THEME.ivory}; border: 1px solid ${THEME.ivory}; border-radius: 4px; }
+        .dr-btn-outline:hover { background: ${THEME.ivory}; color: #121212; }
+        .dr-card { background: ${THEME.surface}; border: 1px solid ${THEME.surfaceLine}; border-radius: 6px; box-shadow: none; transition: transform .3s ease, border-color .3s ease; }
+        .dr-card:hover { transform: translateY(-2px); border-color: rgba(201,162,75,0.5); }
+        .dr-modal { box-shadow: 0 24px 64px rgba(0,0,0,0.5); border-radius: 8px; transform: none !important; }
+        .dr-product-img { overflow: hidden; border-radius: 6px; background: ${THEME.bgSoft}; }
         .dr-scroll-hide { scrollbar-width: none; -ms-overflow-style: none; }
         .dr-scroll-hide::-webkit-scrollbar { display: none; }
-        .dr-product-img > div { transition: transform .6s ease; }
-        .dr-product:hover .dr-product-img > div { transform: scale(1.05); }
-        @keyframes dr-rotate { from { transform: rotate(0deg);} to { transform: rotate(360deg);} }
-        @keyframes dr-pulse { 0%,100% { opacity:.55;} 50% { opacity:1;} }
+        .dr-product-img > div { transition: transform .5s ease, opacity .35s ease; }
+        .dr-product:hover .dr-product-img > div { transform: scale(1.03); }
+        .dr-skel { position: relative; overflow: hidden; background: ${THEME.bgSoft}; }
+        .dr-skel::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent); animation: dr-shimmer 1.6s ease-in-out infinite; }
+        @keyframes dr-shimmer { 100% { transform: translateX(100%); } }
         @keyframes dr-fade { from { opacity: 0; transform: translateY(4px);} to { opacity: 1; transform: translateY(0);} }
         .dr-announce-fade { animation: dr-fade 0.5s ease; }
-        .dr-hero-gem { animation: dr-rotate 18s linear infinite; }
-        .dr-hero-glow { animation: dr-pulse 4s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) {
-          .dr-hero-gem, .dr-hero-glow { animation: none !important; }
-          .dr-card { transition: none !important; }
+          .dr-card, .dr-product-img > div { transition: none !important; }
+          .dr-skel::after { animation: none !important; }
         }
         ::selection { background: ${THEME.gold}; color: #FFFFFF; }
       `}</style>
 
       {/* Announcement bar */}
       <div
-        className="text-center text-xs sm:text-sm py-2.5 px-4 overflow-hidden tracking-wide"
-        style={{ background: THEME.gold, color: "#FFFFFF", letterSpacing: "0.04em" }}
+        className="text-center text-xs sm:text-sm py-2.5 px-4 overflow-hidden uppercase"
+        style={{ background: THEME.gold, color: "#121212", fontFamily: bodyFont, letterSpacing: "0.06em" }}
       >
         <span key={announceIndex} className="dr-announce-fade inline-block">
           {T.announceMessages[lang][announceIndex % T.announceMessages[lang].length]}
@@ -6012,74 +6216,79 @@ export default function JewelryStore() {
 
       {/* Header */}
       <header
-        className="sticky top-0 z-40 px-5 sm:px-10 py-3 sm:py-4"
+        className="sticky top-0 z-40 px-5 sm:px-10 py-3 sm:py-3.5 backdrop-blur"
         style={{
-          background: THEME.bg,
+          background: "rgba(18,18,18,0.92)",
           borderBottom: `1px solid ${THEME.surfaceLine}`,
         }}
       >
-        <div className="flex items-center justify-between relative">
-          <div className="hidden sm:flex items-center gap-1 text-xs border rounded-full px-1 py-1" style={{ borderColor: THEME.surfaceLine }}>
-            {["ar", "en", "fr"].map((l) => (
-              <button
-                key={l}
-                onClick={() => setLang(l)}
-                className="px-2 py-1 rounded-full uppercase"
-                style={{ background: lang === l ? THEME.gold : "transparent", color: lang === l ? "#FFFFFF" : THEME.ivoryDim }}
-              >
-                {l}
-              </button>
-            ))}
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 sm:gap-5">
+            <img src={LOGO_SRC} alt={T.brand[lang]} className="h-9 sm:h-11 w-auto object-contain flex-shrink-0" />
+            <nav className="hidden lg:flex items-center gap-6">
+              {categories.filter((c) => c.active !== false).slice(0, 6).map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => { setCategory(c.id); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" }); }}
+                  className="text-[11px] uppercase transition-colors"
+                  style={{ fontFamily: bodyFont, fontWeight: 500, letterSpacing: "0.12em", color: category === c.id ? THEME.gold : THEME.ivory }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = THEME.gold; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = category === c.id ? THEME.gold : THEME.ivory; }}
+                >
+                  {c.name[lang]}
+                </button>
+              ))}
+            </nav>
           </div>
 
-          <img
-            src={LOGO_SRC}
-            alt={T.brand[lang]}
-            className="h-12 sm:h-16 w-auto object-contain"
-            style={{
-              position: "absolute",
-              left: "50%",
-              top: "50%",
-              transform: "translate(-50%, -50%)",
-            }}
-          />
-
-          <div className="flex items-center gap-4 sm:gap-6">
+          <div className="flex items-center gap-3.5 sm:gap-5">
+            <div className="hidden sm:flex items-center gap-0.5 text-[10px] border rounded-full px-1 py-1" style={{ borderColor: THEME.surfaceLine }}>
+              {["ar", "en", "fr"].map((l) => (
+                <button
+                  key={l}
+                  onClick={() => setLang(l)}
+                  className="px-2 py-1 rounded-full uppercase transition-colors"
+                  style={{ background: lang === l ? THEME.gold : "transparent", color: lang === l ? "#FFFFFF" : THEME.ivoryDim }}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
-              className="hidden sm:block text-xs bg-transparent border rounded-full px-2 py-1"
+              className="hidden sm:block text-[11px] bg-transparent border rounded-full px-2.5 py-1.5"
               style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
             >
               {CURRENCIES.map((c) => <option key={c.id} value={c.id} style={{ background: THEME.surface }}>{c.id}</option>)}
             </select>
-            <button onClick={() => setSearchOpen(true)} aria-label={T.search[lang]} className="hidden sm:block">
-              <Search size={21} color={THEME.goldSoft} />
+            <button onClick={() => setSearchOpen(true)} aria-label={T.search[lang]} className="hover:opacity-70 transition-opacity">
+              <Search size={20} color={THEME.ivory} strokeWidth={1.5} />
             </button>
-            <button onClick={() => setFavoritesOpen(true)} aria-label={T.favorites[lang]} className="relative hidden sm:block">
-              <Heart size={22} color={THEME.goldSoft} />
+            <button onClick={() => setFavoritesOpen(true)} aria-label={T.favorites[lang]} className="relative hover:opacity-70 transition-opacity">
+              <Heart size={20} color={THEME.ivory} strokeWidth={1.5} />
               {favorites.size > 0 && (
                 <span
-                  className="absolute -top-2 -right-2 text-[10px] w-4 h-4 rounded-full flex items-center justify-center"
-                  style={{ background: THEME.garnet, color: "#FFFFFF" }}
+                  className="absolute -top-2 text-[9px] w-4 h-4 rounded-full flex items-center justify-center"
+                  style={{ [isRTL ? "left" : "right"]: -8, background: THEME.gold, color: "#FFFFFF" }}
                 >
                   {favorites.size}
                 </span>
               )}
             </button>
-            <button onClick={() => setCustomerAuthOpen(true)} aria-label={session ? T.myAccount[lang] : T.customerLoginTitle[lang]}>
+            <button onClick={() => setCustomerAuthOpen(true)} aria-label={session ? T.myAccount[lang] : T.customerLoginTitle[lang]} className="hover:opacity-70 transition-opacity">
               {session && customerProfile?.avatar_url ? (
-                <img src={customerProfile.avatar_url} alt="" className="w-[22px] h-[22px] rounded-full object-cover" />
+                <img src={customerProfile.avatar_url} alt="" className="w-5 h-5 rounded-full object-cover" />
               ) : (
-                <Users size={22} color={THEME.goldSoft} />
+                <Users size={20} color={THEME.ivory} strokeWidth={1.5} />
               )}
             </button>
-            <button onClick={() => setCartOpen(true)} className="relative">
-              <ShoppingBag size={22} color={THEME.goldSoft} />
+            <button onClick={() => setCartOpen(true)} className="relative hover:opacity-70 transition-opacity">
+              <ShoppingBag size={20} color={THEME.ivory} strokeWidth={1.5} />
               {cartCount > 0 && (
                 <span
-                  className="absolute -top-2 -right-2 text-[10px] w-4 h-4 rounded-full flex items-center justify-center"
-                  style={{ background: THEME.garnet, color: "#FFFFFF" }}
+                  className="absolute -top-2 text-[9px] w-4 h-4 rounded-full flex items-center justify-center"
+                  style={{ [isRTL ? "left" : "right"]: -8, background: THEME.gold, color: "#FFFFFF" }}
                 >
                   {cartCount}
                 </span>
@@ -6090,8 +6299,8 @@ export default function JewelryStore() {
       </header>
 
       {/* Mobile lang/currency row */}
-      <div className="flex sm:hidden items-center justify-between px-5 py-3 border-b" style={{ borderColor: THEME.surfaceLine }}>
-        <div className="flex items-center gap-1 text-xs border rounded-full px-1 py-1" style={{ borderColor: THEME.surfaceLine }}>
+      <div className="flex sm:hidden items-center justify-between px-5 py-2.5 border-b" style={{ borderColor: THEME.surfaceLine, background: THEME.bg }}>
+        <div className="flex items-center gap-0.5 text-[10px] border rounded-full px-1 py-1" style={{ borderColor: THEME.surfaceLine }}>
           {["ar", "en", "fr"].map((l) => (
             <button key={l} onClick={() => setLang(l)} className="px-2 py-1 rounded-full uppercase"
               style={{ background: lang === l ? THEME.gold : "transparent", color: lang === l ? "#FFFFFF" : THEME.ivoryDim }}>
@@ -6100,45 +6309,55 @@ export default function JewelryStore() {
           ))}
         </div>
         <select value={currency} onChange={(e) => setCurrency(e.target.value)}
-          className="text-xs bg-transparent border rounded-full px-2 py-1" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>
+          className="text-[11px] bg-transparent border rounded-full px-2.5 py-1.5" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>
           {CURRENCIES.map((c) => <option key={c.id} value={c.id} style={{ background: THEME.surface }}>{c.id}</option>)}
         </select>
       </div>
 
       {/* Hero */}
-      <section
-        className="flex flex-col items-center text-center px-6 py-20 sm:py-28 relative"
-        style={{ background: THEME.bgSoft }}
-      >
-        <div className="dr-hero-glow" style={{ position: "absolute", top: "10%", width: 300, height: 300, borderRadius: "50%", background: `radial-gradient(circle, ${THEME.goldSoft}14, transparent 70%)` }} />
-        <img src={LOGO_SRC} alt={T.brand[lang]} className="mb-8 w-52 sm:w-72 h-auto object-contain" />
-        <h1 style={{ fontFamily: displayFont, fontSize: "clamp(2rem, 5vw, 3.4rem)", fontWeight: 400, color: THEME.goldSoft, lineHeight: 1.3, letterSpacing: "0.01em" }}>
-          {heroTitle[lang]}
-        </h1>
-        <p className="max-w-xl mt-6 text-sm sm:text-base leading-relaxed" style={{ color: THEME.ivoryDim }}>
-          {T.heroSub[lang]}
-        </p>
-        <div className="mt-10 flex flex-wrap gap-4 justify-center">
-          <a href="#shop" className="px-10 py-3.5 rounded-sm text-xs font-medium tracking-[0.18em] uppercase dr-btn-gold">
-            {T.cta[lang]}
-          </a>
-          <button
-            onClick={() => setCustomDesignOpen(true)}
-            className="px-10 py-3.5 rounded-sm text-xs font-medium tracking-[0.18em] uppercase border"
-            style={{ borderColor: THEME.gold, color: THEME.goldSoft }}
-          >
-            {T.customDesignCta[lang]}
-          </button>
+      <section className="grid grid-cols-1 lg:grid-cols-2 items-center" style={{ background: THEME.bgSoft }}>
+        <div className={`flex flex-col ${isRTL ? "lg:items-end lg:text-right" : "lg:items-start lg:text-left"} items-center text-center px-8 sm:px-14 py-16 sm:py-24 order-2 lg:order-none`}>
+          <span className="text-[11px] uppercase mb-4" style={{ color: THEME.gold, letterSpacing: "0.24em", fontFamily: bodyFont, fontWeight: 700 }}>{T.heroEyebrow[lang]}</span>
+          <h1 style={{ fontFamily: displayFont, fontSize: "clamp(2.4rem, 4.8vw, 4rem)", fontWeight: 800, color: THEME.ivory, lineHeight: 1.1, letterSpacing: "-0.01em" }}>
+            {heroTitle[lang]}
+          </h1>
+          <p className="max-w-md mt-6 text-sm sm:text-base leading-relaxed" style={{ color: THEME.ivoryDim, fontFamily: bodyFont }}>
+            {T.heroSub[lang]}
+          </p>
+          <div className="mt-9 flex flex-wrap gap-4 justify-center lg:justify-start">
+            <a href="#shop" className="px-9 py-3.5 rounded-lg text-xs font-medium tracking-[0.16em] uppercase dr-btn-gold transition-colors">
+              {T.cta[lang]}
+            </a>
+            <button
+              onClick={() => setCustomDesignOpen(true)}
+              className="px-9 py-3.5 rounded-lg text-xs font-medium tracking-[0.16em] uppercase dr-btn-outline transition-colors"
+            >
+              {T.customDesignCta[lang]}
+            </button>
+          </div>
+        </div>
+        <div className="w-full order-1 lg:order-none p-6 sm:p-10">
+          <div className="dr-product-img w-full" style={{ aspectRatio: "4/5" }}>
+            {heroProduct ? (
+              <div className="w-full h-full cursor-pointer" onClick={() => openProduct(heroProduct)}>
+                <ProductVisual product={heroProduct} variant="full" priority />
+              </div>
+            ) : (
+              <div className="w-full h-full flex items-center justify-center">
+                <Gemstone size={64} color={THEME.goldSoft} />
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
       {/* Shop by category — بطاقات مرئية، مدخل تصفح إضافي بجانب تبويبات التصنيف النصية بالأسفل (بدون حذفها) */}
       {categories.filter((c) => c.active !== false).length > 0 && (
-        <section id="mh-categories-section" className="px-5 sm:px-10 pt-14 pb-2">
-          <p className="text-center text-[11px] uppercase mb-6" style={{ color: THEME.ivoryDim, letterSpacing: "0.2em" }}>
+        <section id="mh-categories-section" className="px-5 sm:px-10 pt-16 pb-3">
+          <p className="text-center text-2xl sm:text-3xl mb-7" style={{ color: THEME.ivory, fontFamily: displayFont, fontWeight: 600 }}>
             {T.shopByCategory[lang]}
           </p>
-          <div className="flex flex-wrap justify-center gap-6 sm:gap-9">
+          <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
             {categories
               .filter((c) => c.active !== false)
               .slice()
@@ -6150,23 +6369,18 @@ export default function JewelryStore() {
                     setCategory(c.id);
                     document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
                   }}
-                  className="flex flex-col items-center gap-2.5 flex-shrink-0"
+                  className="relative overflow-hidden flex-shrink-0"
+                  style={{ width: 150, aspectRatio: "1/1", borderRadius: 6, background: THEME.bgSoft }}
                 >
-                  <div
-                    className="rounded-full overflow-hidden transition-colors duration-200"
-                    style={{ width: 76, height: 76, border: `1px solid ${THEME.surfaceLine}` }}
-                    onMouseEnter={(e) => { e.currentTarget.style.borderColor = THEME.gold; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.borderColor = THEME.surfaceLine; }}
-                  >
-                    {c.image ? (
-                      <img src={c.image} alt={c.name[lang]} className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center" style={{ background: THEME.bgSoft }}>
-                        <Gemstone size={26} color={THEME.goldSoft} />
-                      </div>
-                    )}
-                  </div>
-                  <span className="text-[11px]" style={{ color: THEME.ivoryDim }}>{c.name[lang]}</span>
+                  {c.image ? (
+                    <img src={c.image} alt={c.name[lang]} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Gemstone size={26} color={THEME.goldSoft} />
+                    </div>
+                  )}
+                  <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.75) 100%)" }} />
+                  <span className="absolute bottom-3 inset-x-0 text-center text-[11px] uppercase" style={{ color: "#FFFFFF", letterSpacing: "0.1em", fontFamily: bodyFont, fontWeight: 600 }}>{c.name[lang]}</span>
                 </button>
               ))}
           </div>
@@ -6174,14 +6388,14 @@ export default function JewelryStore() {
       )}
 
       {/* Country selector */}
-      <section className="px-5 sm:px-10 pt-12 pb-2">
-        <p className="text-center text-[11px] uppercase mb-4" style={{ color: THEME.ivoryDim, letterSpacing: "0.2em" }}>
+      <section className="px-5 sm:px-10 pt-10 pb-2">
+        <p className="text-center text-xl sm:text-2xl mb-4" style={{ color: THEME.ivory, fontFamily: displayFont, fontWeight: 600 }}>
           {T.chooseCountry[lang]}
         </p>
         <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
           <button
             onClick={() => { setCountry("all"); setCurrency("USD"); }}
-            className="px-5 py-2.5 rounded-sm text-[11px] uppercase border transition-colors"
+            className="px-5 py-2.5 rounded-full text-[11px] uppercase border transition-colors"
             style={{
               letterSpacing: "0.14em",
               borderColor: country === "all" ? THEME.gold : THEME.surfaceLine,
@@ -6195,7 +6409,7 @@ export default function JewelryStore() {
             <button
               key={c.id}
               onClick={() => { setCountry(c.id); setCurrency(COUNTRY_CURRENCY[c.id] || "USD"); }}
-              className="px-5 py-2.5 rounded-sm text-[11px] uppercase border transition-colors"
+              className="px-5 py-2.5 rounded-full text-[11px] uppercase border transition-colors"
               style={{
                 letterSpacing: "0.14em",
                 borderColor: country === c.id ? THEME.gold : THEME.surfaceLine,
@@ -6213,14 +6427,16 @@ export default function JewelryStore() {
       <ProductCarousel title={T.featuredProducts[lang]} products={featuredSection} lang={lang} isRTL={isRTL} displayFont={displayFont} fmtPrice={fmtPrice} onOpen={openProduct} favorites={favorites} onToggleFavorite={toggleFavorite} ratingSummary={ratingSummary} />
 
       {/* Category filters */}
-      <section id="shop" className="px-5 sm:px-10 pt-6 pb-2">
-        <div className="flex flex-wrap justify-center gap-5 sm:gap-8">
+      <section id="shop" className="px-5 sm:px-10 pt-8 pb-2 border-t" style={{ borderColor: THEME.surfaceLine }}>
+        <div className="flex flex-wrap justify-center gap-5 sm:gap-8 pt-6">
           <button
             onClick={() => setCategory("all")}
             className="pb-1.5 text-[11px] uppercase transition-colors"
             style={{
-              letterSpacing: "0.16em",
-              color: category === "all" ? THEME.goldSoft : THEME.ivoryDim,
+              fontFamily: bodyFont,
+              fontWeight: 500,
+              letterSpacing: "0.14em",
+              color: category === "all" ? THEME.gold : THEME.ivoryDim,
               borderBottom: category === "all" ? `1.5px solid ${THEME.gold}` : "1.5px solid transparent",
             }}
           >
@@ -6232,8 +6448,10 @@ export default function JewelryStore() {
               onClick={() => setCategory(c.id)}
               className="pb-1.5 text-[11px] uppercase transition-colors"
               style={{
-                letterSpacing: "0.16em",
-                color: category === c.id ? THEME.goldSoft : THEME.ivoryDim,
+                fontFamily: bodyFont,
+                fontWeight: 500,
+                letterSpacing: "0.14em",
+                color: category === c.id ? THEME.gold : THEME.ivoryDim,
                 borderBottom: category === c.id ? `1.5px solid ${THEME.gold}` : "1.5px solid transparent",
               }}
             >
@@ -6243,11 +6461,114 @@ export default function JewelryStore() {
         </div>
       </section>
 
+      {/* Filters + sort toolbar */}
+      <section className="px-5 sm:px-10 pt-6 flex items-center justify-between gap-3 flex-wrap">
+        <button
+          onClick={() => setFiltersOpen((v) => !v)}
+          className="flex items-center gap-2 text-[11px] uppercase px-4 py-2 rounded-full border transition-colors"
+          style={{ letterSpacing: "0.1em", borderColor: filtersOpen || activeFilterCount > 0 ? THEME.gold : THEME.surfaceLine, color: filtersOpen || activeFilterCount > 0 ? THEME.gold : THEME.ivory }}
+        >
+          <SlidersHorizontal size={13} />
+          {T.filtersLabel[lang]}
+          {activeFilterCount > 0 && (
+            <span className="w-4 h-4 rounded-full flex items-center justify-center text-[9px]" style={{ background: THEME.gold, color: "#FFFFFF" }}>{activeFilterCount}</span>
+          )}
+        </button>
+
+        <div className="flex items-center gap-2 text-[11px]">
+          <ArrowUpDown size={13} color={THEME.ivoryDim} />
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="bg-transparent uppercase pe-1"
+            style={{ color: THEME.ivory, letterSpacing: "0.08em" }}
+          >
+            <option value="featured" style={{ background: THEME.surface }}>{T.sortFeatured[lang]}</option>
+            <option value="newest" style={{ background: THEME.surface }}>{T.sortNewest[lang]}</option>
+            <option value="price_asc" style={{ background: THEME.surface }}>{T.sortPriceAsc[lang]}</option>
+            <option value="price_desc" style={{ background: THEME.surface }}>{T.sortPriceDesc[lang]}</option>
+            <option value="popular" style={{ background: THEME.surface }}>{T.sortPopular[lang]}</option>
+          </select>
+        </div>
+      </section>
+
+      {filtersOpen && (
+        <section className="px-5 sm:px-10 pt-4">
+          <div className="dr-card p-5 sm:p-6 flex flex-col sm:flex-row flex-wrap gap-6 sm:gap-10" style={{ borderRadius: 6 }}>
+            {availableMaterials.length > 0 && (
+              <div>
+                <p className="text-[10px] uppercase mb-2.5" style={{ color: THEME.ivoryDim, letterSpacing: "0.14em" }}>{T.filterMaterialLabel[lang]}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button onClick={() => { setFilterMaterial("all"); setFilterPurity("all"); }} className="px-3.5 py-1.5 rounded-full text-[11px] border transition-colors"
+                    style={{ borderColor: filterMaterial === "all" ? THEME.gold : THEME.surfaceLine, background: filterMaterial === "all" ? THEME.gold : "transparent", color: filterMaterial === "all" ? "#FFFFFF" : THEME.ivory }}>
+                    {T.allMaterials[lang]}
+                  </button>
+                  {availableMaterials.map((m) => (
+                    <button key={m} onClick={() => { setFilterMaterial(m); setFilterPurity("all"); }} className="px-3.5 py-1.5 rounded-full text-[11px] border transition-colors"
+                      style={{ borderColor: filterMaterial === m ? THEME.gold : THEME.surfaceLine, background: filterMaterial === m ? THEME.gold : "transparent", color: filterMaterial === m ? "#FFFFFF" : THEME.ivory }}>
+                      {(m === "gold" ? T.metalTypeGold : T.metalTypeSilver)[lang]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {availablePurities.length > 0 && (
+              <div>
+                <p className="text-[10px] uppercase mb-2.5" style={{ color: THEME.ivoryDim, letterSpacing: "0.14em" }}>{T.filterPurityLabel[lang]}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button onClick={() => setFilterPurity("all")} className="px-3.5 py-1.5 rounded-full text-[11px] border transition-colors"
+                    style={{ borderColor: filterPurity === "all" ? THEME.gold : THEME.surfaceLine, background: filterPurity === "all" ? THEME.gold : "transparent", color: filterPurity === "all" ? "#FFFFFF" : THEME.ivory }}>
+                    {T.allPurities[lang]}
+                  </button>
+                  {availablePurities.map((pu) => (
+                    <button key={pu} onClick={() => setFilterPurity(pu)} className="px-3.5 py-1.5 rounded-full text-[11px] border transition-colors"
+                      style={{ borderColor: filterPurity === pu ? THEME.gold : THEME.surfaceLine, background: filterPurity === pu ? THEME.gold : "transparent", color: filterPurity === pu ? "#FFFFFF" : THEME.ivory }}>
+                      {filterMaterial === "gold" ? `${pu} ${T.karatLabel[lang]}` : (pu === "male" ? T.silverTypeMale : T.silverTypeFemale)[lang]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {maxCatalogPrice > 0 && (
+              <div className="flex-1 min-w-[180px]">
+                <p className="text-[10px] uppercase mb-2.5" style={{ color: THEME.ivoryDim, letterSpacing: "0.14em" }}>
+                  {T.filterPriceUpTo[lang]}{filterMaxPrice ? `: ${fmtPrice(filterMaxPrice)}` : ""}
+                </p>
+                <input
+                  type="range"
+                  min={0}
+                  max={maxCatalogPrice}
+                  value={filterMaxPrice ?? maxCatalogPrice}
+                  onChange={(e) => setFilterMaxPrice(Number(e.target.value))}
+                  className="w-full"
+                  style={{ accentColor: THEME.gold }}
+                />
+              </div>
+            )}
+
+            <div className="flex items-end">
+              <label className="flex items-center gap-2 text-[11px] cursor-pointer select-none" style={{ color: THEME.ivory }}>
+                <input type="checkbox" checked={filterDiscountOnly} onChange={(e) => setFilterDiscountOnly(e.target.checked)} style={{ accentColor: THEME.gold }} />
+                {T.filterDiscountOnlyLabel[lang]}
+              </label>
+            </div>
+
+            {activeFilterCount > 0 && (
+              <button onClick={resetFilters} className="text-[11px] underline self-start sm:self-end" style={{ color: THEME.ivoryDim }}>
+                {T.clearFilters[lang]}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* Product grid */}
       {filtered.length === 0 && (
         <p className="text-center text-sm px-5 py-10" style={{ color: THEME.ivoryDim }}>{T.noStock[lang]}</p>
       )}
-      <section className="px-5 sm:px-10 py-10 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-14">
+      <section className="px-5 sm:px-10 py-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-14">
         {filtered.map((p) => (
           <div key={p.id} className="dr-product group flex flex-col cursor-pointer" onClick={() => openProduct(p)}>
             <div className="dr-product-img relative">
@@ -6256,14 +6577,22 @@ export default function JewelryStore() {
                 type="button"
                 aria-label={favorites.has(p.id) ? T.removeFromFavorites[lang] : T.addToFavorites[lang]}
                 onClick={(e) => { e.stopPropagation(); toggleFavorite(p.id); }}
-                className="absolute top-2 w-8 h-8 rounded-full flex items-center justify-center"
-                style={{ [isRTL ? "left" : "right"]: 8, background: "rgba(17,17,17,0.55)", border: `1px solid ${THEME.surfaceLine}` }}
+                className="absolute top-2 w-8 h-8 rounded-full flex items-center justify-center transition-opacity hover:opacity-80"
+                style={{ [isRTL ? "left" : "right"]: 8, background: "rgba(255,255,255,0.92)", boxShadow: "0 1px 4px rgba(15,23,42,0.16)" }}
               >
-                <Heart size={15} color={favorites.has(p.id) ? THEME.garnet : THEME.ivory} fill={favorites.has(p.id) ? THEME.garnet : "none"} />
+                <Heart size={15} color={favorites.has(p.id) ? THEME.garnet : "#1A1A1A"} fill={favorites.has(p.id) ? THEME.garnet : "none"} />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setQuickViewProduct(p); }}
+                className="hidden sm:flex absolute bottom-0 left-0 right-0 items-center justify-center gap-1.5 py-2.5 text-[10px] uppercase opacity-0 group-hover:opacity-100 transition-opacity"
+                style={{ letterSpacing: "0.12em", background: "rgba(18,18,18,0.88)", color: THEME.ivory, borderTop: `1px solid ${THEME.surfaceLine}` }}
+              >
+                <Eye size={12} /> {T.quickViewLabel[lang]}
               </button>
             </div>
             <div className="mt-4 flex-1 text-center">
-              <h3 className="text-sm sm:text-base truncate" style={{ fontFamily: displayFont, color: THEME.goldSoft }}>{p.name[lang]}</h3>
+              <h3 className="text-sm sm:text-base truncate" style={{ fontFamily: displayFont, color: THEME.ivory }}>{p.name[lang]}</h3>
               <p className="text-[11px] sm:text-xs mt-1.5 truncate" style={{ color: THEME.ivoryDim }}>{p.mat[lang]}</p>
               {ratingSummary(p.id) && (
                 <div className="flex items-center justify-center gap-1.5 mt-1.5">
@@ -6276,16 +6605,16 @@ export default function JewelryStore() {
                 {p.originalPrice > p.price && (
                   <>
                     <span className="text-xs line-through" style={{ color: THEME.ivoryDim }}>{fmtPrice(p.originalPrice)}</span>
-                    <span className="text-xs" style={{ color: THEME.garnet }}>-{Math.round((1 - p.price / p.originalPrice) * 100)}%</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-lg" style={{ color: "#FFFFFF", background: THEME.garnet }}>-{Math.round((1 - p.price / p.originalPrice) * 100)}%</span>
                   </>
                 )}
               </div>
               {p.saleMethod === "weight" && p.weightGrams > 0 && (
-                <p className="text-[10px] mt-1" style={{ color: THEME.ivoryDim, opacity: 0.75 }}>
+                <p className="text-[10px] mt-1" style={{ color: THEME.ivoryDim, opacity: 0.85 }}>
                   {p.weightGrams}{T.gramLabelShort[lang]} · {T.perGramLabel[lang]}: {fmtPrice(metalGramRateFor(p, metalGramPrices) || 0)}
                 </p>
               )}
-              <p className="text-[10px] mt-1" style={{ color: THEME.ivoryDim, opacity: 0.75 }}>
+              <p className="text-[10px] mt-1" style={{ color: THEME.ivoryDim, opacity: 0.85 }}>
                 {T.inStock[lang]}: {p.stock}{p.barcode ? ` · ${p.barcode}` : ""}
               </p>
             </div>
@@ -6298,7 +6627,7 @@ export default function JewelryStore() {
                   addToCart(p, p.sizes && p.sizes[0]);
                 }
               }}
-              className="w-full mt-3.5 text-[10px] sm:text-[11px] px-2 py-2.5 rounded-sm uppercase border transition-colors"
+              className="w-full mt-3.5 text-[10px] sm:text-[11px] px-2 py-2.5 rounded-lg uppercase border transition-colors"
               style={{ letterSpacing: "0.14em", borderColor: THEME.gold, color: THEME.gold, background: "transparent" }}
               onMouseEnter={(e) => { e.currentTarget.style.background = THEME.gold; e.currentTarget.style.color = "#FFFFFF"; }}
               onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = THEME.gold; }}
@@ -6313,7 +6642,7 @@ export default function JewelryStore() {
       {/* Most viewed carousel */}
       {mostViewed.length > 0 && (
         <section className="px-5 sm:px-10 pt-14 pb-2">
-          <p className="text-center text-[11px] uppercase mb-6" style={{ color: THEME.ivoryDim, letterSpacing: "0.2em" }}>
+          <p className="text-center text-2xl sm:text-3xl mb-6" style={{ color: THEME.ivory, fontFamily: displayFont, fontWeight: 600 }}>
             {T.mostViewed[lang]}
           </p>
           <div className="relative">
@@ -6367,23 +6696,117 @@ export default function JewelryStore() {
         </section>
       )}
 
+      {/* شارف على النفاد — من بيانات المخزون الحقيقية (stock <= 3)، بدون أي بيانات وهمية */}
+      {almostGone.length > 0 && (
+        <section className="px-5 sm:px-10 pt-14 pb-2">
+          <p className="text-center text-2xl sm:text-3xl mb-6" style={{ color: THEME.garnet, fontFamily: displayFont, fontWeight: 600 }}>
+            {T.almostGoneTitle[lang]}
+          </p>
+          <div className="flex gap-4 sm:gap-6 overflow-x-auto dr-scroll-hide pb-1 justify-center flex-wrap">
+            {almostGone.map((p) => (
+              <div
+                key={p.id}
+                className="dr-product group flex-shrink-0 cursor-pointer"
+                style={{ width: 160 }}
+                onClick={() => openProduct(p)}
+              >
+                <div className="dr-product-img relative" style={{ width: 160 }}>
+                  <ProductVisual product={p} autoPlay />
+                  <span
+                    className="absolute top-2 text-[10px] px-2 py-1 uppercase"
+                    style={{ [isRTL ? "right" : "left"]: 8, background: THEME.garnet, color: "#FFFFFF", borderRadius: 4, letterSpacing: "0.06em" }}
+                  >
+                    {T.lowStockBadge[lang]} {p.stock}
+                  </span>
+                </div>
+                <h3 className="text-xs mt-3 truncate text-center" style={{ fontFamily: displayFont, color: THEME.goldSoft }}>{p.name[lang]}</h3>
+                <div className="mt-1 flex items-center justify-center gap-1.5 flex-wrap">
+                  <span className="text-xs" style={{ color: THEME.ivory }}>{fmtPrice(p.price)}</span>
+                  {p.originalPrice > p.price && (
+                    <span className="text-[10px]" style={{ color: THEME.garnet }}>-{Math.round((1 - p.price / p.originalPrice) * 100)}%</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <ProductCarousel title={recommendedForYouTitle} products={recommendedForYouProducts} lang={lang} isRTL={isRTL} displayFont={displayFont} fmtPrice={fmtPrice} onOpen={openProduct} favorites={favorites} onToggleFavorite={toggleFavorite} ratingSummary={ratingSummary} />
+      <ProductCarousel title={T.recentlyViewed[lang]} products={recentlyViewedSection} lang={lang} isRTL={isRTL} displayFont={displayFont} fmtPrice={fmtPrice} onOpen={openProduct} favorites={favorites} onToggleFavorite={toggleFavorite} ratingSummary={ratingSummary} />
+
+      {/* بانر عروض — يظهر فقط إذا كان هناك خصم حقيقي فعليًا بالكتالوج */}
+      {maxDiscountPercent > 0 && (
+        <section className="mx-5 sm:mx-10 mt-14 relative overflow-hidden flex items-center justify-between px-8 sm:px-12 py-10" style={{ background: THEME.gold, borderRadius: 8 }}>
+          <div>
+            <p className="text-lg sm:text-2xl" style={{ fontFamily: displayFont, fontWeight: 800, color: "#121212" }}>{T.saleBannerTitle[lang]}</p>
+            <button
+              onClick={() => { setFilterDiscountOnly(true); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" }); }}
+              className="mt-4 px-7 py-2.5 rounded-lg text-xs uppercase"
+              style={{ background: "#121212", color: THEME.gold, letterSpacing: "0.12em" }}
+            >
+              {T.saleBannerCta[lang]}
+            </button>
+          </div>
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "#121212" }}>
+            <span style={{ color: THEME.gold, fontFamily: displayFont, fontWeight: 800 }}>-{maxDiscountPercent}%</span>
+          </div>
+        </section>
+      )}
 
       {/* Footer */}
-      <footer className="mt-16 px-5 sm:px-10 py-14 border-t text-center" style={{ borderColor: THEME.surfaceLine, background: THEME.bgSoft }}>
-        <img src={LOGO_SRC} alt={T.brand[lang]} className="mx-auto mb-4 w-44 h-auto object-contain" />
-        <p className="text-xs mt-3 tracking-wide" style={{ color: THEME.ivoryDim }}>{T.footerTagline[lang]}</p>
-        {siteVisitCount != null && (
-          <p className="text-xs mt-4" style={{ color: THEME.goldSoft }}>
-            {T.visitorCountLabel[lang]}: <span dir="ltr">{siteVisitCount.toLocaleString(lang === "ar" ? "ar-SA" : lang === "fr" ? "fr-FR" : "en-US")}</span>
-          </p>
-        )}
-        <p className="text-xs mt-5" style={{ color: THEME.ivoryDim, opacity: 0.7 }}>© 2026 {T.brand[lang]} — {T.rights[lang]}</p>
+      <footer className="mt-16 px-5 sm:px-10 pt-14 pb-8 border-t" style={{ borderColor: THEME.surfaceLine, background: THEME.bgSoft }}>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 sm:gap-6 text-center sm:text-start">
+          <div className="col-span-2 sm:col-span-1 flex flex-col items-center sm:items-start">
+            <img src={LOGO_SRC} alt={T.brand[lang]} className="w-32 h-auto object-contain mb-3" />
+            <p className="text-xs leading-relaxed" style={{ color: THEME.ivoryDim }}>{T.footerTagline[lang]}</p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase mb-3" style={{ color: THEME.ivory, letterSpacing: "0.12em" }}>{T.footerCustomerCare[lang]}</p>
+            <ul className="space-y-2 text-xs" style={{ color: THEME.ivoryDim }}>
+              <li>{T.footerAboutUs[lang]}</li>
+              <li>{T.footerShipping[lang]}</li>
+              <li>{T.footerReturns[lang]}</li>
+              <li>{T.footerFaq[lang]}</li>
+            </ul>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase mb-3" style={{ color: THEME.ivory, letterSpacing: "0.12em" }}>{T.footerLegal[lang]}</p>
+            <ul className="space-y-2 text-xs" style={{ color: THEME.ivoryDim }}>
+              <li>{T.footerPrivacy[lang]}</li>
+              <li>{T.footerTerms[lang]}</li>
+            </ul>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase mb-3" style={{ color: THEME.ivory, letterSpacing: "0.12em" }}>{T.footerLanguage[lang]}</p>
+            <div className="flex items-center gap-1.5 justify-center sm:justify-start">
+              {["ar", "en", "fr"].map((l) => (
+                <button key={l} onClick={() => setLang(l)} className="px-2.5 py-1 rounded-full text-[10px] uppercase border"
+                  style={{ borderColor: lang === l ? THEME.gold : THEME.surfaceLine, background: lang === l ? THEME.gold : "transparent", color: lang === l ? "#FFFFFF" : THEME.ivoryDim }}>
+                  {l}
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] uppercase mt-5 mb-2.5" style={{ color: THEME.ivory, letterSpacing: "0.12em" }}>{T.footerPayment[lang]}</p>
+            <div className="flex items-center gap-2 justify-center sm:justify-start" style={{ color: THEME.ivoryDim }}>
+              <CreditCard size={16} /> <Landmark size={16} /> <Smartphone size={16} />
+            </div>
+          </div>
+        </div>
+        <div className="text-center mt-10 pt-6 border-t" style={{ borderColor: THEME.surfaceLine }}>
+          {siteVisitCount != null && (
+            <p className="text-xs mb-2" style={{ color: THEME.gold }}>
+              {T.visitorCountLabel[lang]}: <span dir="ltr">{siteVisitCount.toLocaleString(lang === "ar" ? "ar-SA" : lang === "fr" ? "fr-FR" : "en-US")}</span>
+            </p>
+          )}
+          <p className="text-xs" style={{ color: THEME.ivoryDim, opacity: 0.75 }}>© 2026 {T.brand[lang]} — {T.rights[lang]}</p>
+        </div>
       </footer>
 
       {/* Product modal */}
       {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(28,28,28,0.55)" }} onClick={() => setSelected(null)}>
-          <div className="dr-card dr-modal rounded-sm max-w-md sm:max-w-3xl w-full p-6 max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="dr-card dr-modal rounded-lg max-w-md sm:max-w-3xl w-full p-6 max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center">
               <button
                 type="button"
@@ -6413,7 +6836,7 @@ export default function JewelryStore() {
                   {selected.images && selected.images.length > 0 && (
                     <span
                       className="absolute bottom-2 flex items-center gap-1 text-[10px] px-2.5 py-1 rounded-full"
-                      style={{ [isRTL ? "left" : "right"]: 8, background: "rgba(17,17,17,0.6)", color: THEME.ivory, border: `1px solid ${THEME.surfaceLine}` }}
+                      style={{ [isRTL ? "left" : "right"]: 8, background: "rgba(255,255,255,0.92)", color: "#1A1A1A", boxShadow: "0 1px 4px rgba(15,23,42,0.16)" }}
                     >
                       <Search size={11} />
                       {T.zoomHint[lang]}
@@ -6426,7 +6849,7 @@ export default function JewelryStore() {
                       <button
                         key={idx}
                         onClick={() => setModalImgIndex(idx)}
-                        className="w-9 h-9 rounded-sm overflow-hidden"
+                        className="w-9 h-9 rounded-lg overflow-hidden"
                         style={{ border: `1px solid ${idx === modalImgIndex ? THEME.gold : THEME.surfaceLine}` }}
                       >
                         <img src={selected.thumbnails?.[idx] || src} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -6469,9 +6892,14 @@ export default function JewelryStore() {
                 )}
 
                 {selected.saleMethod === "weight" && selected.weightGrams > 0 && (
-                  <p className="text-xs mt-2" style={{ color: THEME.ivoryDim, opacity: 0.8 }}>
-                    {T.weightGramsLabel[lang]}: {selected.weightGrams}{T.gramLabelShort[lang]} · {T.perGramLabel[lang]}: {fmtPrice(metalGramRateFor(selected, metalGramPrices) || 0)}
-                  </p>
+                  <div className="mt-3 p-3.5 text-xs space-y-1.5" style={{ background: THEME.bgSoft, borderRadius: 4, color: THEME.ivoryDim }}>
+                    <div className="flex justify-between"><span>{T.weightGramsLabel[lang]}</span><span style={{ color: THEME.ivory }}>{selected.weightGrams}{T.gramLabelShort[lang]}</span></div>
+                    <div className="flex justify-between"><span>{T.perGramLabel[lang]}</span><span style={{ color: THEME.ivory }}>{fmtPrice(metalGramRateFor(selected, metalGramPrices) || 0)}</span></div>
+                    <div className="flex justify-between pt-1.5 border-t" style={{ borderColor: THEME.surfaceLine }}>
+                      <span style={{ color: THEME.ivory }}>{T.weightTotalLabel[lang]}</span>
+                      <span style={{ color: THEME.gold, fontWeight: 500 }}>{fmtPrice(selected.price)}</span>
+                    </div>
+                  </div>
                 )}
                 {(selected.beadCount || selected.beadSize) && (
                   <p className="text-xs mt-2" style={{ color: THEME.ivoryDim, opacity: 0.8 }}>
@@ -6489,11 +6917,11 @@ export default function JewelryStore() {
                         <button
                           key={s}
                           onClick={() => setSelectedSize(s)}
-                          className="px-3 py-1.5 rounded-sm text-xs border"
+                          className="px-3 py-1.5 rounded-lg text-xs border"
                           style={{
                             borderColor: selectedSize === s ? THEME.gold : THEME.surfaceLine,
                             color: selectedSize === s ? THEME.goldSoft : THEME.ivoryDim,
-                            background: selectedSize === s ? "rgba(140,109,46,0.10)" : "transparent",
+                            background: selectedSize === s ? "rgba(184,90,53,0.10)" : "transparent",
                           }}
                         >
                           {s}
@@ -6516,7 +6944,7 @@ export default function JewelryStore() {
                         onChange={(e) => setSizeRequest(e.target.value)}
                         placeholder={T.sizeRequestPlaceholder[lang]}
                         maxLength={200}
-                        className="w-full px-3 py-2 rounded-sm text-sm"
+                        className="w-full px-3 py-2 rounded-lg text-sm"
                         style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory }}
                       />
                     </div>
@@ -6525,7 +6953,7 @@ export default function JewelryStore() {
 
                 <div className="mt-4">
                   <p className="text-xs mb-2" style={{ color: THEME.ivoryDim }}>{T.quantity[lang]}</p>
-                  <div className="inline-flex items-center border rounded-sm" style={{ borderColor: THEME.surfaceLine, direction: "ltr" }}>
+                  <div className="inline-flex items-center border rounded-lg" style={{ borderColor: THEME.surfaceLine, direction: "ltr" }}>
                     <button type="button" onClick={() => setModalQty((q) => Math.max(1, q - 1))} className="w-9 h-9 flex items-center justify-center text-sm" style={{ color: THEME.ivory }}>−</button>
                     <span className="w-9 text-center text-sm" style={{ color: THEME.ivory, fontFamily: "'JetBrains Mono', monospace" }}>{modalQty}</span>
                     <button type="button" onClick={() => setModalQty((q) => Math.min(selected.stock || 1, q + 1))} className="w-9 h-9 flex items-center justify-center text-sm" style={{ color: THEME.ivory }}>+</button>
@@ -6541,7 +6969,7 @@ export default function JewelryStore() {
                       setSelectedSize(null);
                       setSizeRequest("");
                     }}
-                    className="flex-1 py-3 rounded-sm text-xs tracking-widest uppercase dr-btn-gold"
+                    className="flex-1 py-3 rounded-lg text-xs tracking-widest uppercase dr-btn-gold"
                     style={{ opacity: selected.sizes && selected.sizes.length > 1 && !selectedSize ? 0.6 : 1 }}
                   >
                     {T.addToCart[lang]}
@@ -6555,7 +6983,7 @@ export default function JewelryStore() {
                       setSizeRequest("");
                       setCartOpen(true);
                     }}
-                    className="flex-1 py-3 rounded-sm text-xs tracking-widest uppercase border"
+                    className="flex-1 py-3 rounded-lg text-xs tracking-widest uppercase border"
                     style={{ borderColor: THEME.gold, color: THEME.goldSoft, opacity: selected.sizes && selected.sizes.length > 1 && !selectedSize ? 0.6 : 1 }}
                   >
                     {T.buyNow[lang]}
@@ -6697,14 +7125,14 @@ export default function JewelryStore() {
                             placeholder={T.reviewCommentPlaceholder[lang]}
                             maxLength={500}
                             rows={2}
-                            className="w-full px-3 py-2 rounded-sm text-sm mb-2"
+                            className="w-full px-3 py-2 rounded-lg text-sm mb-2"
                             style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory }}
                           />
                           {reviewError && <p className="text-[11px] text-center mb-2" style={{ color: "#E07A7A" }}>{reviewError}</p>}
                           <button
                             onClick={() => submitReview(selected.id)}
                             disabled={reviewSubmitting}
-                            className="w-full py-2.5 rounded-sm text-xs tracking-widest uppercase dr-btn-gold"
+                            className="w-full py-2.5 rounded-lg text-xs tracking-widest uppercase dr-btn-gold"
                             style={{ opacity: reviewSubmitting ? 0.6 : 1 }}
                           >
                             {T.submitReview[lang]}
@@ -6726,7 +7154,7 @@ export default function JewelryStore() {
               if (related.length === 0) return null;
               return (
                 <div className="mt-8 -mx-6 sm:-mx-8">
-                  <p className="text-center text-[11px] uppercase mb-4" style={{ color: THEME.ivoryDim, letterSpacing: "0.2em" }}>
+                  <p className="text-center text-xl sm:text-2xl mb-4" style={{ color: THEME.ivory, fontFamily: displayFont, fontWeight: 600 }}>
                     {T.relatedProducts[lang]}
                   </p>
                   <div className="flex gap-4 overflow-x-auto dr-scroll-hide px-6 sm:px-8 pb-1" style={{ scrollSnapType: "x mandatory" }}>
@@ -6801,39 +7229,75 @@ export default function JewelryStore() {
       )}
 
       {searchOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-16 sm:pt-24" style={{ background: "rgba(17,17,17,0.75)" }} onClick={() => { setSearchOpen(false); setSearchQuery(""); }}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-16 sm:pt-24" style={{ background: "rgba(15,23,42,0.6)" }} onClick={() => { setSearchOpen(false); setSearchQuery(""); }}>
           <div
-            className="dr-card rounded-sm w-full max-w-lg p-5 max-h-[75vh] flex flex-col"
+            className="dr-card dr-modal rounded-lg w-full max-w-lg p-5 max-h-[75vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 border-b pb-3" style={{ borderColor: THEME.surfaceLine }}>
               <Search size={18} color={THEME.ivoryDim} />
               <input
                 autoFocus
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") commitSearch(searchQuery); }}
                 placeholder={T.searchPlaceholder[lang]}
                 className="flex-1 bg-transparent outline-none text-sm py-2"
                 style={{ color: THEME.ivory }}
               />
-              <button onClick={() => { setSearchOpen(false); setSearchQuery(""); }}><X size={18} color={THEME.ivoryDim} /></button>
+              <button onClick={() => { setSearchOpen(false); setSearchQuery(""); }} aria-label={T.close[lang]}><X size={18} color={THEME.ivoryDim} /></button>
             </div>
             <div className="flex-1 overflow-y-auto min-h-0 mt-3">
+              {!searchQuery.trim() && (
+                <div className="flex flex-col gap-6">
+                  {recentSearches.length > 0 && (
+                    <div>
+                      <div className="flex items-center justify-between mb-2.5">
+                        <p className="text-[10px] uppercase" style={{ color: THEME.ivoryDim, letterSpacing: "0.14em" }}>{T.recentSearchesLabel[lang]}</p>
+                        <button onClick={clearRecentSearches} className="text-[10px] underline" style={{ color: THEME.ivoryDim }}>{T.clearLabel[lang]}</button>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {recentSearches.map((q) => (
+                          <button key={q} onClick={() => setSearchQuery(q)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivory }}>
+                            <Clock size={11} color={THEME.ivoryDim} /> {q}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {categories.filter((c) => c.active !== false).length > 0 && (
+                    <div>
+                      <p className="text-[10px] uppercase mb-2.5" style={{ color: THEME.ivoryDim, letterSpacing: "0.14em" }}>{T.popularSearchesLabel[lang]}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {categories.filter((c) => c.active !== false).map((c) => (
+                          <button key={c.id} onClick={() => { setCategory(c.id); setSearchOpen(false); setSearchQuery(""); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" }); }}
+                            className="px-3 py-1.5 rounded-full text-xs border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivory }}>
+                            {c.name[lang]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
               {searchQuery.trim() && searchResults.length === 0 && (
-                <p className="text-sm text-center mt-8" style={{ color: THEME.ivoryDim }}>{T.searchNoResults[lang]}</p>
+                <p className="text-sm text-center mt-8" style={{ color: THEME.ivoryDim }}>{T.noSearchResults[lang]}</p>
               )}
               <div className="flex flex-col gap-1">
                 {searchResults.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center gap-3 p-2 rounded-sm cursor-pointer"
-                    onClick={() => { setSearchOpen(false); setSearchQuery(""); openProduct(p); }}
+                    className="flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-colors"
+                    style={{ background: "transparent" }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = THEME.bgSoft; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                    onClick={() => { commitSearch(p.name[lang]); setSearchOpen(false); setSearchQuery(""); openProduct(p); }}
                   >
-                    <div className="w-12 h-12 flex-shrink-0"><ProductVisual product={p} /></div>
+                    <div className="w-12 h-12 flex-shrink-0 rounded-lg overflow-hidden"><ProductVisual product={p} /></div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm truncate" style={{ color: THEME.ivory }}>{p.name[lang]}</p>
-                      <span className="text-xs" style={{ color: THEME.goldSoft }}>{fmtPrice(p.price)}</span>
+                      <span className="text-xs" style={{ color: THEME.gold }}>{fmtPrice(p.price)}</span>
                     </div>
                   </div>
                 ))}
@@ -6942,7 +7406,7 @@ export default function JewelryStore() {
                                   prev.map((i) => (i.id === item.id && i.size === item.size ? { ...i, qty: Number(e.target.value) } : i))
                                 )
                               }
-                              className="px-2 py-1 rounded-sm text-xs"
+                              className="px-2 py-1 rounded-lg text-xs"
                               style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory }}
                             >
                               {Array.from({ length: maxQty }, (_, n) => n + 1).map((n) => (
@@ -6972,7 +7436,7 @@ export default function JewelryStore() {
                   <p className="text-sm mb-4" style={{ color: THEME.ivoryDim }}>{T.loginRequiredNote[lang]}</p>
                   <button
                     onClick={() => setCustomerAuthOpen(true)}
-                    className="px-6 py-2 rounded-sm text-xs tracking-widest uppercase dr-btn-gold"
+                    className="px-6 py-2 rounded-lg text-xs tracking-widest uppercase dr-btn-gold"
                   >
                     {T.loginToCheckout[lang]}
                   </button>
@@ -6987,7 +7451,7 @@ export default function JewelryStore() {
                     value={customerName}
                     onChange={(e) => { setCustomerName(e.target.value); setCustomerInfoError(false); }}
                     placeholder={T.customerNamePlaceholder[lang]}
-                    className="w-full px-3 py-2 rounded-sm text-sm mb-4"
+                    className="w-full px-3 py-2 rounded-lg text-sm mb-4"
                     style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory }}
                   />
                   <p className="text-xs mb-2" style={{ color: THEME.ivoryDim }}>{T.customerPhone[lang]}</p>
@@ -6996,14 +7460,14 @@ export default function JewelryStore() {
                     value={customerPhone}
                     onChange={(e) => { setCustomerPhone(e.target.value); setCustomerInfoError(false); }}
                     placeholder={T.customerPhonePlaceholder[lang]}
-                    className="w-full px-3 py-2 rounded-sm text-sm mb-4"
+                    className="w-full px-3 py-2 rounded-lg text-sm mb-4"
                     style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory }}
                   />
                   <p className="text-xs mb-2" style={{ color: THEME.ivoryDim }}>{T.shippingCountry[lang]}</p>
                   <select
                     value={orderCountry}
                     onChange={(e) => { setOrderCountry(e.target.value); setCountryError(false); }}
-                    className="w-full px-3 py-2 rounded-sm text-sm mb-4"
+                    className="w-full px-3 py-2 rounded-lg text-sm mb-4"
                     style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory }}
                   >
                     {(orderCountryOptions.length ? orderCountryOptions : COUNTRIES).map((c) => (
@@ -7021,10 +7485,10 @@ export default function JewelryStore() {
                         <button
                           key={m.id}
                           onClick={() => setPayment(m.id)}
-                          className="flex items-center gap-3 px-3 py-2 rounded-sm border text-xs"
+                          className="flex items-center gap-3 px-3 py-2 rounded-lg border text-xs"
                           style={{
                             borderColor: payment === m.id ? THEME.gold : THEME.surfaceLine,
-                            background: payment === m.id ? "rgba(140,109,46,0.10)" : "transparent",
+                            background: payment === m.id ? "rgba(184,90,53,0.10)" : "transparent",
                             color: THEME.ivory,
                           }}
                         >
@@ -7044,7 +7508,7 @@ export default function JewelryStore() {
                   </p>
                   <button
                     onClick={() => { setOrderPlaced(false); setCartOpen(false); setCustomerName(""); setCustomerPhone(""); setStockError(false); setCountryError(false); setRateLimitError(false); }}
-                    className="mt-5 px-6 py-2 rounded-sm text-sm tracking-widest uppercase dr-btn-gold"
+                    className="mt-5 px-6 py-2 rounded-lg text-sm tracking-widest uppercase dr-btn-gold"
                   >
                     {T.backToShop[lang]}
                   </button>
@@ -7155,7 +7619,7 @@ export default function JewelryStore() {
                       .catch((err) => console.error("send-invoice failed:", err));
                   }}
                   disabled={selectedCart.length === 0}
-                  className="w-full py-3 rounded-sm text-sm tracking-widest uppercase dr-btn-gold"
+                  className="w-full py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold"
                   style={selectedCart.length === 0 ? { opacity: 0.5, cursor: "not-allowed" } : undefined}
                 >
                   {session ? T.checkout[lang] : T.loginToCheckout[lang]}
@@ -7169,7 +7633,7 @@ export default function JewelryStore() {
 
       {adminView === "login" && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(28,28,28,0.55)" }} onClick={() => setAdminView(null)}>
-          <div className="dr-card dr-modal rounded-sm max-w-xs w-full p-6 text-center" onClick={(e) => e.stopPropagation()}>
+          <div className="dr-card dr-modal rounded-lg max-w-xs w-full p-6 text-center" onClick={(e) => e.stopPropagation()}>
             <Lock size={26} color={THEME.gold} className="mx-auto mb-3" />
             <p className="text-sm mb-4" style={{ color: THEME.ivory }}>{T.adminLogin[lang]}</p>
             <input
@@ -7178,7 +7642,7 @@ export default function JewelryStore() {
               placeholder={T.loginEmail[lang]}
               value={loginEmail}
               onChange={(e) => { setLoginEmail(e.target.value); setLoginError(false); }}
-              className="w-full text-center px-3 py-2 rounded-sm text-sm mb-3"
+              className="w-full text-center px-3 py-2 rounded-lg text-sm mb-3"
               style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory }}
             />
             <input
@@ -7187,7 +7651,7 @@ export default function JewelryStore() {
               placeholder={T.loginPassword[lang]}
               value={loginPassword}
               onChange={(e) => { setLoginPassword(e.target.value); setLoginError(false); }}
-              className="w-full text-center px-3 py-2 rounded-sm text-sm mb-3"
+              className="w-full text-center px-3 py-2 rounded-lg text-sm mb-3"
               style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory }}
             />
             {loginError && <p className="text-xs mb-3" style={{ color: "#E07A7A" }}>{T.wrongPin[lang]}</p>}
@@ -7201,7 +7665,7 @@ export default function JewelryStore() {
                 setLoginPassword("");
               }}
               disabled={loginLoading || !loginEmail.trim() || !loginPassword}
-              className="w-full py-2 rounded-sm text-sm tracking-widest uppercase dr-btn-gold"
+              className="w-full py-2 rounded-lg text-sm tracking-widest uppercase dr-btn-gold"
               style={{ opacity: loginLoading || !loginEmail.trim() || !loginPassword ? 0.6 : 1 }}
             >
               {T.login[lang]}
@@ -7258,8 +7722,8 @@ export default function JewelryStore() {
             <Heart size={19} color={THEME.ivoryDim} />
             {favorites.size > 0 && (
               <span
-                className="absolute -top-1.5 -right-2 text-[9px] w-3.5 h-3.5 rounded-full flex items-center justify-center"
-                style={{ background: THEME.garnet, color: "#FFFFFF" }}
+                className="absolute -top-1.5 text-[9px] w-3.5 h-3.5 rounded-full flex items-center justify-center"
+                style={{ [isRTL ? "left" : "right"]: -8, background: THEME.garnet, color: "#FFFFFF" }}
               >
                 {favorites.size}
               </span>
@@ -7276,8 +7740,8 @@ export default function JewelryStore() {
             <ShoppingBag size={19} color={THEME.ivoryDim} />
             {cartCount > 0 && (
               <span
-                className="absolute -top-1.5 -right-2 text-[9px] w-3.5 h-3.5 rounded-full flex items-center justify-center"
-                style={{ background: THEME.garnet, color: "#FFFFFF" }}
+                className="absolute -top-1.5 text-[9px] w-3.5 h-3.5 rounded-full flex items-center justify-center"
+                style={{ [isRTL ? "left" : "right"]: -8, background: THEME.garnet, color: "#FFFFFF" }}
               >
                 {cartCount}
               </span>
@@ -7286,6 +7750,25 @@ export default function JewelryStore() {
           <span className="text-[9.5px]" style={{ color: THEME.ivoryDim }}>{T.cart[lang]}</span>
         </button>
       </nav>
+
+      {quickViewProduct && (
+        <QuickViewModal
+          product={quickViewProduct}
+          lang={lang}
+          isRTL={isRTL}
+          displayFont={displayFont}
+          bodyFont={bodyFont}
+          fmtPrice={fmtPrice}
+          onClose={() => setQuickViewProduct(null)}
+          onViewFull={() => { const p = quickViewProduct; setQuickViewProduct(null); openProduct(p); }}
+          onAddToCart={addToCart}
+          favorites={favorites}
+          onToggleFavorite={toggleFavorite}
+          metalGramRateFor={metalGramRateFor}
+          metalGramPrices={metalGramPrices}
+          ratingSummary={ratingSummary}
+        />
+      )}
     </div>
   );
 }
