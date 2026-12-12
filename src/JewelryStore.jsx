@@ -546,7 +546,7 @@ const D = {
   statCategories: { ar: "تصنيفات", en: "collections", fr: "collections" },
   trust: [
     { t: { ar: "أحجار طبيعية", en: "Natural stones", fr: "Pierres naturelles" }, s: { ar: "عقيق ويسر وتوباز وكوك", en: "Agate, amber, topaz, kuk", fr: "Agate, ambre, topaze, kuk" } },
-    { t: { ar: "فضة عيار ٩٢٥", en: "925 sterling silver", fr: "Argent 925" }, s: { ar: "في كل الإطارات والخواتم", en: "In every setting", fr: "Dans chaque monture" } },
+    { t: { ar: "فضة عيار 925", en: "925 sterling silver", fr: "Argent 925" }, s: { ar: "في كل الإطارات والخواتم", en: "In every setting", fr: "Dans chaque monture" } },
     { t: { ar: "شحن دولي", en: "Worldwide shipping", fr: "Livraison internationale" }, s: { ar: "إلى الخليج وحول العالم", en: "To the Gulf and beyond", fr: "Vers le Golfe et au-delà" } },
     { t: { ar: "صياغة يدوية", en: "Handcrafted", fr: "Fait main" }, s: { ar: "من ورشتنا إلى يديك", en: "From our atelier to you", fr: "De notre atelier à vous" } },
   ],
@@ -567,7 +567,7 @@ const D = {
   },
   storySteps: [
     { ar: "انتقاء الحجر الطبيعي", en: "Choosing the natural stone", fr: "Choix de la pierre" },
-    { ar: "صياغة الفضة ٩٢٥", en: "Crafting the 925 silver", fr: "Façonnage de l'argent 925" },
+    { ar: "صياغة الفضة 925", en: "Crafting the 925 silver", fr: "Façonnage de l'argent 925" },
     { ar: "التلميع والتشطيب اليدوي", en: "Hand polishing and finishing", fr: "Polissage à la main" },
   ],
   stonesEyebrow: { ar: "دليل الأحجار", en: "Stone guide", fr: "Guide des pierres" },
@@ -650,11 +650,24 @@ const DEFAULT_CATEGORIES = [
   { id: "masabih", name: { ar: "مسابح", en: "Prayer Beads", fr: "Chapelets" } },
 ];
 
+// الأرقام تُعرض دائمًا بالأرقام الغربية (0-9) حتى بالعربي — يحوّل الأرقام العربية-الهندية (٠-٩)
+// والفارسية (۰-۹) والفواصل العربية (٫ ٬) لنظيرتها الغربية
+function latinDigits(s) {
+  if (typeof s !== "string" || !s) return s;
+  return s
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+    .replace(/٫/g, ".")
+    .replace(/٬/g, ",");
+}
+// لوكيل التنسيق: العربية بأرقام لاتينية (nu-latn) — أسماء الأشهر تبقى بالعربي
+const localeFor = (lang) => (lang === "ar" ? "ar-u-nu-latn" : lang === "fr" ? "fr-FR" : "en-US");
+
 function categoryRowToApp(row) {
   return {
     id: row.id,
-    name: { ar: row.name_ar || "", en: row.name_en || "", fr: row.name_fr || "" },
-    description: { ar: row.description_ar || "", en: row.description_en || "", fr: row.description_fr || "" },
+    name: { ar: latinDigits(row.name_ar || ""), en: row.name_en || "", fr: row.name_fr || "" },
+    description: { ar: latinDigits(row.description_ar || ""), en: row.description_en || "", fr: row.description_fr || "" },
     image: row.image || null,
     sortOrder: row.sort_order ?? 0,
     active: row.active !== false,
@@ -746,9 +759,9 @@ function productRowToApp(row) {
     id: row.id,
     cat: row.cat,
     color: row.color,
-    name: { ar: row.name_ar || "", en: row.name_en || "", fr: row.name_fr || "" },
-    mat: { ar: row.mat_ar || "", en: row.mat_en || "", fr: row.mat_fr || "" },
-    desc: { ar: row.desc_ar || "", en: row.desc_en || "", fr: row.desc_fr || "" },
+    name: { ar: latinDigits(row.name_ar || ""), en: row.name_en || "", fr: row.name_fr || "" },
+    mat: { ar: latinDigits(row.mat_ar || ""), en: row.mat_en || "", fr: row.mat_fr || "" },
+    desc: { ar: latinDigits(row.desc_ar || ""), en: row.desc_en || "", fr: row.desc_fr || "" },
     price: Number(row.price) || 0,
     originalPrice: Number(row.original_price) || 0,
     cost: Number(row.cost) || 0,
@@ -1043,7 +1056,7 @@ const T = {
   addImages: { ar: "إضافة صور", en: "Add Images", fr: "Ajouter des Images" },
   aiGenerate: { ar: "توليد الصنف بالذكاء الاصطناعي", en: "Generate Product with AI", fr: "Générer le Produit avec l'IA" },
   aiDescPlaceholder: {
-    ar: "صف المنتج بصوتك (زر الميكروفون) أو اكتب وصفًا مختصرًا... مثال: خاتم فضة عيار ٩٢٥ بعقيق يماني أحمر",
+    ar: "صف المنتج بصوتك (زر الميكروفون) أو اكتب وصفًا مختصرًا... مثال: خاتم فضة عيار 925 بعقيق يماني أحمر",
     en: "Describe the product by voice (mic button) or type a short description... e.g. Silver 925 ring with red Yemeni agate",
     fr: "Décrivez le produit par la voix (bouton micro) ou tapez une brève description... ex: Bague en argent 925 avec agate yéménite rouge",
   },
@@ -1183,14 +1196,14 @@ const T = {
   tabAdmins: { ar: "المشرفون", en: "Admins", fr: "Administrateurs" },
   addAdmin: { ar: "إضافة مشرف", en: "Add Admin", fr: "Ajouter un Administrateur" },
   adminEmailPlaceholder: { ar: "البريد الإلكتروني للمشرف", en: "Admin email", fr: "E-mail de l'administrateur" },
-  adminPasswordPlaceholder: { ar: "كلمة السر (٦ أحرف على الأقل)", en: "Password (6+ characters)", fr: "Mot de passe (6+ caractères)" },
+  adminPasswordPlaceholder: { ar: "كلمة السر (6 أحرف على الأقل)", en: "Password (6+ characters)", fr: "Mot de passe (6+ caractères)" },
   permissionsLabel: { ar: "الصلاحيات", en: "Permissions", fr: "Permissions" },
   noPermissions: { ar: "بدون صلاحيات", en: "No permissions", fr: "Aucune permission" },
   adminAdded: { ar: "تمت إضافة المشرف", en: "Admin added", fr: "Administrateur ajouté" },
   adminUpdated: { ar: "تم تعديل الصلاحيات", en: "Permissions updated", fr: "Permissions mises à jour" },
   adminDeleted: { ar: "تم حذف المشرف", en: "Admin deleted", fr: "Administrateur supprimé" },
   adminError: { ar: "حدث خطأ، تأكد من الإيميل وحاول مرة أخرى", en: "Something went wrong, check the email and try again", fr: "Une erreur est survenue, vérifiez l'e-mail et réessayez" },
-  adminFormInvalid: { ar: "أدخل إيميل صالح وكلمة سر لا تقل عن ٦ أحرف", en: "Enter a valid email and a password of 6+ characters", fr: "Entrez un e-mail valide et un mot de passe de 6+ caractères" },
+  adminFormInvalid: { ar: "أدخل إيميل صالح وكلمة سر لا تقل عن 6 أحرف", en: "Enter a valid email and a password of 6+ characters", fr: "Entrez un e-mail valide et un mot de passe de 6+ caractères" },
   confirmDeleteAdmin: { ar: "حذف هذا المشرف؟", en: "Delete this admin?", fr: "Supprimer cet administrateur ?" },
   barcodeLabel: { ar: "الباركود", en: "Barcode", fr: "Code-barres" },
   tabSales: { ar: "المبيعات", en: "Sales", fr: "Ventes" },
@@ -4079,7 +4092,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
 }
 
 function AdminInventory({ lang, products, rates }) {
-  const today = new Date().toLocaleDateString(lang === "ar" ? "ar-SA" : lang === "fr" ? "fr-FR" : "en-US");
+  const today = new Date().toLocaleDateString(localeFor(lang));
   const [filterCountry, setFilterCountry] = useState("all");
   const [invCurrency, setInvCurrency] = useState("USD");
   const [filterRep, setFilterRep] = useState("all");
@@ -4088,7 +4101,7 @@ function AdminInventory({ lang, products, rates }) {
     const cur = CURRENCIES.find((c) => c.id === invCurrency) || CURRENCIES[0];
     const rate = rates[cur.id] ?? 1;
     const val = Math.round(usd * rate);
-    return `${val.toLocaleString(lang === "ar" ? "ar-SA" : lang === "fr" ? "fr-FR" : "en-US")} ${cur.symbol}`;
+    return `${val.toLocaleString(localeFor(lang))} ${cur.symbol}`;
   };
 
   const reps = Array.from(new Set(products.map((p) => p.rep).filter(Boolean)));
@@ -4462,7 +4475,7 @@ function AdminPOS({ lang, products, categories, onSale }) {
       table{width:100%;border-collapse:collapse} td{padding:2px 0;vertical-align:top} .n{text-align:end;white-space:nowrap} small{color:#444}
       .t td{font-weight:bold;font-size:14px}</style></head><body>
       <h1>${posEscape(T.brand[lang])}</h1>
-      <div class="c">${posEscape(POS_T.invoiceNo[lang])}: ${posEscape(formatInvoiceNumber(r.invoiceNumber))}<br>${r.date.toLocaleString(lang === "ar" ? "ar-SA" : lang === "fr" ? "fr-FR" : "en-US")}</div>
+      <div class="c">${posEscape(POS_T.invoiceNo[lang])}: ${posEscape(formatInvoiceNumber(r.invoiceNumber))}<br>${r.date.toLocaleString(localeFor(lang))}</div>
       ${r.customerName ? `<div class="c">${posEscape(r.customerName)} ${posEscape(r.customerPhone)}</div>` : ""}
       <hr><table>${rows}</table><hr>
       <table>${disc > 0 ? `<tr><td>${posEscape(POS_T.discount[lang])}</td><td class="n">-${posUsd(disc)}</td></tr>` : ""}
@@ -6159,7 +6172,7 @@ export default function JewelryStore() {
       if (gramPricesRes.data) setMetalGramPrices(metalGramPricesRowToApp(gramPricesRes.data));
       if (siteSettingsRes.data) {
         setHeroTitle({
-          ar: siteSettingsRes.data.hero_title_ar || T.heroTitle.ar,
+          ar: latinDigits(siteSettingsRes.data.hero_title_ar || T.heroTitle.ar),
           en: siteSettingsRes.data.hero_title_en || T.heroTitle.en,
           fr: siteSettingsRes.data.hero_title_fr || T.heroTitle.fr,
         });
@@ -6490,7 +6503,7 @@ export default function JewelryStore() {
     const cur = CURRENCIES.find((c) => c.id === currency) || CURRENCIES[0];
     const rate = rates[cur.id] ?? 1;
     const val = Math.round(usd * rate);
-    return `${val.toLocaleString(isRTL ? "ar-SA" : lang === "fr" ? "fr-FR" : "en-US")} ${cur.symbol}`;
+    return `${val.toLocaleString(localeFor(lang))} ${cur.symbol}`;
   };
 
   const addToCart = (product, size, qty = 1, sizeNote = "") => {
@@ -6797,8 +6810,11 @@ export default function JewelryStore() {
         .mh-pill.on { background: ${THEME.ink}; border-color: ${THEME.ink}; color: ${THEME.paper}; }
         .mh-quick { opacity: 0; transform: translateY(8px); transition: .25s; }
         .dr-product:hover .mh-quick { opacity: 1; transform: none; }
-        .mh-stone { border: 1px solid ${THEME.surfaceLine}; padding: 28px 18px; text-align: center; transition: .25s; background: ${THEME.surface}; }
+        .mh-stone { border: 1px solid ${THEME.surfaceLine}; text-align: center; transition: .25s; background: ${THEME.surface}; overflow: hidden; }
         .mh-stone:hover { border-color: ${THEME.gold}; transform: translateY(-3px); }
+        .mh-stone-img { aspect-ratio: 1/1; overflow: hidden; background: ${THEME.bgSoft}; }
+        .mh-stone-img > div { transition: transform .6s ease; }
+        .mh-stone:hover .mh-stone-img > div { transform: scale(1.05); }
         .mh-gem { width: 58px; height: 70px; margin: 0 auto 16px; border-radius: 50%/42%; box-shadow: inset -8px -10px 18px rgba(0,0,0,.35), inset 8px 8px 14px rgba(255,255,255,.35), 0 8px 18px rgba(0,0,0,.12); }
         .mh-step::before { content: counter(mhs); counter-increment: mhs; width: 34px; height: 34px; border: 1px solid ${THEME.gold}; color: ${THEME.gold}; border-radius: 50%; display: grid; place-items: center; font-size: 14px; flex: none; }
         @media (prefers-reduced-motion: reduce) {
@@ -6816,13 +6832,21 @@ export default function JewelryStore() {
         const catCover = (id) => shopList.find((p) => p.cat === id && ((p.thumbnails && p.thumbnails.length) || (p.images && p.images.length)));
         const mosaicCats = activeCats.filter((c) => c.image || catCover(c.id)).slice(0, 5);
         const productText = (p) => [p.name?.ar, p.name?.en, p.name?.fr, p.mat?.ar, p.mat?.en, p.mat?.fr].filter(Boolean).join(" ").toLowerCase();
+        // كل حجر يأخذ صورة حقيقية من أول منتج مطابق له صورة — مع تفادي تكرار نفس المنتج بين حجرين
+        const hasPhoto = (p) => (p.thumbnails && p.thumbnails.length) || (p.images && p.images.length);
+        const usedCovers = new Set();
         const stoneList = STONES
-          .map((s) => ({ ...s, count: shopList.filter((p) => s.match.some((m) => productText(p).includes(m.toLowerCase()))).length }))
+          .map((s) => {
+            const items = shopList.filter((p) => s.match.some((m) => productText(p).includes(m.toLowerCase())));
+            const cover = items.find((p) => hasPhoto(p) && !usedCovers.has(p.id)) || items.find(hasPhoto) || null;
+            if (cover) usedCovers.add(cover.id);
+            return { ...s, count: items.length, cover };
+          })
           .filter((s) => s.count > 0);
         const storyProduct = shopList.find((p) => p.id !== heroProduct?.id && p.cat !== heroProduct?.cat && ((p.images && p.images.length) || (p.thumbnails && p.thumbnails.length))) || heroProduct;
         const customProduct = shopList.find((p) => p.id !== heroProduct?.id && p.id !== storyProduct?.id && ((p.images && p.images.length) || (p.thumbnails && p.thumbnails.length))) || heroProduct;
         const goToShop = () => document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
-        const numLocale = lang === "ar" ? "ar-EG" : lang === "fr" ? "fr-FR" : "en-US";
+        const numLocale = localeFor(lang);
         const discountPct = (p) => Math.round((1 - p.price / p.originalPrice) * 100);
 
         return (
@@ -7228,9 +7252,19 @@ export default function JewelryStore() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
                   {stoneList.slice(0, 5).map((s) => (
                     <button key={s.key} className="mh-stone" onClick={() => { setSearchQuery(s.name[lang === "ar" ? "ar" : lang] || s.key); setSearchOpen(true); }}>
-                      <div className="mh-gem" style={{ background: `radial-gradient(circle at 35% 30%, ${s.g[0]}, ${s.g[1]} 60%, ${s.g[2]})` }} />
-                      <h3 style={{ fontFamily: headingFont, fontSize: 23, fontWeight: 400, color: THEME.ink }}>{s.name[lang]}</h3>
-                      <p className="text-[13px] mt-1" style={{ color: THEME.ivoryDim }}>{s.count.toLocaleString(numLocale)} {D.pieces[lang]}</p>
+                      <div className="mh-stone-img">
+                        {s.cover ? (
+                          <div className="mh-fill w-full h-full"><ProductVisual product={s.cover} /></div>
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <div className="mh-gem" style={{ margin: 0, background: `radial-gradient(circle at 35% 30%, ${s.g[0]}, ${s.g[1]} 60%, ${s.g[2]})` }} />
+                          </div>
+                        )}
+                      </div>
+                      <div className="px-3 pt-4 pb-5">
+                        <h3 style={{ fontFamily: headingFont, fontSize: 23, fontWeight: 400, color: THEME.ink }}>{s.name[lang]}</h3>
+                        <p className="text-[13px] mt-1" style={{ color: THEME.ivoryDim }}>{s.count.toLocaleString(numLocale)} {D.pieces[lang]}</p>
+                      </div>
                     </button>
                   ))}
                 </div>
