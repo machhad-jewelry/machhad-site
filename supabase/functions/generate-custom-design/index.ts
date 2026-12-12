@@ -2,8 +2,12 @@
 // وتسجّل صنف جديد "مخفي" (hidden) بجدول المنتجات بنفس نظام "البيع بالوزن" الحالي — بهيك السعر
 // النهائي بيُحسب دايمًا من نفس المسار الآمن (metal_gram_prices) عند إتمام الشراء عبر place_order،
 // بدون ما نحتاج نضيف أي منطق تسعير جديد أو نلمس أمان الطلبات الحالي.
-// ملاحظة أمان: هاي الوظيفة مخصّصة للزوار (anon) على الموقع العام، مافي صلاحية إدارية تتحقق منها هون —
-// عندها حدود معقولة (طول النص، حد أقصى للوزن) بس تمنع إساءة استخدام واضحة، مش صلاحيات مستخدم.
+// أمان (2026-12-12): كانت الوظيفة مفتوحة لأي زائر بالمفتاح العام وبلا حد — أي سكربت كان يقدر يستهلك
+// حصة Gemini ويملأ جدول المنتجات بصفوف مخفية فيها صور base64 ضخمة. الآن:
+//   • تشترط مستخدمًا مسجّل دخوله (JWT حقيقي، مش المفتاح العام)
+//   • حد لكل مستخدم بالساعة + سقف يومي عام على مستوى المتجر (جدول custom_design_requests — part19)
+//   • الصورة تُرفع إلى Storage (product-images/<id>/full-0.*) ويُخزَّن رابطها فقط بالجدول
+//   • رسائل الخطأ للمتصفح عامة؛ التفاصيل الداخلية تُسجَّل بسجلات الوظيفة فقط
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -12,6 +16,13 @@ const corsHeaders = {
 };
 
 const COUNTRIES = ["abidjan", "congo", "lebanon"];
+const PER_USER_PER_HOUR = 5;
+const GLOBAL_PER_DAY = 100;
+
+class PublicError extends Error {
+  status: number;
+  constructor(code: string, status = 400) { super(code); this.status = status; }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -19,27 +30,53 @@ Deno.serve(async (req) => {
   }
 
   try {
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
+    // هوية المتصل: لازم جلسة مستخدم حقيقية — المفتاح العام وحده ما بيرجّع user
+    const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearers+/i, "");
+    const { data: userData } = jwt ? await supabaseAdmin.auth.getUser(jwt) : { data: { user: null } };
+    const user = userData?.user;
+    if (!user) throw new PublicError("login_required", 401);
+
+    const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const [{ count: userCount }, { count: globalCount }] = await Promise.all([
+      supabaseAdmin.from("custom_design_requests").select("id", { count: "exact", head: true })
+        .eq("user_id", user.id).gte("created_at", hourAgo),
+      supabaseAdmin.from("custom_design_requests").select("id", { count: "exact", head: true })
+        .gte("created_at", dayAgo),
+    ]);
+    if ((userCount ?? 0) >= PER_USER_PER_HOUR || (globalCount ?? 0) >= GLOBAL_PER_DAY) {
+      throw new PublicError("rate_limited", 429);
+    }
+
     const { text, metalType, goldKarat, silverType, weightGrams } = await req.json();
 
     if (!text || typeof text !== "string" || !text.trim() || text.trim().length > 40) {
-      throw new Error("text is required and must be 40 characters or fewer");
+      throw new PublicError("invalid_input");
     }
     if (metalType !== "gold" && metalType !== "silver") {
-      throw new Error("metalType must be 'gold' or 'silver'");
+      throw new PublicError("invalid_input");
     }
     if (metalType === "gold" && ![18, 21, 22].includes(Number(goldKarat))) {
-      throw new Error("goldKarat must be 18, 21, or 22");
+      throw new PublicError("invalid_input");
     }
     if (metalType === "silver" && silverType !== "male" && silverType !== "female") {
-      throw new Error("silverType must be 'male' or 'female'");
+      throw new PublicError("invalid_input");
     }
     const weight = Number(weightGrams);
     if (!weight || weight <= 0 || weight > 500) {
-      throw new Error("weightGrams must be a positive number up to 500");
+      throw new PublicError("invalid_input");
     }
 
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
     if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
+
+    // نسجّل المحاولة قبل استدعاء Gemini حتى تُحسب ضمن الحد حتى لو فشل التوليد
+    await supabaseAdmin.from("custom_design_requests").insert({ user_id: user.id });
 
     const cleanText = text.trim();
     const metalDesc = metalType === "gold" ? `${goldKarat}-karat gold` : "sterling silver";
@@ -70,14 +107,16 @@ Deno.serve(async (req) => {
     const imagePart = parts.find((p: any) => p.inlineData?.data);
     if (!imagePart) throw new Error("No image returned from Gemini");
     const mimeType = imagePart.inlineData.mimeType || "image/png";
-    const dataUri = `data:${mimeType};base64,${imagePart.inlineData.data}`;
-
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
-
     const id = "custom-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+    // رفع الصورة إلى Storage بنفس ترتيب صور المنتجات العادية (<id>/full-0.<ext>)
+    const ext = mimeType.includes("jpeg") || mimeType.includes("jpg") ? "jpg" : mimeType.includes("webp") ? "webp" : "png";
+    const bytes = Uint8Array.from(atob(imagePart.inlineData.data), (c) => c.charCodeAt(0));
+    const path = `${id}/full-0.${ext}`;
+    const { error: uploadErr } = await supabaseAdmin.storage.from("product-images")
+      .upload(path, bytes, { contentType: mimeType, upsert: false });
+    if (uploadErr) throw new Error("storage upload failed: " + uploadErr.message);
+    const imageUrl = supabaseAdmin.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+
     const matAr = metalType === "gold" ? `ذهب عيار ${goldKarat}` : "فضة";
     const matEn = metalType === "gold" ? `${goldKarat}k Gold` : "Silver";
     const matFr = metalType === "gold" ? `Or ${goldKarat}k` : "Argent";
@@ -99,7 +138,8 @@ Deno.serve(async (req) => {
       cost: 0,
       stock: 1,
       sizes: [],
-      images: [dataUri],
+      images: [imageUrl],
+      thumbnails: [imageUrl],
       countries: COUNTRIES,
       barcode: null,
       hidden: true,
@@ -117,7 +157,14 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
+    if (err instanceof PublicError) {
+      return new Response(JSON.stringify({ error: err.message }), {
+        status: err.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    console.error("generate-custom-design failed:", err);
+    return new Response(JSON.stringify({ error: "generation_failed" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

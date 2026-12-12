@@ -51,6 +51,14 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: "#C98A73",
 };
 
+// 2026-12-12: اسم الزبون/هاتفه/طريقة الدفع/رقم الطلب كلها نص يكتبه المتصفح — لازم تُهرَّب قبل
+// وضعها بـ HTML الإيميل، وإلا أي زبون يقدر يزرع رابط تصيّد أو تنسيق مزيّف داخل إيميل يصل للمالك.
+function escapeHtml(v: unknown) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 function formatInvoiceNumber(n: number | null | undefined) {
   if (n == null) return "—";
   return "INV-" + String(n).padStart(6, "0");
@@ -90,6 +98,26 @@ Deno.serve(async (req) => {
       .single();
     if (orderErr || !order) {
       throw new Error("Order not found — refusing to send email for an unverified order");
+    }
+
+    // 2026-12-12: الوظيفة كانت تقبل أي متصل بالمفتاح العام. الآن: صاحب الطلب نفسه فقط (الزبون
+    // المسجّل اللي أنشأه)، أو مشرف عنده صلاحية المبيعات/نقطة البيع.
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const jwt = authHeader.replace(/^Bearers+/i, "");
+    const { data: userData } = jwt ? await supabaseAdmin.auth.getUser(jwt) : { data: { user: null } };
+    const caller = userData?.user;
+    if (!caller) throw new Error("Forbidden");
+    if (order.customer_id !== caller.id) {
+      const supabaseAuth = createClient(
+        Deno.env.get("SUPABASE_URL")!,
+        Deno.env.get("SUPABASE_ANON_KEY")!,
+        { global: { headers: { Authorization: authHeader } } }
+      );
+      const [{ data: canSales }, { data: canPos }] = await Promise.all([
+        supabaseAuth.rpc("has_permission", { perm: "sales" }),
+        supabaseAuth.rpc("has_permission", { perm: "pos" }),
+      ]);
+      if (!canSales && !canPos) throw new Error("Forbidden");
     }
 
     // رفض إعادة إرسال إيميل لطلب قديم جدًا (يمنع إعادة استدعاء الوظيفة بنفس رقم طلب حقيقي بشكل متكرر)
@@ -182,11 +210,11 @@ Deno.serve(async (req) => {
     const html = `
       <div dir="rtl" style="font-family: sans-serif;">
         <h2>طلب جديد — مشهد</h2>
-        <p>رقم الطلب: ${order.id}</p>
+        <p>رقم الطلب: ${escapeHtml(order.id)}</p>
         <p>رقم الفاتورة: ${formatInvoiceNumber(order.invoice_number)}</p>
-        <p>الزبون: ${order.customer_name ?? ""} — ${order.customer_phone ?? ""}</p>
-        <p>البلد: ${order.country}</p>
-        <p>طريقة الدفع: ${order.payment ?? ""}</p>
+        <p>الزبون: ${escapeHtml(order.customer_name)} — ${escapeHtml(order.customer_phone)}</p>
+        <p>البلد: ${escapeHtml(order.country)}</p>
+        <p>طريقة الدفع: ${escapeHtml(order.payment)}</p>
         <p>الإجمالي: ${total.toFixed(2)} USD</p>
         <p>الفاتورة الكاملة مرفقة بصيغة PDF.</p>
       </div>
@@ -201,7 +229,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         from: "Machhad Store <onboarding@resend.dev>",
         to: recipientEmails,
-        subject: `طلب جديد #${order.id} — مشهد`,
+        subject: `طلب جديد #${String(order.id).replace(/[\r\n<>]/g, "").slice(0, 60)} — مشهد`,
         html,
         attachments: [{ filename: `invoice-${formatInvoiceNumber(order.invoice_number)}.pdf`, content: pdfBase64 }],
       }),
@@ -216,7 +244,8 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
+    console.error("send-invoice failed:", err);
+    return new Response(JSON.stringify({ error: "invoice_failed" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

@@ -1133,6 +1133,8 @@ const T = {
   generateDesignBtn: { ar: "ولّد التصميم", en: "Generate Design", fr: "Générer le Design" },
   generatingDesign: { ar: "جارِ توليد التصميم...", en: "Generating design...", fr: "Génération en cours..." },
   customDesignFailed: { ar: "تعذّر توليد التصميم، حاول مجددًا", en: "Couldn't generate the design, try again", fr: "Échec de la génération, réessayez" },
+  customDesignRateLimited: { ar: "وصلت للحد المسموح من التصاميم حاليًا، حاول بعد ساعة", en: "You've reached the design limit for now, try again in an hour", fr: "Limite de créations atteinte, réessayez dans une heure" },
+  customDesignLoginRequired: { ar: "يلزم تسجيل الدخول لإنشاء تصميم خاص", en: "Please log in to create a custom design", fr: "Connectez-vous pour créer une création personnalisée" },
   customDesignAdded: { ar: "تمت إضافة التصميم للسلة", en: "Design added to cart", fr: "Design ajouté au panier" },
   tabSiteContent: { ar: "الجملة الرئيسية", en: "Homepage Tagline", fr: "Slogan d'Accueil" },
   heroTitleArLabel: { ar: "الجملة (عربي)", en: "Tagline (Arabic)", fr: "Slogan (Arabe)" },
@@ -1968,7 +1970,15 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       const { data, error } = await supabase.functions.invoke("generate-product", {
         body: { description: aiDesc.trim(), categories: categories.map((c) => ({ id: c.id, name: c.name })), reps },
       });
-      if (error || data?.error) throw new Error(data?.error || error?.message || "failed");
+      if (error || data?.error) {
+        // عند خطأ 500 يكون نص الخطأ الحقيقي داخل error.context (Response) وليس في data
+        let detail = data?.error || error?.message || "failed";
+        try {
+          const body = await error?.context?.json?.();
+          if (body?.error) detail = body.error;
+        } catch (_) { /* الجسم ليس JSON */ }
+        throw new Error(detail);
+      }
       // حدود منطقية على الأرقام اللي يرجّعها الذكاء الاصطناعي — لو رقم هلوسة (مثلًا سعر بالملايين)
       // منرفضه ونخلي الحقل فاضي للمشرف يعبيه يدويًا، بدل ما نثق فيه ونطبّقه مباشرة على الموقع الحي
       const MAX_AI_PRICE = 50000;
@@ -2008,7 +2018,8 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
         setAiError(T.aiCostWarning[lang]);
       }
     } catch (err) {
-      setAiError(T.aiError[lang]);
+      console.error("generate-product failed:", err);
+      setAiError(`${T.aiError[lang]} (${String(err?.message || err).slice(0, 200)})`);
     } finally {
       setAiLoading(false);
     }
@@ -5209,10 +5220,19 @@ function CustomDesignModal({ lang, isRTL, displayFont, metalGramPrices, fmtPrice
           weightGrams: Number(weightGrams),
         },
       });
-      if (fnError || data?.error) throw new Error(data?.error || fnError?.message || "failed");
+      if (fnError || data?.error) {
+        let code = data?.error || "failed";
+        try { const body = await fnError?.context?.json?.(); if (body?.error) code = body.error; } catch (_) {}
+        throw new Error(code);
+      }
       setResult(productRowToApp(data.product));
-    } catch {
-      setError(T.customDesignFailed[lang]);
+    } catch (err) {
+      const code = err?.message;
+      setError(
+        code === "rate_limited" ? T.customDesignRateLimited[lang]
+        : code === "login_required" ? T.customDesignLoginRequired[lang]
+        : T.customDesignFailed[lang]
+      );
     } finally {
       setGenerating(false);
     }
@@ -6953,7 +6973,7 @@ export default function JewelryStore() {
                     <a href="#shop" className="dr-btn-gold inline-flex items-center gap-2 px-7 sm:px-8 py-3.5 text-sm font-medium transition-colors">
                       {T.cta[lang]} {isRTL ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
                     </a>
-                    <button onClick={() => setCustomDesignOpen(true)} className="dr-btn-outline px-7 sm:px-8 py-3.5 text-sm font-medium transition-colors">
+                    <button onClick={() => (session ? setCustomDesignOpen(true) : setCustomerAuthOpen(true))} className="dr-btn-outline px-7 sm:px-8 py-3.5 text-sm font-medium transition-colors">
                       {T.customDesignCta[lang]}
                     </button>
                   </div>
@@ -7286,7 +7306,7 @@ export default function JewelryStore() {
                       <li key={i} className="mh-step flex items-center gap-4 text-[15px]" style={{ color: THEME.ink }}>{s[lang]}</li>
                     ))}
                   </ol>
-                  <button onClick={() => setCustomDesignOpen(true)} className="dr-btn-gold inline-flex items-center gap-2 px-8 py-3.5 text-sm font-medium transition-colors">
+                  <button onClick={() => (session ? setCustomDesignOpen(true) : setCustomerAuthOpen(true))} className="dr-btn-gold inline-flex items-center gap-2 px-8 py-3.5 text-sm font-medium transition-colors">
                     {D.customCta[lang]} {isRTL ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
                   </button>
                 </div>
