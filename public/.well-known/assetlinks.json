@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.machhad.admin",
+      "sha256_cert_fingerprints": ["1D:3B:CC:63:CF:5A:31:4B:37:6E:50:55:D7:43:81:39:DE:73:9E:5A:3B:0E:D5:5B:C1:DF:8B:A5:D6:DA:84:69"]
+    }
+  }
+]

@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useRef } from "react";
-import { ShoppingBag, X, Plus, CreditCard, Truck, Landmark, Smartphone, Lock, Package, BarChart3, Coins, Boxes, Users, Eye, ChevronLeft, ChevronRight, Tag, Shield, Mic, MicOff, Gem, Type, Mail, Contact, Heart, Search, Home, LayoutGrid, SlidersHorizontal, ArrowUpDown, Minus, Clock } from "lucide-react";
+import { ShoppingBag, X, Plus, CreditCard, Truck, Landmark, Smartphone, Lock, Package, BarChart3, Coins, Boxes, Users, Eye, ChevronLeft, ChevronRight, Tag, Shield, Mic, MicOff, Gem, Award, Sparkles, Type, Mail, Contact, Heart, Search, Home, LayoutGrid, SlidersHorizontal, ArrowUpDown, Minus, Clock, Store, Printer, Trash2 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from "recharts";
 import { supabase } from "./supabaseClient";
 import { downloadInvoicePdf, formatInvoiceNumber } from "./invoicePdf";
@@ -14,7 +14,7 @@ const IS_ADMIN_DOMAIN =
 // المشرف الأعلى (صاحب المتجر) — الوحيد يلي يقدر يضيف/يحذف مشرفين آخرين ويملك كل الصلاحيات دايمًا
 const SUPER_ADMIN_EMAIL = "rachad.fakouri@gmail.com";
 // معرّفات الأقسام القابلة لمنح صلاحية عليها لمشرف محدود (تطابق أقسام لوحة الإدارة)
-const ADMIN_PERMISSION_IDS = ["add", "manage", "sales", "reports", "rates", "inventory", "metals", "metalRates", "reps", "categories", "content", "invoices", "customers"];
+const ADMIN_PERMISSION_IDS = ["add", "manage", "sales", "reports", "rates", "inventory", "metals", "metalRates", "reps", "categories", "content", "invoices", "customers", "pos"];
 const ADMIN_PERMISSION_LABEL_KEYS = {
   add: "tabAddProduct",
   manage: "tabManageProducts",
@@ -29,6 +29,7 @@ const ADMIN_PERMISSION_LABEL_KEYS = {
   content: "tabSiteContent",
   invoices: "tabInvoiceRecipients",
   customers: "tabCustomers",
+  pos: "tabPos",
 };
 
 const LOGO_SRC =
@@ -515,18 +516,84 @@ const LOGO_SRC =
   "xv/09SuYD21+r7jc9BynMcQApTo6jFSqw3iFx6gmC9UNePpYVfVihzGlG1+pewM4pIOn5uWFDlfT5nAG1sVz5HXmdUz1GWdk3GrCfaQhQ9MNnFRtH+vpScqZ0m3HMoc9PdV79/QkZU8yKV9h45L+JH9YSyEUtUJEaGjYI1pbt6lXKh//hbBpU4fRGV9FmwutXIv/He/n5VdyMqpu2Yx+Aeb9NLJMdVHcdtsa2dbWpmeSAPRnCkomIdrbZzZl6vgNhw7j8stX0ZqXeM+22j977s7qoyBWvhJriaedWGnz5g7R" +
   "2dmpZ6qBzgu76l/YXVnjT7zS83ZcPI2qzEG2t3dQb2/L9Lrzf1Kl29EB2dkJ/Qree/r44CX02VQKJKVSKQBpzHS3zD9XHZNKpWiqzsiLjNOhuVuzZo2xZg2wcePM8Cr+HMfjROb8eCwLkUwmaWRkhLZsOZTv/7990R3XqfXlBPJIq/HFUvlmF+0spmT1iM2B/9T3/xPd87judUSWiP7/aGwOZX3QKztWR3PY+VMciP5sZeXlDKiX+f0sjv8UeCi+PosTM75emXjeLGbx/1+Zm5WlWRytPp5dKy/nDTieQZ5W" +
   "unF2gF8cx1JuedZ6ncUs/rRyN4vZdTG7VmbglDv1Pp5y4fX2VkMMLS1bpurlzw708Y//7NjNYhazmMUs/q81EKZvZs9pAfrnQDabxSxmMYtZzGIWM4tjCTE8ryJT+hVoBTqLWcxiFrOYxSz+L8YRRTNmMYtZzGIWs5jFLIBZ42AWs5jFLGYxi//dm/xM/d0s2W4Ws5jFLGYxi/8lON7yjjyDxsYsZjGLWcxiFrP4X4xZA2EWs5jFLGYxi1nMYhazmMUsZjGL/634fwHhKxAUo7XsVQAAAABJRU5ErkJggg==";
+// هوية "دار العقيق والفضة": خلفية عاجية دافئة، نص حبري، ولون العقيق كلون العلامة.
+// أسماء المفاتيح قديمة (gold/ivory) ومستخدمة بمئات الأماكن، فأبقيناها وغيّرنا القيم:
+// gold = لون التمييز (عقيق)، ivory = لون النص الأساسي، bg = الخلفية.
 const THEME = {
-  bg: "#121212",
-  bgSoft: "#1C1C1C",
-  surface: "#1A1A1A",
-  surfaceLine: "rgba(201,162,75,0.18)",
-  gold: "#C9A24B",
-  goldSoft: "#E8C468",
-  goldBright: "#F0D48A",
-  ivory: "#F1EDE6",
-  ivoryDim: "#A39C92",
-  garnet: "#C9524F",
+  bg: "#F6F1E8",
+  bgSoft: "#ECE3D3",
+  surface: "#FBF8F2",
+  surfaceLine: "#D9CEBB",
+  gold: "#8E2A1F",
+  goldSoft: "#A8392B",
+  goldBright: "#C2553F",
+  ivory: "#1D1A17",
+  ivoryDim: "#6F665B",
+  garnet: "#B0322A",
+  ink: "#1D1A17",
+  paper: "#F6F1E8",
 };
+
+// نصوص أقسام التصميم الجديد للصفحة الرئيسية
+const D = {
+  liveRates: { ar: "أسعار مباشرة", en: "Live rates", fr: "Cours en direct" },
+  goldGram: { ar: "الذهب", en: "Gold", fr: "Or" },
+  silverGram: { ar: "الفضة", en: "Silver", fr: "Argent" },
+  perGram: { ar: "/غ", en: "/g", fr: "/g" },
+  heroTagLabel: { ar: "قطعة الموسم", en: "Piece of the season", fr: "Pièce de la saison" },
+  statSilver: { ar: "فضة مختومة", en: "Hallmarked silver", fr: "Argent poinçonné" },
+  statPieces: { ar: "قطعة في المتجر", en: "pieces in store", fr: "pièces en boutique" },
+  statCategories: { ar: "تصنيفات", en: "collections", fr: "collections" },
+  trust: [
+    { t: { ar: "أحجار طبيعية", en: "Natural stones", fr: "Pierres naturelles" }, s: { ar: "عقيق ويسر وتوباز وكوك", en: "Agate, amber, topaz, kuk", fr: "Agate, ambre, topaze, kuk" } },
+    { t: { ar: "فضة عيار ٩٢٥", en: "925 sterling silver", fr: "Argent 925" }, s: { ar: "في كل الإطارات والخواتم", en: "In every setting", fr: "Dans chaque monture" } },
+    { t: { ar: "شحن دولي", en: "Worldwide shipping", fr: "Livraison internationale" }, s: { ar: "إلى الخليج وحول العالم", en: "To the Gulf and beyond", fr: "Vers le Golfe et au-delà" } },
+    { t: { ar: "صياغة يدوية", en: "Handcrafted", fr: "Fait main" }, s: { ar: "من ورشتنا إلى يديك", en: "From our atelier to you", fr: "De notre atelier à vous" } },
+  ],
+  catsEyebrow: { ar: "التصنيفات", en: "Collections", fr: "Collections" },
+  catsTitle: { ar: "اختر ما يشبهك", en: "Find what suits you", fr: "Trouvez ce qui vous ressemble" },
+  pieces: { ar: "قطعة", en: "pieces", fr: "pièces" },
+  shopEyebrow: { ar: "المتجر", en: "The shop", fr: "La boutique" },
+  shopTitle: { ar: "مختارات مَشهد", en: "The Machhad edit", fr: "La sélection Machhad" },
+  shipTo: { ar: "الشحن إلى", en: "Ship to", fr: "Livrer à" },
+  uniquePiece: { ar: "قطعة فريدة", en: "One of a kind", fr: "Pièce unique" },
+  onlyLeft: { ar: "متبقي", en: "Only", fr: "Plus que" },
+  storyEyebrow: { ar: "من الورشة", en: "From the atelier", fr: "De l'atelier" },
+  storyTitle: { ar: "كل حجر يُختار، ثم يُصاغ باليد", en: "Every stone is chosen, then set by hand", fr: "Chaque pierre est choisie, puis sertie à la main" },
+  storyText: {
+    ar: "نبدأ من الحجر الطبيعي، ثم نصوغ له إطارًا من الفضة الخالصة ونصقله يدويًا حتى يأخذ مكانه. لذلك لا تتطابق قطعتان من قطعنا.",
+    en: "We start from the natural stone, then craft its setting in pure silver and polish it by hand. That's why no two of our pieces are alike.",
+    fr: "Nous partons de la pierre naturelle, puis façonnons sa monture en argent pur et la polissons à la main. Aucune de nos pièces n'est identique.",
+  },
+  storySteps: [
+    { ar: "انتقاء الحجر الطبيعي", en: "Choosing the natural stone", fr: "Choix de la pierre" },
+    { ar: "صياغة الفضة ٩٢٥", en: "Crafting the 925 silver", fr: "Façonnage de l'argent 925" },
+    { ar: "التلميع والتشطيب اليدوي", en: "Hand polishing and finishing", fr: "Polissage à la main" },
+  ],
+  stonesEyebrow: { ar: "دليل الأحجار", en: "Stone guide", fr: "Guide des pierres" },
+  stonesTitle: { ar: "تسوّق حسب الحجر", en: "Shop by stone", fr: "Acheter par pierre" },
+  customEyebrow: { ar: "خدمة خاصة", en: "Bespoke", fr: "Sur mesure" },
+  customTitle: { ar: "صمّم قطعتك بالحجر والنقش الذي تختاره", en: "Design your piece, with the stone and engraving you choose", fr: "Créez votre pièce, avec la pierre et la gravure de votre choix" },
+  customText: { ar: "اختر المعدن والحجر، وأضف الاسم أو النقش، ونصوغها لك خصيصًا.", en: "Pick the metal and stone, add a name or engraving, and we craft it just for you.", fr: "Choisissez le métal et la pierre, ajoutez un nom ou une gravure, et nous la façonnons pour vous." },
+  customSteps: [
+    { ar: "اختر نوع القطعة والمعدن", en: "Choose the piece and metal", fr: "Choisissez la pièce et le métal" },
+    { ar: "أضف الحجر والنقش أو الاسم", en: "Add the stone and engraving", fr: "Ajoutez la pierre et la gravure" },
+    { ar: "أرسل طلبك ونتواصل معك", en: "Send your request, we'll be in touch", fr: "Envoyez votre demande, nous vous contactons" },
+  ],
+  customCta: { ar: "ابدأ التصميم", en: "Start designing", fr: "Commencer" },
+  footerShop: { ar: "تسوّق", en: "Shop", fr: "Boutique" },
+};
+
+// الأحجار المعروضة بقسم "تسوّق حسب الحجر" — تظهر فقط إذا كان لها منتجات فعلية بالكتالوج
+const STONES = [
+  { key: "عقيق يماني", match: ["عقيق يماني", "yemeni agate", "agate yéménite"], name: { ar: "عقيق يماني", en: "Yemeni agate", fr: "Agate yéménite" }, g: ["#E0604A", "#8E2A1F", "#4A120C"] },
+  { key: "عقيق أصفر", match: ["عقيق أصفر", "yellow agate"], name: { ar: "عقيق أصفر", en: "Yellow agate", fr: "Agate jaune" }, g: ["#F4C66A", "#C9861E", "#6E430A"] },
+  { key: "يسر", match: ["يسر", "amber", "ambre"], name: { ar: "يسر", en: "Yusr", fr: "Yusr" }, g: ["#555", "#1A1A1A", "#000"] },
+  { key: "توباز", match: ["توباز", "topaz", "topaze"], name: { ar: "توباز", en: "Topaz", fr: "Topaze" }, g: ["#8FD0FF", "#2F7DD1", "#123E73"] },
+  { key: "كوك", match: ["كوك", "kuk", "kouk"], name: { ar: "كوك", en: "Kuk", fr: "Kuk" }, g: ["#8B6A4A", "#5A3A22", "#2B1A0E"] },
+  { key: "باي زهر", match: ["باي زهر", "bezoar", "pay zahr"], name: { ar: "باي زهر", en: "Bezoar", fr: "Bézoard" }, g: ["#B9B3A6", "#7D776B", "#3E3A33"] },
+  { key: "حديد صيني", match: ["حديد صيني", "hematite", "hématite"], name: { ar: "حديد صيني", en: "Hematite", fr: "Hématite" }, g: ["#9AA0A6", "#4B5157", "#1E2225"] },
+];
 
 const CURRENCIES = [
   { id: "USD", symbol: "$", ar: "دولار أمريكي (USD)", en: "US Dollar (USD)", fr: "Dollar Américain (USD)" },
@@ -750,6 +817,9 @@ function orderRowToApp(row, items) {
     customerPhone: row.customer_phone || "",
     customerId: row.customer_id || null,
     status: row.status || "pending",
+    source: row.source || "online",
+    discount: Number(row.discount) || 0,
+    payments: row.payments || null,
     items: items.map((it) => ({
       id: it.product_id,
       qty: it.qty,
@@ -792,7 +862,7 @@ const T = {
     ],
   },
   heroTitle: { ar: "جواهر تُحاك بالضوء", en: "Jewels Woven in Light", fr: "Des Bijoux Tissés de Lumière" },
-  heroEyebrow: { ar: "أنيقة، هادفة، أنتِ", en: "Elegant, Meaningful, You", fr: "Élégant, Significatif, Vous" },
+  heroEyebrow: { ar: "صياغة يدوية · فضة وأحجار طبيعية", en: "Handcrafted · Silver & natural stones", fr: "Fait main · Argent et pierres naturelles" },
   heroSub: {
     ar: "خواتم وقلائد وأساور، ومسابح أحجار كريمة، مصنوعة يدويًا لتُروى قصتها جيلًا بعد جيل.",
     en: "Rings, necklaces, bracelets, and gemstone prayer beads — handcrafted to be told for generations.",
@@ -930,6 +1000,7 @@ const T = {
   statusDelivered: { ar: "تم التسليم", en: "Delivered", fr: "Livrée" },
   statusCancelled: { ar: "ملغي", en: "Cancelled", fr: "Annulée" },
   tabCustomers: { ar: "الزبائن", en: "Customers", fr: "Clients" },
+  tabPos: { ar: "نقطة البيع", en: "Point of Sale", fr: "Caisse" },
   noCustomersYet: { ar: "لا يوجد زبائن مسجلين بعد", en: "No registered customers yet", fr: "Aucun client enregistré pour le moment" },
   customerOrdersCount: { ar: "عدد الطلبات", en: "Orders", fr: "Commandes" },
   customerTotalSpend: { ar: "إجمالي الإنفاق", en: "Total Spent", fr: "Total Dépensé" },
@@ -4185,6 +4256,477 @@ function AdminInventory({ lang, products, rates }) {
   );
 }
 
+// ===== نقطة البيع (POS) — بيع حضوري بالمحل =====
+// الأسعار هون للعرض والمعاينة فقط: السعر الفعلي وخصم الصنف/الفاتورة والتحقق من الدفع كلها بتنحسب
+// وتنفرض بدالة place_pos_order على السيرفر (supabase_schema_part18.sql) — نفس معادلتها محسوبة هون
+// بالضبط حتى يتطابق ما يشوفه الكاشير مع ما يُسجَّل. الأسعار بالدولار (العملة الأساسية) بخانتين عشريتين.
+const POS_T = {
+  search: { ar: "ابحث بالاسم أو امسح الباركود…", en: "Search by name or scan barcode…", fr: "Rechercher ou scanner le code-barres…" },
+  all: { ar: "الكل", en: "All", fr: "Tout" },
+  noProducts: { ar: "لا توجد أصناف مطابقة", en: "No matching items", fr: "Aucun article" },
+  outOfStock: { ar: "نفد", en: "Out", fr: "Épuisé" },
+  inStock: { ar: "متوفر", en: "In stock", fr: "En stock" },
+  cartEmpty: { ar: "السلة فارغة — امسح باركود أو اختر صنفًا", en: "Cart is empty — scan a barcode or pick an item", fr: "Panier vide — scannez ou choisissez un article" },
+  discount: { ar: "خصم", en: "Discount", fr: "Remise" },
+  subtotal: { ar: "المجموع", en: "Subtotal", fr: "Sous-total" },
+  invoiceDiscount: { ar: "خصم على الفاتورة", en: "Invoice discount", fr: "Remise facture" },
+  total: { ar: "الإجمالي", en: "Total", fr: "Total" },
+  customer: { ar: "الزبون (اختياري)", en: "Customer (optional)", fr: "Client (facultatif)" },
+  name: { ar: "الاسم", en: "Name", fr: "Nom" },
+  phone: { ar: "الهاتف", en: "Phone", fr: "Téléphone" },
+  payment: { ar: "الدفع", en: "Payment", fr: "Paiement" },
+  addPayment: { ar: "تقسيم الدفع", en: "Split payment", fr: "Fractionner" },
+  remaining: { ar: "المتبقي", en: "Remaining", fr: "Reste" },
+  received: { ar: "المبلغ المستلم (نقدي)", en: "Cash received", fr: "Espèces reçues" },
+  change: { ar: "الباقي للزبون", en: "Change due", fr: "Monnaie à rendre" },
+  complete: { ar: "إتمام البيع", en: "Complete sale", fr: "Valider la vente" },
+  clear: { ar: "تفريغ السلة", en: "Clear cart", fr: "Vider le panier" },
+  saleDone: { ar: "تم البيع بنجاح", en: "Sale completed", fr: "Vente effectuée" },
+  invoiceNo: { ar: "رقم الفاتورة", en: "Invoice no.", fr: "N° facture" },
+  print: { ar: "طباعة إيصال", en: "Print receipt", fr: "Imprimer le reçu" },
+  newSale: { ar: "بيع جديد", en: "New sale", fr: "Nouvelle vente" },
+  failed: { ar: "تعذّر إتمام البيع", en: "Could not complete the sale", fr: "Échec de la vente" },
+  failedStock: { ar: "المخزون لا يكفي لأحد الأصناف", en: "Not enough stock for an item", fr: "Stock insuffisant pour un article" },
+  failedPerm: { ar: "ليس لديك صلاحية نقطة البيع", en: "You don't have POS permission", fr: "Pas d'autorisation caisse" },
+  thanks: { ar: "شكرًا لزيارتكم", en: "Thank you for your visit", fr: "Merci de votre visite" },
+};
+
+const POS_PAYMENT_METHODS = [
+  { id: "cash", icon: Coins, ar: "نقدي", en: "Cash", fr: "Espèces" },
+  { id: "card", icon: CreditCard, ar: "بطاقة", en: "Card", fr: "Carte" },
+  { id: "bank", icon: Landmark, ar: "تحويل", en: "Transfer", fr: "Virement" },
+  { id: "whish", icon: Smartphone, ar: "ويش", en: "Whish", fr: "Whish" },
+];
+
+const posRound = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const posUsd = (n) => "$" + posRound(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const posEscape = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// يحسب صافي أسعار السلة بنفس خطوات place_pos_order: خصم الصنف أولًا، ثم خصم الفاتورة موزّعًا نسبيًا
+function posComputeTotals(lines, invDiscType, invDiscValue) {
+  const calc = lines.map((l) => {
+    const gross = l.product.price * l.qty;
+    const v = Math.max(Number(l.discValue) || 0, 0);
+    const disc = l.discType === "percent" ? (gross * Math.min(v, 100)) / 100 : Math.min(v, gross);
+    return { gross, disc, net: gross - disc };
+  });
+  const gross = calc.reduce((s, c) => s + c.gross, 0);
+  const subtotal = calc.reduce((s, c) => s + c.net, 0);
+  const iv = Math.max(Number(invDiscValue) || 0, 0);
+  const invDisc = invDiscType === "percent" ? (subtotal * Math.min(iv, 100)) / 100 : Math.min(iv, subtotal);
+  const total = subtotal - invDisc;
+  const factor = subtotal > 0 ? total / subtotal : 1;
+  return { calc, gross, subtotal, invDisc, total, factor };
+}
+
+function AdminPOS({ lang, products, categories, onSale }) {
+  const isRTL = lang === "ar";
+  const inputStyle = { background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory };
+  const [query, setQuery] = useState("");
+  const [cat, setCat] = useState("all");
+  const [lines, setLines] = useState([]);
+  const [invDiscType, setInvDiscType] = useState("amount");
+  const [invDiscValue, setInvDiscValue] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [country, setCountry] = useState("lebanon");
+  const [payLines, setPayLines] = useState([{ method: "cash", amount: "" }]);
+  const [cashReceived, setCashReceived] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [receipt, setReceipt] = useState(null);
+  const searchRef = useRef(null);
+
+  const pname = (p) => p.name[lang] || p.name.ar || p.name.en || p.id;
+  const lineKey = (l) => l.product.id + "__" + (l.size || "");
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return products
+      .filter((p) => cat === "all" || p.cat === cat)
+      .filter(
+        (p) =>
+          !q ||
+          (p.barcode && p.barcode.toLowerCase().includes(q)) ||
+          p.id.toLowerCase().includes(q) ||
+          Object.values(p.name).some((n) => n && n.toLowerCase().includes(q))
+      )
+      .slice(0, 60);
+  }, [products, query, cat]);
+
+  const addProduct = (p) => {
+    if ((p.stock ?? 0) <= 0) return;
+    const size = (p.sizes && p.sizes[0]) || null;
+    setLines((prev) => {
+      const inCart = prev.filter((l) => l.product.id === p.id).reduce((s, l) => s + l.qty, 0);
+      if (inCart >= p.stock) return prev;
+      const found = prev.find((l) => l.product.id === p.id && l.size === size);
+      if (found) return prev.map((l) => (l === found ? { ...l, qty: l.qty + 1 } : l));
+      return [...prev, { product: p, size, qty: 1, discType: "amount", discValue: "" }];
+    });
+  };
+
+  const onSearchKey = (e) => {
+    if (e.key !== "Enter") return;
+    const q = query.trim().toLowerCase();
+    if (!q) return;
+    const exact = products.find((p) => (p.barcode && p.barcode.toLowerCase() === q) || p.id.toLowerCase() === q);
+    const target = exact || (visible.length === 1 ? visible[0] : null);
+    if (target) {
+      addProduct(target);
+      setQuery("");
+    }
+  };
+
+  const patchLine = (idx, patch) => setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
+  const setQty = (idx, qty) =>
+    setLines((prev) => {
+      const l = prev[idx];
+      const others = prev.filter((x, i) => i !== idx && x.product.id === l.product.id).reduce((s, x) => s + x.qty, 0);
+      const max = Math.max(1, (l.product.stock ?? 0) - others);
+      return prev.map((x, i) => (i === idx ? { ...x, qty: Math.min(Math.max(1, qty || 1), max) } : x));
+    });
+
+  const t = posComputeTotals(lines, invDiscType, invDiscValue);
+  const total = posRound(t.total);
+
+  // سطر الدفع الوحيد بدون مبلغ مكتوب = كامل الإجمالي (الحالة الأشيع: دفعة وحدة)
+  const effPay = payLines.map((pl) => ({
+    method: pl.method,
+    amount: payLines.length === 1 && pl.amount === "" ? total : posRound(pl.amount),
+  }));
+  const paid = posRound(effPay.reduce((s, p) => s + p.amount, 0));
+  const remaining = posRound(total - paid);
+  const cashDue = posRound(effPay.filter((p) => p.method === "cash").reduce((s, p) => s + p.amount, 0));
+  const change = cashReceived !== "" ? posRound(Number(cashReceived) - cashDue) : null;
+  const canComplete = lines.length > 0 && Math.abs(remaining) < 0.01 && !busy;
+
+  const reset = () => {
+    setLines([]);
+    setInvDiscValue("");
+    setCustomerName("");
+    setCustomerPhone("");
+    setPayLines([{ method: "cash", amount: "" }]);
+    setCashReceived("");
+    setError("");
+    setReceipt(null);
+    setTimeout(() => searchRef.current && searchRef.current.focus(), 50);
+  };
+
+  const complete = async () => {
+    if (!canComplete) return;
+    setBusy(true);
+    setError("");
+    const snapshot = { lines, t, effPay, customerName: customerName.trim(), customerPhone: customerPhone.trim(), cashDue, change };
+    const res = await onSale({
+      country,
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      items: lines.map((l, i) => ({
+        id: l.product.id,
+        qty: l.qty,
+        size: l.size,
+        discType: l.discValue !== "" ? l.discType : null,
+        discValue: Number(l.discValue) || 0,
+        netPrice: (t.calc[i].net / l.qty) * t.factor,
+      })),
+      discType: invDiscValue !== "" ? invDiscType : null,
+      discValue: Number(invDiscValue) || 0,
+      discountTotal: t.gross - t.total,
+      payments: effPay,
+    });
+    setBusy(false);
+    if (res.error) {
+      const m = res.error;
+      setError(m.includes("insufficient stock") ? POS_T.failedStock[lang] : m.includes("forbidden") ? POS_T.failedPerm[lang] : `${POS_T.failed[lang]}: ${m}`);
+      return;
+    }
+    setReceipt({ ...snapshot, invoiceNumber: res.invoiceNumber, date: new Date() });
+  };
+
+  const printReceipt = (r) => {
+    const rows = r.lines
+      .map((l, i) => {
+        const unit = (r.t.calc[i].net / l.qty) * r.t.factor;
+        return `<tr><td>${posEscape(pname(l.product))}${l.size ? " (" + posEscape(l.size) + ")" : ""}<br><small>${l.qty} × ${posUsd(unit)}</small></td><td class="n">${posUsd(unit * l.qty)}</td></tr>`;
+      })
+      .join("");
+    const payRows = r.effPay
+      .filter((p) => p.amount > 0)
+      .map((p) => `<tr><td>${posEscape((POS_PAYMENT_METHODS.find((m) => m.id === p.method) || {})[lang] || p.method)}</td><td class="n">${posUsd(p.amount)}</td></tr>`)
+      .join("");
+    const disc = posRound(r.t.gross - r.t.total);
+    const html = `<!doctype html><html dir="${isRTL ? "rtl" : "ltr"}"><head><meta charset="utf-8"><style>
+      @page{margin:0} body{font-family:Arial,sans-serif;width:72mm;margin:0 auto;padding:4mm 0;font-size:12px;color:#000}
+      h1{text-align:center;font-size:18px;margin:0 0 2px} .c{text-align:center} hr{border:0;border-top:1px dashed #000;margin:6px 0}
+      table{width:100%;border-collapse:collapse} td{padding:2px 0;vertical-align:top} .n{text-align:end;white-space:nowrap} small{color:#444}
+      .t td{font-weight:bold;font-size:14px}</style></head><body>
+      <h1>${posEscape(T.brand[lang])}</h1>
+      <div class="c">${posEscape(POS_T.invoiceNo[lang])}: ${posEscape(formatInvoiceNumber(r.invoiceNumber))}<br>${r.date.toLocaleString(lang === "ar" ? "ar-SA" : lang === "fr" ? "fr-FR" : "en-US")}</div>
+      ${r.customerName ? `<div class="c">${posEscape(r.customerName)} ${posEscape(r.customerPhone)}</div>` : ""}
+      <hr><table>${rows}</table><hr>
+      <table>${disc > 0 ? `<tr><td>${posEscape(POS_T.discount[lang])}</td><td class="n">-${posUsd(disc)}</td></tr>` : ""}
+      <tr class="t"><td>${posEscape(POS_T.total[lang])}</td><td class="n">${posUsd(r.t.total)}</td></tr></table><hr>
+      <table>${payRows}${r.change != null && r.change >= 0 && r.cashDue > 0 ? `<tr><td>${posEscape(POS_T.change[lang])}</td><td class="n">${posUsd(r.change)}</td></tr>` : ""}</table>
+      <hr><div class="c">${posEscape(POS_T.thanks[lang])}</div></body></html>`;
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    document.body.appendChild(frame);
+    frame.contentDocument.open();
+    frame.contentDocument.write(html);
+    frame.contentDocument.close();
+    setTimeout(() => {
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+      setTimeout(() => frame.remove(), 1500);
+    }, 200);
+  };
+
+  const smallBtn = (active) => ({
+    borderColor: active ? THEME.gold : THEME.surfaceLine,
+    background: active ? THEME.gold : "transparent",
+    color: active ? "#FFFFFF" : THEME.ivory,
+  });
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_400px] items-start">
+      {/* العمود الأول: البحث + الأصناف */}
+      <div className="min-w-0">
+        <div className="relative mb-3">
+          <Search size={16} className="absolute top-1/2 -translate-y-1/2 start-3" style={{ color: THEME.ivoryDim }} />
+          <input
+            ref={searchRef}
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={onSearchKey}
+            placeholder={POS_T.search[lang]}
+            className="w-full ps-9 pe-3 py-3 rounded-lg text-sm"
+            style={inputStyle}
+          />
+        </div>
+        <div className="flex gap-2 overflow-x-auto mb-3 pb-1">
+          {[{ id: "all", label: POS_T.all[lang] }, ...categories.map((c) => ({ id: c.id, label: c.name?.[lang] || c.name?.ar || c.id }))].map((c) => (
+            <button key={c.id} onClick={() => setCat(c.id)} className="px-3 py-1.5 rounded-lg text-xs border whitespace-nowrap" style={smallBtn(cat === c.id)}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+        {visible.length === 0 ? (
+          <p className="text-sm text-center py-10" style={{ color: THEME.ivoryDim }}>{POS_T.noProducts[lang]}</p>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+            {visible.map((p) => {
+              const out = (p.stock ?? 0) <= 0;
+              const img = (p.thumbnails && p.thumbnails[0]) || (p.images && p.images[0]);
+              return (
+                <button
+                  key={p.id}
+                  onClick={() => addProduct(p)}
+                  disabled={out}
+                  className="dr-card rounded-lg overflow-hidden text-start"
+                  style={out ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
+                >
+                  <div className="aspect-square w-full" style={{ background: THEME.bgSoft }}>
+                    {img && <img src={img} alt="" loading="lazy" className="w-full h-full object-cover" />}
+                  </div>
+                  <div className="p-2">
+                    <p className="text-xs leading-snug" style={{ color: THEME.ivory }}>{pname(p)}</p>
+                    <div className="flex items-center justify-between mt-1">
+                      <span className="text-sm font-semibold" style={{ color: THEME.goldSoft }}>{posUsd(p.price)}</span>
+                      <span className="text-[10px]" style={{ color: out ? THEME.garnet : THEME.ivoryDim }}>
+                        {out ? POS_T.outOfStock[lang] : `${POS_T.inStock[lang]} ${p.stock}`}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* العمود الثاني: السلة + الدفع */}
+      <div className="dr-card rounded-lg p-4 lg:sticky lg:top-4">
+        {lines.length === 0 ? (
+          <p className="text-sm text-center py-8" style={{ color: THEME.ivoryDim }}>{POS_T.cartEmpty[lang]}</p>
+        ) : (
+          <div className="flex flex-col gap-3 max-h-[42vh] overflow-y-auto mb-3 pe-1">
+            {lines.map((l, i) => (
+              <div key={lineKey(l)} className="pb-3 border-b" style={{ borderColor: THEME.surfaceLine }}>
+                <div className="flex justify-between gap-2">
+                  <p className="text-xs flex-1" style={{ color: THEME.ivory }}>{pname(l.product)}</p>
+                  <button onClick={() => setLines((prev) => prev.filter((_, j) => j !== i))} aria-label="remove" style={{ color: THEME.ivoryDim }}>
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  <div className="flex items-center border rounded-lg" style={{ borderColor: THEME.surfaceLine }}>
+                    <button className="px-2 py-1" onClick={() => setQty(i, l.qty - 1)}><Minus size={12} /></button>
+                    <input
+                      type="number" min="1" value={l.qty}
+                      onChange={(e) => setQty(i, parseInt(e.target.value, 10))}
+                      className="w-10 text-center text-xs bg-transparent" style={{ color: THEME.ivory }}
+                    />
+                    <button className="px-2 py-1" onClick={() => setQty(i, l.qty + 1)}><Plus size={12} /></button>
+                  </div>
+                  {l.product.sizes && l.product.sizes.length > 0 && (
+                    <select
+                      value={l.size || ""}
+                      onChange={(e) => patchLine(i, { size: e.target.value })}
+                      className="text-xs px-2 py-1 rounded-lg" style={inputStyle}
+                    >
+                      {l.product.sizes.map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  )}
+                  <div className="flex items-center gap-1 ms-auto">
+                    <input
+                      type="number" min="0" placeholder={POS_T.discount[lang]} value={l.discValue}
+                      onChange={(e) => patchLine(i, { discValue: e.target.value })}
+                      className="w-16 text-xs px-2 py-1 rounded-lg" style={inputStyle}
+                    />
+                    <button
+                      onClick={() => patchLine(i, { discType: l.discType === "amount" ? "percent" : "amount" })}
+                      className="text-xs px-2 py-1 rounded-lg border" style={smallBtn(false)}
+                    >
+                      {l.discType === "amount" ? "$" : "%"}
+                    </button>
+                  </div>
+                </div>
+                <p className="text-xs mt-2 text-end" style={{ color: THEME.goldSoft }}>
+                  {t.calc[i].disc > 0 && <span className="line-through me-2" style={{ color: THEME.ivoryDim }}>{posUsd(t.calc[i].gross)}</span>}
+                  {posUsd(t.calc[i].net)}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {lines.length > 0 && (
+          <>
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-xs flex-1" style={{ color: THEME.ivoryDim }}>{POS_T.invoiceDiscount[lang]}</span>
+              <input
+                type="number" min="0" value={invDiscValue}
+                onChange={(e) => setInvDiscValue(e.target.value)}
+                className="w-20 text-xs px-2 py-1 rounded-lg" style={inputStyle}
+              />
+              <button onClick={() => setInvDiscType(invDiscType === "amount" ? "percent" : "amount")} className="text-xs px-2 py-1 rounded-lg border" style={smallBtn(false)}>
+                {invDiscType === "amount" ? "$" : "%"}
+              </button>
+            </div>
+            <div className="text-xs flex justify-between mb-1" style={{ color: THEME.ivoryDim }}>
+              <span>{POS_T.subtotal[lang]}</span><span>{posUsd(t.gross)}</span>
+            </div>
+            {t.gross - t.total > 0.004 && (
+              <div className="text-xs flex justify-between mb-1" style={{ color: THEME.ivoryDim }}>
+                <span>{POS_T.discount[lang]}</span><span>-{posUsd(t.gross - t.total)}</span>
+              </div>
+            )}
+            <div className="flex justify-between text-lg font-semibold mb-4" style={{ color: THEME.goldSoft }}>
+              <span>{POS_T.total[lang]}</span><span>{posUsd(total)}</span>
+            </div>
+
+            <details className="mb-3">
+              <summary className="text-xs cursor-pointer" style={{ color: THEME.ivoryDim }}>{POS_T.customer[lang]}</summary>
+              <div className="grid grid-cols-2 gap-2 mt-2">
+                <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder={POS_T.name[lang]} className="px-2 py-1.5 rounded-lg text-xs" style={inputStyle} />
+                <input value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder={POS_T.phone[lang]} className="px-2 py-1.5 rounded-lg text-xs" style={inputStyle} />
+              </div>
+              <select value={country} onChange={(e) => setCountry(e.target.value)} className="w-full mt-2 px-2 py-1.5 rounded-lg text-xs" style={inputStyle}>
+                {COUNTRIES.map((c) => <option key={c.id} value={c.id}>{c[lang]}</option>)}
+              </select>
+            </details>
+
+            <p className="text-xs mb-2" style={{ color: THEME.ivoryDim }}>{POS_T.payment[lang]}</p>
+            <div className="flex flex-col gap-2 mb-2">
+              {payLines.map((pl, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <div className="flex gap-1 flex-1 flex-wrap">
+                    {POS_PAYMENT_METHODS.map(({ id, icon: Icon, ...labels }) => (
+                      <button
+                        key={id}
+                        onClick={() => setPayLines((prev) => prev.map((x, j) => (j === i ? { ...x, method: id } : x)))}
+                        className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs border" style={smallBtn(pl.method === id)}
+                      >
+                        <Icon size={12} />{labels[lang]}
+                      </button>
+                    ))}
+                  </div>
+                  {payLines.length > 1 && (
+                    <>
+                      <input
+                        type="number" min="0" value={pl.amount}
+                        onChange={(e) => setPayLines((prev) => prev.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))}
+                        className="w-20 text-xs px-2 py-1 rounded-lg" style={inputStyle}
+                      />
+                      <button onClick={() => setPayLines((prev) => prev.filter((_, j) => j !== i))} style={{ color: THEME.ivoryDim }}><X size={14} /></button>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+            <button
+              onClick={() =>
+                setPayLines((prev) => {
+                  // أول تقسيم: نثبّت مبلغ السطر الأول الحالي (الإجمالي) ثم نضيف سطرًا جديدًا بالمتبقي
+                  const base = prev.length === 1 && prev[0].amount === "" ? [{ ...prev[0], amount: String(total) }] : prev;
+                  return [...base, { method: "card", amount: "" }];
+                })
+              }
+              className="text-xs mb-3 underline" style={{ color: THEME.goldSoft }}
+            >
+              + {POS_T.addPayment[lang]}
+            </button>
+            {payLines.length > 1 && Math.abs(remaining) >= 0.01 && (
+              <p className="text-xs mb-2" style={{ color: THEME.garnet }}>{POS_T.remaining[lang]}: {posUsd(remaining)}</p>
+            )}
+            {cashDue > 0 && (
+              <div className="flex items-center gap-2 mb-3">
+                <span className="text-xs flex-1" style={{ color: THEME.ivoryDim }}>{POS_T.received[lang]}</span>
+                <input type="number" min="0" value={cashReceived} onChange={(e) => setCashReceived(e.target.value)} className="w-24 text-xs px-2 py-1 rounded-lg" style={inputStyle} />
+              </div>
+            )}
+            {change != null && cashDue > 0 && (
+              <p className="text-sm mb-3 text-end" style={{ color: change < 0 ? THEME.garnet : THEME.goldSoft }}>
+                {POS_T.change[lang]}: {posUsd(change)}
+              </p>
+            )}
+            {error && <p className="text-xs mb-2" style={{ color: THEME.garnet }}>{error}</p>}
+            <button
+              onClick={complete} disabled={!canComplete}
+              className="w-full py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold"
+              style={!canComplete ? { opacity: 0.5, cursor: "not-allowed" } : undefined}
+            >
+              {POS_T.complete[lang]}
+            </button>
+            <button onClick={reset} className="w-full mt-2 text-xs" style={{ color: THEME.ivoryDim }}>{POS_T.clear[lang]}</button>
+          </>
+        )}
+      </div>
+
+      {receipt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.6)" }}>
+          <div className="dr-card dr-modal rounded-lg max-w-sm w-full p-6 text-center">
+            <p className="text-lg mb-1" style={{ color: THEME.goldSoft }}>{POS_T.saleDone[lang]}</p>
+            <p className="text-xs mb-1" style={{ color: THEME.ivoryDim }}>{POS_T.invoiceNo[lang]}: {formatInvoiceNumber(receipt.invoiceNumber)}</p>
+            <p className="text-2xl font-semibold mb-2" style={{ color: THEME.ivory }}>{posUsd(receipt.t.total)}</p>
+            {receipt.change != null && receipt.change >= 0 && receipt.cashDue > 0 && (
+              <p className="text-sm mb-3" style={{ color: THEME.goldSoft }}>{POS_T.change[lang]}: {posUsd(receipt.change)}</p>
+            )}
+            <div className="flex flex-col gap-2 mt-4">
+              <button onClick={() => printReceipt(receipt)} className="w-full py-2.5 rounded-lg text-xs uppercase tracking-widest border flex items-center justify-center gap-2" style={{ borderColor: THEME.surfaceLine, color: THEME.ivory }}>
+                <Printer size={14} />{POS_T.print[lang]}
+              </button>
+              <button onClick={reset} className="w-full py-2.5 rounded-lg text-xs uppercase tracking-widest dr-btn-gold">{POS_T.newSale[lang]}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const ORDER_STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled"];
 
 function orderStatusColor(status) {
@@ -4219,7 +4761,7 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
   };
 
   const paymentLabel = (id) => {
-    const m = PAYMENT_METHODS.find((m) => m.id === id);
+    const m = PAYMENT_METHODS.find((m) => m.id === id) || POS_PAYMENT_METHODS.find((m) => m.id === id);
     return m ? m[lang] : id;
   };
 
@@ -5402,7 +5944,12 @@ export default function JewelryStore() {
   const [countryError, setCountryError] = useState(false);
   const [rateLimitError, setRateLimitError] = useState(false);
   const [adminView, setAdminView] = useState(IS_ADMIN_DOMAIN ? "login" : null); // null | "login" | "dashboard"
-  const [adminTab, setAdminTab] = useState("add");
+  // اختصار أيقونة التطبيق (مثلًا /?tab=pos) يفتح مباشرة على التبويب المطلوب؛ لو المشرف ما عنده
+  // صلاحيته، الـ effect تحت بيحوّله تلقائيًا لأول تبويب مسموح
+  const [adminTab, setAdminTab] = useState(() => {
+    const t = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null;
+    return ADMIN_PERMISSION_IDS.includes(t) ? t : "add";
+  });
   const [rates, setRates] = useState(DEFAULT_RATES);
   const [metalPrices, setMetalPrices] = useState(DEFAULT_METAL_PRICES);
   const [reps, setReps] = useState(DEFAULT_REPS);
@@ -5671,9 +6218,11 @@ export default function JewelryStore() {
   }, []);
 
   const isRTL = lang === "ar";
-  const displayFont = isRTL ? "'Cairo', sans-serif" : "'Archivo', sans-serif";
+  const displayFont = isRTL ? "'IBM Plex Sans Arabic', sans-serif" : "'Inter', sans-serif";
   const brandFont = displayFont;
-  const bodyFont = isRTL ? "'Tajawal', sans-serif" : "'Inter', sans-serif";
+  const bodyFont = isRTL ? "'IBM Plex Sans Arabic', sans-serif" : "'Inter', sans-serif";
+  // خط العناوين الكبيرة فقط (الهيرو وعناوين الأقسام) — الرقعة بالعربي، كورمورانت باللاتيني
+  const headingFont = isRTL ? "'Aref Ruqaa', serif" : "'Cormorant Garamond', serif";
 
   // خيارات الفلاتر تُحسب من المنتجات المتوفرة فعليًا (بدون قيم ثابتة)، فما تظهر خيارات فلترة
   // لا وجود لها بالكتالوج الحالي
@@ -6022,6 +6571,7 @@ export default function JewelryStore() {
               { id: "content", label: T.tabSiteContent[lang], Icon: Type },
               { id: "invoices", label: T.tabInvoiceRecipients[lang], Icon: Mail },
               { id: "customers", label: T.tabCustomers[lang], Icon: Contact },
+              { id: "pos", label: T.tabPos[lang], Icon: Store },
             ]
               .filter((t) => myPermissions.includes(t.id))
               .concat(isSuperAdmin ? [{ id: "admins", label: T.tabAdmins[lang], Icon: Shield }] : [])
@@ -6139,6 +6689,56 @@ export default function JewelryStore() {
           {adminTab === "customers" && (
             <AdminCustomers lang={lang} customers={customers} orders={orders} fmtPrice={fmtPrice} />
           )}
+          {adminTab === "pos" && (
+            <AdminPOS
+              lang={lang}
+              products={products}
+              categories={categories}
+              onSale={async (sale) => {
+                const id = "P-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+                const { data: invoiceNumber, error } = await supabase.rpc("place_pos_order", {
+                  p_id: id,
+                  p_country: sale.country,
+                  p_customer_name: sale.customerName,
+                  p_customer_phone: sale.customerPhone,
+                  p_items: sale.items.map((i) => ({ id: i.id, qty: i.qty, size: i.size, disc_type: i.discType, disc_value: i.discValue })),
+                  p_discount_type: sale.discType,
+                  p_discount_value: sale.discValue,
+                  p_payments: sale.payments,
+                });
+                if (error) return { error: error.message || "error" };
+                setRawProducts((prev) =>
+                  prev.map((p) => {
+                    const sold = sale.items.filter((i) => i.id === p.id).reduce((s, i) => s + i.qty, 0);
+                    return sold ? { ...p, stock: Math.max(0, p.stock - sold) } : p;
+                  })
+                );
+                setOrders((prev) => [
+                  ...prev,
+                  {
+                    id,
+                    invoiceNumber: invoiceNumber ?? null,
+                    date: new Date().toISOString().slice(0, 10),
+                    createdAt: new Date().toISOString(),
+                    country: sale.country,
+                    payment: sale.payments.length > 1 ? "split" : sale.payments[0].method,
+                    customerName: sale.customerName,
+                    customerPhone: sale.customerPhone,
+                    customerId: null,
+                    status: "delivered",
+                    source: "pos",
+                    discount: sale.discountTotal,
+                    payments: sale.payments,
+                    items: sale.items.map((i) => {
+                      const prod = products.find((p) => p.id === i.id);
+                      return { id: i.id, qty: i.qty, size: i.size, sizeNote: "", price: i.netPrice, cost: prod?.cost || 0, rep: prod?.rep || "" };
+                    }),
+                  },
+                ]);
+                return { invoiceNumber };
+              }}
+            />
+          )}
           {adminTab === "admins" && isSuperAdmin && <AdminUsers lang={lang} />}
           </div>
         </div>
@@ -6161,647 +6761,561 @@ export default function JewelryStore() {
   return (
     <div dir={isRTL ? "rtl" : "ltr"} lang={lang} className="pb-16 sm:pb-0" style={{ background: THEME.bg, color: THEME.ivory, fontFamily: bodyFont, minHeight: "100vh" }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Tajawal:wght@300;400;500;700&family=Archivo:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap');
         * { box-sizing: border-box; }
         .dr-hairline { border-color: ${THEME.surfaceLine}; }
-        .dr-btn-gold { background: ${THEME.gold}; color: #121212; border: 1px solid ${THEME.gold}; border-radius: 4px; }
-        .dr-btn-gold:hover { background: ${THEME.goldSoft}; border-color: ${THEME.goldSoft}; }
-        .dr-btn-outline { background: transparent; color: ${THEME.ivory}; border: 1px solid ${THEME.ivory}; border-radius: 4px; }
-        .dr-btn-outline:hover { background: ${THEME.ivory}; color: #121212; }
-        .dr-card { background: ${THEME.surface}; border: 1px solid ${THEME.surfaceLine}; border-radius: 6px; box-shadow: none; transition: transform .3s ease, border-color .3s ease; }
-        .dr-card:hover { transform: translateY(-2px); border-color: rgba(201,162,75,0.5); }
-        .dr-modal { box-shadow: 0 24px 64px rgba(0,0,0,0.5); border-radius: 8px; transform: none !important; }
-        .dr-product-img { overflow: hidden; border-radius: 6px; background: ${THEME.bgSoft}; }
+        .dr-btn-gold { background: ${THEME.ink}; color: ${THEME.paper}; border: 1px solid ${THEME.ink}; border-radius: 2px; }
+        .dr-btn-gold:hover { background: ${THEME.gold}; border-color: ${THEME.gold}; }
+        .dr-btn-outline { background: transparent; color: ${THEME.ink}; border: 1px solid ${THEME.ink}; border-radius: 2px; }
+        .dr-btn-outline:hover { background: ${THEME.ink}; color: ${THEME.paper}; }
+        .dr-card { background: ${THEME.surface}; border: 1px solid ${THEME.surfaceLine}; border-radius: 4px; box-shadow: none; transition: transform .3s ease, border-color .3s ease; }
+        .dr-card:hover { transform: translateY(-2px); border-color: ${THEME.gold}; }
+        .dr-modal { box-shadow: 0 24px 64px rgba(29,26,23,0.25); border-radius: 6px; transform: none !important; }
+        .dr-product-img { overflow: hidden; border-radius: 2px; background: ${THEME.bgSoft}; }
         .dr-scroll-hide { scrollbar-width: none; -ms-overflow-style: none; }
         .dr-scroll-hide::-webkit-scrollbar { display: none; }
-        .dr-product-img > div { transition: transform .5s ease, opacity .35s ease; }
-        .dr-product:hover .dr-product-img > div { transform: scale(1.03); }
+        .dr-product-img > div { transition: transform .6s ease, opacity .35s ease; }
+        .dr-product:hover .dr-product-img > div { transform: scale(1.04); }
         .dr-skel { position: relative; overflow: hidden; background: ${THEME.bgSoft}; }
         .dr-skel::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent); animation: dr-shimmer 1.6s ease-in-out infinite; }
         @keyframes dr-shimmer { 100% { transform: translateX(100%); } }
         @keyframes dr-fade { from { opacity: 0; transform: translateY(4px);} to { opacity: 1; transform: translateY(0);} }
         .dr-announce-fade { animation: dr-fade 0.5s ease; }
+        /* ProductVisual ثابت على 1/1 — داخل .mh-fill يملأ الحاوية بأي نسبة */
+        .mh-fill > div { aspect-ratio: auto !important; height: 100% !important; border-radius: 0 !important; }
+        .mh-eyebrow { font-size: 12px; letter-spacing: .18em; color: ${THEME.gold}; font-weight: 600; text-transform: uppercase; }
+        .mh-h2 { font-family: ${headingFont}; font-weight: 400; line-height: 1.2; font-size: clamp(2rem, 3.4vw, 2.75rem); color: ${THEME.ink}; margin-top: 6px; }
+        .mh-link { font-size: 14px; border-bottom: 1px solid ${THEME.ink}; padding-bottom: 2px; color: ${THEME.ink}; }
+        .mh-nav-btn { position: relative; padding: 6px 0; font-size: 14.5px; color: ${THEME.ink}; transition: color .2s; }
+        .mh-nav-btn:hover { color: ${THEME.gold}; }
+        .mh-nav-btn.on::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 1.5px; background: ${THEME.gold}; }
+        .mh-cat { position: relative; overflow: hidden; background: ${THEME.bgSoft}; display: block; width: 100%; height: 100%; text-align: start; }
+        .mh-cat .mh-cat-img { position: absolute; inset: 0; transition: transform .8s ease; }
+        .mh-cat:hover .mh-cat-img { transform: scale(1.05); }
+        .mh-cat::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(20,15,12,.74), transparent 58%); pointer-events: none; }
+        .mh-pill { font-size: 13.5px; border: 1px solid ${THEME.surfaceLine}; padding: 7px 16px; border-radius: 999px; color: ${THEME.ivoryDim}; transition: .2s; white-space: nowrap; }
+        .mh-pill:hover { border-color: ${THEME.ink}; color: ${THEME.ink}; }
+        .mh-pill.on { background: ${THEME.ink}; border-color: ${THEME.ink}; color: ${THEME.paper}; }
+        .mh-quick { opacity: 0; transform: translateY(8px); transition: .25s; }
+        .dr-product:hover .mh-quick { opacity: 1; transform: none; }
+        .mh-stone { border: 1px solid ${THEME.surfaceLine}; padding: 28px 18px; text-align: center; transition: .25s; background: ${THEME.surface}; }
+        .mh-stone:hover { border-color: ${THEME.gold}; transform: translateY(-3px); }
+        .mh-gem { width: 58px; height: 70px; margin: 0 auto 16px; border-radius: 50%/42%; box-shadow: inset -8px -10px 18px rgba(0,0,0,.35), inset 8px 8px 14px rgba(255,255,255,.35), 0 8px 18px rgba(0,0,0,.12); }
+        .mh-step::before { content: counter(mhs); counter-increment: mhs; width: 34px; height: 34px; border: 1px solid ${THEME.gold}; color: ${THEME.gold}; border-radius: 50%; display: grid; place-items: center; font-size: 14px; flex: none; }
         @media (prefers-reduced-motion: reduce) {
-          .dr-card, .dr-product-img > div { transition: none !important; }
+          .dr-card, .dr-product-img > div, .mh-cat .mh-cat-img { transition: none !important; }
           .dr-skel::after { animation: none !important; }
         }
         ::selection { background: ${THEME.gold}; color: #FFFFFF; }
       `}</style>
 
-      {/* Announcement bar */}
-      <div
-        className="text-center text-xs sm:text-sm py-2.5 px-4 overflow-hidden uppercase"
-        style={{ background: THEME.gold, color: "#121212", fontFamily: bodyFont, letterSpacing: "0.06em" }}
-      >
-        <span key={announceIndex} className="dr-announce-fade inline-block">
-          {T.announceMessages[lang][announceIndex % T.announceMessages[lang].length]}
-        </span>
-      </div>
+      {(() => {
+        // ── بيانات مشتقة للصفحة الرئيسية — كلها من المنتجات الحقيقية المحمّلة، بدون أرقام وهمية ──
+        const shopList = products.filter((p) => !p.hidden && p.stock > 0 && (country === "all" || productShipsTo(p, country)));
+        const activeCats = categories.filter((c) => c.active !== false).slice().sort((a, b) => a.sortOrder - b.sortOrder);
+        const catCount = (id) => shopList.filter((p) => p.cat === id).length;
+        const catCover = (id) => shopList.find((p) => p.cat === id && ((p.thumbnails && p.thumbnails.length) || (p.images && p.images.length)));
+        const mosaicCats = activeCats.filter((c) => c.image || catCover(c.id)).slice(0, 5);
+        const productText = (p) => [p.name?.ar, p.name?.en, p.name?.fr, p.mat?.ar, p.mat?.en, p.mat?.fr].filter(Boolean).join(" ").toLowerCase();
+        const stoneList = STONES
+          .map((s) => ({ ...s, count: shopList.filter((p) => s.match.some((m) => productText(p).includes(m.toLowerCase()))).length }))
+          .filter((s) => s.count > 0);
+        const storyProduct = shopList.find((p) => p.id !== heroProduct?.id && p.cat !== heroProduct?.cat && ((p.images && p.images.length) || (p.thumbnails && p.thumbnails.length))) || heroProduct;
+        const customProduct = shopList.find((p) => p.id !== heroProduct?.id && p.id !== storyProduct?.id && ((p.images && p.images.length) || (p.thumbnails && p.thumbnails.length))) || heroProduct;
+        const goToShop = () => document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
+        const numLocale = lang === "ar" ? "ar-EG" : lang === "fr" ? "fr-FR" : "en-US";
+        const discountPct = (p) => Math.round((1 - p.price / p.originalPrice) * 100);
 
-      {/* Gold & silver price ticker */}
-      <div
-        className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm sm:text-base py-3 px-4 text-center"
-        style={{ background: THEME.bgSoft, borderBottom: `1px solid ${THEME.surfaceLine}`, color: THEME.ivoryDim }}
-      >
-        <span className="w-full sm:w-auto" style={{ color: THEME.goldSoft }}>
-          {T.goldLabel[lang]}: {T.ounceLabel[lang]} {fmtPrice(metalPrices.goldOunce)} · {T.gramLabel[lang]} {fmtPrice(metalPrices.goldOunce / OZ_TO_GRAM)} · {T.liraLabel[lang]} {fmtPrice((metalPrices.goldOunce / OZ_TO_GRAM) * LIRA_GRAMS)}
-        </span>
-        <span className="w-full sm:w-auto" style={{ color: THEME.ivoryDim }}>
-          {T.silverLabel[lang]}: {T.ounceLabel[lang]} {fmtPrice(metalPrices.silverOunce)} · {T.gramLabel[lang]} {fmtPrice(metalPrices.silverOunce / OZ_TO_GRAM)} · {T.liraLabel[lang]} {fmtPrice((metalPrices.silverOunce / OZ_TO_GRAM) * LIRA_GRAMS)}
-        </span>
-        <span className="w-full text-[11px]" style={{ color: THEME.ivoryDim, opacity: 0.7 }}>
-          {T.priceTickerNote[lang]}
-        </span>
-      </div>
-
-      {/* Header */}
-      <header
-        className="sticky top-0 z-40 px-5 sm:px-10 py-3 sm:py-3.5 backdrop-blur"
-        style={{
-          background: "rgba(18,18,18,0.92)",
-          borderBottom: `1px solid ${THEME.surfaceLine}`,
-        }}
-      >
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 sm:gap-5">
-            <img src={LOGO_SRC} alt={T.brand[lang]} className="h-9 sm:h-11 w-auto object-contain flex-shrink-0" />
-            <nav className="hidden lg:flex items-center gap-6">
-              {categories.filter((c) => c.active !== false).slice(0, 6).map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => { setCategory(c.id); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" }); }}
-                  className="text-[11px] uppercase transition-colors"
-                  style={{ fontFamily: bodyFont, fontWeight: 500, letterSpacing: "0.12em", color: category === c.id ? THEME.gold : THEME.ivory }}
-                  onMouseEnter={(e) => { e.currentTarget.style.color = THEME.gold; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.color = category === c.id ? THEME.gold : THEME.ivory; }}
-                >
-                  {c.name[lang]}
-                </button>
-              ))}
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-3.5 sm:gap-5">
-            <div className="hidden sm:flex items-center gap-0.5 text-[10px] border rounded-full px-1 py-1" style={{ borderColor: THEME.surfaceLine }}>
-              {["ar", "en", "fr"].map((l) => (
-                <button
-                  key={l}
-                  onClick={() => setLang(l)}
-                  className="px-2 py-1 rounded-full uppercase transition-colors"
-                  style={{ background: lang === l ? THEME.gold : "transparent", color: lang === l ? "#FFFFFF" : THEME.ivoryDim }}
-                >
-                  {l}
-                </button>
-              ))}
+        return (
+          <>
+            {/* ── شريط علوي: أسعار المعادن بسطر واحد + رسائل الإعلان ── */}
+            <div style={{ background: THEME.ink, color: "#E9E2D6" }}>
+              <div className="max-w-[1320px] mx-auto px-5 sm:px-10 flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-1 py-2 text-[12px] sm:text-[12.5px]">
+                <div className="flex items-center gap-4 sm:gap-5" title={T.priceTickerNote[lang]}>
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: "#5FBF7A", boxShadow: "0 0 0 3px rgba(95,191,122,.18)" }} />
+                    <span className="hidden sm:inline">{D.liveRates[lang]}</span>
+                  </span>
+                  <span>{D.goldGram[lang]} <b className="font-medium text-white">{fmtPrice(metalPrices.goldOunce / OZ_TO_GRAM)}</b>{D.perGram[lang]}</span>
+                  <span>{D.silverGram[lang]} <b className="font-medium text-white">{fmtPrice(metalPrices.silverOunce / OZ_TO_GRAM)}</b>{D.perGram[lang]}</span>
+                </div>
+                <span key={announceIndex} className="dr-announce-fade hidden md:inline-block opacity-90">
+                  {T.announceMessages[lang][announceIndex % T.announceMessages[lang].length]}
+                </span>
+              </div>
             </div>
-            <select
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              className="hidden sm:block text-[11px] bg-transparent border rounded-full px-2.5 py-1.5"
-              style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
-            >
-              {CURRENCIES.map((c) => <option key={c.id} value={c.id} style={{ background: THEME.surface }}>{c.id}</option>)}
-            </select>
-            <button onClick={() => setSearchOpen(true)} aria-label={T.search[lang]} className="hover:opacity-70 transition-opacity">
-              <Search size={20} color={THEME.ivory} strokeWidth={1.5} />
-            </button>
-            <button onClick={() => setFavoritesOpen(true)} aria-label={T.favorites[lang]} className="relative hover:opacity-70 transition-opacity">
-              <Heart size={20} color={THEME.ivory} strokeWidth={1.5} />
-              {favorites.size > 0 && (
-                <span
-                  className="absolute -top-2 text-[9px] w-4 h-4 rounded-full flex items-center justify-center"
-                  style={{ [isRTL ? "left" : "right"]: -8, background: THEME.gold, color: "#FFFFFF" }}
-                >
-                  {favorites.size}
-                </span>
-              )}
-            </button>
-            <button onClick={() => setCustomerAuthOpen(true)} aria-label={session ? T.myAccount[lang] : T.customerLoginTitle[lang]} className="hover:opacity-70 transition-opacity">
-              {session && customerProfile?.avatar_url ? (
-                <img src={customerProfile.avatar_url} alt="" className="w-5 h-5 rounded-full object-cover" />
-              ) : (
-                <Users size={20} color={THEME.ivory} strokeWidth={1.5} />
-              )}
-            </button>
-            <button onClick={() => setCartOpen(true)} className="relative hover:opacity-70 transition-opacity">
-              <ShoppingBag size={20} color={THEME.ivory} strokeWidth={1.5} />
-              {cartCount > 0 && (
-                <span
-                  className="absolute -top-2 text-[9px] w-4 h-4 rounded-full flex items-center justify-center"
-                  style={{ [isRTL ? "left" : "right"]: -8, background: THEME.gold, color: "#FFFFFF" }}
-                >
-                  {cartCount}
-                </span>
-              )}
-            </button>
-          </div>
-        </div>
-      </header>
 
-      {/* Mobile lang/currency row */}
-      <div className="flex sm:hidden items-center justify-between px-5 py-2.5 border-b" style={{ borderColor: THEME.surfaceLine, background: THEME.bg }}>
-        <div className="flex items-center gap-0.5 text-[10px] border rounded-full px-1 py-1" style={{ borderColor: THEME.surfaceLine }}>
-          {["ar", "en", "fr"].map((l) => (
-            <button key={l} onClick={() => setLang(l)} className="px-2 py-1 rounded-full uppercase"
-              style={{ background: lang === l ? THEME.gold : "transparent", color: lang === l ? "#FFFFFF" : THEME.ivoryDim }}>
-              {l}
-            </button>
-          ))}
-        </div>
-        <select value={currency} onChange={(e) => setCurrency(e.target.value)}
-          className="text-[11px] bg-transparent border rounded-full px-2.5 py-1.5" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>
-          {CURRENCIES.map((c) => <option key={c.id} value={c.id} style={{ background: THEME.surface }}>{c.id}</option>)}
-        </select>
-      </div>
-
-      {/* Hero */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 items-center" style={{ background: THEME.bgSoft }}>
-        <div className={`flex flex-col ${isRTL ? "lg:items-end lg:text-right" : "lg:items-start lg:text-left"} items-center text-center px-8 sm:px-14 py-16 sm:py-24 order-2 lg:order-none`}>
-          <span className="text-[11px] uppercase mb-4" style={{ color: THEME.gold, letterSpacing: "0.24em", fontFamily: bodyFont, fontWeight: 700 }}>{T.heroEyebrow[lang]}</span>
-          <h1 style={{ fontFamily: displayFont, fontSize: "clamp(2.4rem, 4.8vw, 4rem)", fontWeight: 800, color: THEME.ivory, lineHeight: 1.1, letterSpacing: "-0.01em" }}>
-            {heroTitle[lang]}
-          </h1>
-          <p className="max-w-md mt-6 text-sm sm:text-base leading-relaxed" style={{ color: THEME.ivoryDim, fontFamily: bodyFont }}>
-            {T.heroSub[lang]}
-          </p>
-          <div className="mt-9 flex flex-wrap gap-4 justify-center lg:justify-start">
-            <a href="#shop" className="px-9 py-3.5 rounded-lg text-xs font-medium tracking-[0.16em] uppercase dr-btn-gold transition-colors">
-              {T.cta[lang]}
-            </a>
-            <button
-              onClick={() => setCustomDesignOpen(true)}
-              className="px-9 py-3.5 rounded-lg text-xs font-medium tracking-[0.16em] uppercase dr-btn-outline transition-colors"
-            >
-              {T.customDesignCta[lang]}
-            </button>
-          </div>
-        </div>
-        <div className="w-full order-1 lg:order-none p-6 sm:p-10">
-          <div className="dr-product-img w-full" style={{ aspectRatio: "4/5" }}>
-            {heroProduct ? (
-              <div className="w-full h-full cursor-pointer" onClick={() => openProduct(heroProduct)}>
-                <ProductVisual product={heroProduct} variant="full" priority />
+            {/* ── الهيدر: تنقّل | الشعار بالوسط | الأدوات ── */}
+            <header className="sticky top-0 z-40 backdrop-blur" style={{ background: "rgba(246,241,232,0.94)", borderBottom: `1px solid ${THEME.surfaceLine}` }}>
+              <div className="max-w-[1320px] mx-auto px-5 sm:px-10 h-[68px] sm:h-[80px] grid items-center" style={{ gridTemplateColumns: "1fr auto 1fr" }}>
+                <nav className="hidden lg:flex items-center gap-7">
+                  <button className={`mh-nav-btn ${category === "all" ? "on" : ""}`} onClick={() => { setCategory("all"); goToShop(); }}>{T.all[lang]}</button>
+                  {activeCats.slice(0, 5).map((c) => (
+                    <button key={c.id} className={`mh-nav-btn ${category === c.id ? "on" : ""}`} onClick={() => { setCategory(c.id); goToShop(); }}>
+                      {c.name[lang]}
+                    </button>
+                  ))}
+                </nav>
+                <div className="lg:hidden" />
+                <a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex flex-col items-center leading-none">
+                  <span style={{ fontFamily: "'Aref Ruqaa', serif", fontSize: "clamp(28px, 3vw, 38px)", color: THEME.ink }}>مَشهد</span>
+                  <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 10.5, letterSpacing: "0.5em", color: THEME.ivoryDim, marginTop: 4, paddingInlineStart: "0.5em" }}>MACHHAD</span>
+                </a>
+                <div className="flex items-center justify-end gap-3.5 sm:gap-5">
+                  <div className="hidden sm:flex items-center gap-0.5 text-[10.5px] border rounded-full px-1 py-1" style={{ borderColor: THEME.surfaceLine }}>
+                    {["ar", "en", "fr"].map((l) => (
+                      <button key={l} onClick={() => setLang(l)} className="px-2 py-0.5 rounded-full uppercase transition-colors"
+                        style={{ background: lang === l ? THEME.ink : "transparent", color: lang === l ? THEME.paper : THEME.ivoryDim }}>
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                  <select value={currency} onChange={(e) => setCurrency(e.target.value)}
+                    className="hidden sm:block text-[11px] bg-transparent border rounded-full px-2.5 py-1.5"
+                    style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>
+                    {CURRENCIES.map((c) => <option key={c.id} value={c.id} style={{ background: THEME.surface }}>{c.id}</option>)}
+                  </select>
+                  <button onClick={() => setSearchOpen(true)} aria-label={T.search[lang]} className="hover:opacity-70 transition-opacity">
+                    <Search size={20} color={THEME.ink} strokeWidth={1.5} />
+                  </button>
+                  <button onClick={() => setFavoritesOpen(true)} aria-label={T.favorites[lang]} className="relative hover:opacity-70 transition-opacity hidden sm:block">
+                    <Heart size={20} color={THEME.ink} strokeWidth={1.5} />
+                    {favorites.size > 0 && (
+                      <span className="absolute -top-2 text-[9px] w-4 h-4 rounded-full flex items-center justify-center" style={{ [isRTL ? "left" : "right"]: -8, background: THEME.gold, color: "#FFFFFF" }}>{favorites.size}</span>
+                    )}
+                  </button>
+                  <button onClick={() => setCustomerAuthOpen(true)} aria-label={session ? T.myAccount[lang] : T.customerLoginTitle[lang]} className="hover:opacity-70 transition-opacity">
+                    {session && customerProfile?.avatar_url ? (
+                      <img src={customerProfile.avatar_url} alt="" className="w-5 h-5 rounded-full object-cover" />
+                    ) : (
+                      <Users size={20} color={THEME.ink} strokeWidth={1.5} />
+                    )}
+                  </button>
+                  <button onClick={() => setCartOpen(true)} aria-label={T.cart[lang]} className="relative hover:opacity-70 transition-opacity">
+                    <ShoppingBag size={20} color={THEME.ink} strokeWidth={1.5} />
+                    {cartCount > 0 && (
+                      <span className="absolute -top-2 text-[9px] w-4 h-4 rounded-full flex items-center justify-center" style={{ [isRTL ? "left" : "right"]: -8, background: THEME.gold, color: "#FFFFFF" }}>{cartCount}</span>
+                    )}
+                  </button>
+                </div>
               </div>
-            ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <Gemstone size={64} color={THEME.goldSoft} />
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
+            </header>
 
-      {/* Shop by category — بطاقات مرئية، مدخل تصفح إضافي بجانب تبويبات التصنيف النصية بالأسفل (بدون حذفها) */}
-      {categories.filter((c) => c.active !== false).length > 0 && (
-        <section id="mh-categories-section" className="px-5 sm:px-10 pt-16 pb-3">
-          <p className="text-center text-2xl sm:text-3xl mb-7" style={{ color: THEME.ivory, fontFamily: displayFont, fontWeight: 600 }}>
-            {T.shopByCategory[lang]}
-          </p>
-          <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
-            {categories
-              .filter((c) => c.active !== false)
-              .slice()
-              .sort((a, b) => a.sortOrder - b.sortOrder)
-              .map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => {
-                    setCategory(c.id);
-                    document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                  className="relative overflow-hidden flex-shrink-0"
-                  style={{ width: 150, aspectRatio: "1/1", borderRadius: 6, background: THEME.bgSoft }}
-                >
-                  {c.image ? (
-                    <img src={c.image} alt={c.name[lang]} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <Gemstone size={26} color={THEME.goldSoft} />
+            {/* شريط اللغة/العملة للموبايل */}
+            <div className="flex sm:hidden items-center justify-between px-5 py-2.5 border-b" style={{ borderColor: THEME.surfaceLine, background: THEME.bg }}>
+              <div className="flex items-center gap-0.5 text-[10px] border rounded-full px-1 py-1" style={{ borderColor: THEME.surfaceLine }}>
+                {["ar", "en", "fr"].map((l) => (
+                  <button key={l} onClick={() => setLang(l)} className="px-2 py-1 rounded-full uppercase"
+                    style={{ background: lang === l ? THEME.ink : "transparent", color: lang === l ? THEME.paper : THEME.ivoryDim }}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <select value={currency} onChange={(e) => setCurrency(e.target.value)}
+                className="text-[11px] bg-transparent border rounded-full px-2.5 py-1.5" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>
+                {CURRENCIES.map((c) => <option key={c.id} value={c.id} style={{ background: THEME.surface }}>{c.id}</option>)}
+              </select>
+            </div>
+
+            {/* ── الهيرو ── */}
+            <section className="grid grid-cols-1 lg:grid-cols-2 border-b" style={{ borderColor: THEME.surfaceLine }}>
+              <div className="order-2 lg:order-none flex flex-col justify-center px-6 sm:px-12 lg:px-16 py-14 sm:py-20 lg:py-24">
+                <div className="w-full max-w-[560px] lg:ms-auto">
+                  <span className="mh-eyebrow">{T.heroEyebrow[lang]}</span>
+                  <h1 style={{ fontFamily: headingFont, fontWeight: 400, fontSize: "clamp(2.9rem, 5.6vw, 5.2rem)", lineHeight: 1.15, color: THEME.ink, margin: "16px 0 20px" }}>
+                    {heroTitle[lang]}
+                  </h1>
+                  <p className="text-base sm:text-lg max-w-[450px]" style={{ color: THEME.ivoryDim, fontWeight: 300, lineHeight: 1.8 }}>{T.heroSub[lang]}</p>
+                  <div className="mt-9 flex flex-wrap gap-3">
+                    <a href="#shop" className="dr-btn-gold inline-flex items-center gap-2 px-7 sm:px-8 py-3.5 text-sm font-medium transition-colors">
+                      {T.cta[lang]} {isRTL ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+                    </a>
+                    <button onClick={() => setCustomDesignOpen(true)} className="dr-btn-outline px-7 sm:px-8 py-3.5 text-sm font-medium transition-colors">
+                      {T.customDesignCta[lang]}
+                    </button>
+                  </div>
+                  <div className="flex gap-10 mt-12 pt-6 border-t" style={{ borderColor: THEME.surfaceLine }}>
+                    <div className="text-[12.5px]" style={{ color: THEME.ivoryDim }}>
+                      <b className="block" style={{ fontFamily: headingFont, fontSize: 26, fontWeight: 400, color: THEME.ink }}>{(925).toLocaleString(numLocale, { useGrouping: false })}</b>{D.statSilver[lang]}
                     </div>
-                  )}
-                  <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.75) 100%)" }} />
-                  <span className="absolute bottom-3 inset-x-0 text-center text-[11px] uppercase" style={{ color: "#FFFFFF", letterSpacing: "0.1em", fontFamily: bodyFont, fontWeight: 600 }}>{c.name[lang]}</span>
-                </button>
-              ))}
-          </div>
-        </section>
-      )}
-
-      {/* Country selector */}
-      <section className="px-5 sm:px-10 pt-10 pb-2">
-        <p className="text-center text-xl sm:text-2xl mb-4" style={{ color: THEME.ivory, fontFamily: displayFont, fontWeight: 600 }}>
-          {T.chooseCountry[lang]}
-        </p>
-        <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
-          <button
-            onClick={() => { setCountry("all"); setCurrency("USD"); }}
-            className="px-5 py-2.5 rounded-full text-[11px] uppercase border transition-colors"
-            style={{
-              letterSpacing: "0.14em",
-              borderColor: country === "all" ? THEME.gold : THEME.surfaceLine,
-              background: country === "all" ? THEME.gold : "transparent",
-              color: country === "all" ? "#FFFFFF" : THEME.ivory,
-            }}
-          >
-            {T.allCountries[lang]}
-          </button>
-          {COUNTRIES.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => { setCountry(c.id); setCurrency(COUNTRY_CURRENCY[c.id] || "USD"); }}
-              className="px-5 py-2.5 rounded-full text-[11px] uppercase border transition-colors"
-              style={{
-                letterSpacing: "0.14em",
-                borderColor: country === c.id ? THEME.gold : THEME.surfaceLine,
-                background: country === c.id ? THEME.gold : "transparent",
-                color: country === c.id ? "#FFFFFF" : THEME.ivory,
-              }}
-            >
-              {c[lang]}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <ProductCarousel title={T.newArrivals[lang]} products={newArrivalsSection} lang={lang} isRTL={isRTL} displayFont={displayFont} fmtPrice={fmtPrice} onOpen={openProduct} favorites={favorites} onToggleFavorite={toggleFavorite} ratingSummary={ratingSummary} />
-      <ProductCarousel title={T.featuredProducts[lang]} products={featuredSection} lang={lang} isRTL={isRTL} displayFont={displayFont} fmtPrice={fmtPrice} onOpen={openProduct} favorites={favorites} onToggleFavorite={toggleFavorite} ratingSummary={ratingSummary} />
-
-      {/* Category filters */}
-      <section id="shop" className="px-5 sm:px-10 pt-8 pb-2 border-t" style={{ borderColor: THEME.surfaceLine }}>
-        <div className="flex flex-wrap justify-center gap-5 sm:gap-8 pt-6">
-          <button
-            onClick={() => setCategory("all")}
-            className="pb-1.5 text-[11px] uppercase transition-colors"
-            style={{
-              fontFamily: bodyFont,
-              fontWeight: 500,
-              letterSpacing: "0.14em",
-              color: category === "all" ? THEME.gold : THEME.ivoryDim,
-              borderBottom: category === "all" ? `1.5px solid ${THEME.gold}` : "1.5px solid transparent",
-            }}
-          >
-            {T.all[lang]}
-          </button>
-          {categories.filter((c) => c.active !== false).map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setCategory(c.id)}
-              className="pb-1.5 text-[11px] uppercase transition-colors"
-              style={{
-                fontFamily: bodyFont,
-                fontWeight: 500,
-                letterSpacing: "0.14em",
-                color: category === c.id ? THEME.gold : THEME.ivoryDim,
-                borderBottom: category === c.id ? `1.5px solid ${THEME.gold}` : "1.5px solid transparent",
-              }}
-            >
-              {c.name[lang]}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Filters + sort toolbar */}
-      <section className="px-5 sm:px-10 pt-6 flex items-center justify-between gap-3 flex-wrap">
-        <button
-          onClick={() => setFiltersOpen((v) => !v)}
-          className="flex items-center gap-2 text-[11px] uppercase px-4 py-2 rounded-full border transition-colors"
-          style={{ letterSpacing: "0.1em", borderColor: filtersOpen || activeFilterCount > 0 ? THEME.gold : THEME.surfaceLine, color: filtersOpen || activeFilterCount > 0 ? THEME.gold : THEME.ivory }}
-        >
-          <SlidersHorizontal size={13} />
-          {T.filtersLabel[lang]}
-          {activeFilterCount > 0 && (
-            <span className="w-4 h-4 rounded-full flex items-center justify-center text-[9px]" style={{ background: THEME.gold, color: "#FFFFFF" }}>{activeFilterCount}</span>
-          )}
-        </button>
-
-        <div className="flex items-center gap-2 text-[11px]">
-          <ArrowUpDown size={13} color={THEME.ivoryDim} />
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="bg-transparent uppercase pe-1"
-            style={{ color: THEME.ivory, letterSpacing: "0.08em" }}
-          >
-            <option value="featured" style={{ background: THEME.surface }}>{T.sortFeatured[lang]}</option>
-            <option value="newest" style={{ background: THEME.surface }}>{T.sortNewest[lang]}</option>
-            <option value="price_asc" style={{ background: THEME.surface }}>{T.sortPriceAsc[lang]}</option>
-            <option value="price_desc" style={{ background: THEME.surface }}>{T.sortPriceDesc[lang]}</option>
-            <option value="popular" style={{ background: THEME.surface }}>{T.sortPopular[lang]}</option>
-          </select>
-        </div>
-      </section>
-
-      {filtersOpen && (
-        <section className="px-5 sm:px-10 pt-4">
-          <div className="dr-card p-5 sm:p-6 flex flex-col sm:flex-row flex-wrap gap-6 sm:gap-10" style={{ borderRadius: 6 }}>
-            {availableMaterials.length > 0 && (
-              <div>
-                <p className="text-[10px] uppercase mb-2.5" style={{ color: THEME.ivoryDim, letterSpacing: "0.14em" }}>{T.filterMaterialLabel[lang]}</p>
-                <div className="flex flex-wrap gap-2">
-                  <button onClick={() => { setFilterMaterial("all"); setFilterPurity("all"); }} className="px-3.5 py-1.5 rounded-full text-[11px] border transition-colors"
-                    style={{ borderColor: filterMaterial === "all" ? THEME.gold : THEME.surfaceLine, background: filterMaterial === "all" ? THEME.gold : "transparent", color: filterMaterial === "all" ? "#FFFFFF" : THEME.ivory }}>
-                    {T.allMaterials[lang]}
-                  </button>
-                  {availableMaterials.map((m) => (
-                    <button key={m} onClick={() => { setFilterMaterial(m); setFilterPurity("all"); }} className="px-3.5 py-1.5 rounded-full text-[11px] border transition-colors"
-                      style={{ borderColor: filterMaterial === m ? THEME.gold : THEME.surfaceLine, background: filterMaterial === m ? THEME.gold : "transparent", color: filterMaterial === m ? "#FFFFFF" : THEME.ivory }}>
-                      {(m === "gold" ? T.metalTypeGold : T.metalTypeSilver)[lang]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {availablePurities.length > 0 && (
-              <div>
-                <p className="text-[10px] uppercase mb-2.5" style={{ color: THEME.ivoryDim, letterSpacing: "0.14em" }}>{T.filterPurityLabel[lang]}</p>
-                <div className="flex flex-wrap gap-2">
-                  <button onClick={() => setFilterPurity("all")} className="px-3.5 py-1.5 rounded-full text-[11px] border transition-colors"
-                    style={{ borderColor: filterPurity === "all" ? THEME.gold : THEME.surfaceLine, background: filterPurity === "all" ? THEME.gold : "transparent", color: filterPurity === "all" ? "#FFFFFF" : THEME.ivory }}>
-                    {T.allPurities[lang]}
-                  </button>
-                  {availablePurities.map((pu) => (
-                    <button key={pu} onClick={() => setFilterPurity(pu)} className="px-3.5 py-1.5 rounded-full text-[11px] border transition-colors"
-                      style={{ borderColor: filterPurity === pu ? THEME.gold : THEME.surfaceLine, background: filterPurity === pu ? THEME.gold : "transparent", color: filterPurity === pu ? "#FFFFFF" : THEME.ivory }}>
-                      {filterMaterial === "gold" ? `${pu} ${T.karatLabel[lang]}` : (pu === "male" ? T.silverTypeMale : T.silverTypeFemale)[lang]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {maxCatalogPrice > 0 && (
-              <div className="flex-1 min-w-[180px]">
-                <p className="text-[10px] uppercase mb-2.5" style={{ color: THEME.ivoryDim, letterSpacing: "0.14em" }}>
-                  {T.filterPriceUpTo[lang]}{filterMaxPrice ? `: ${fmtPrice(filterMaxPrice)}` : ""}
-                </p>
-                <input
-                  type="range"
-                  min={0}
-                  max={maxCatalogPrice}
-                  value={filterMaxPrice ?? maxCatalogPrice}
-                  onChange={(e) => setFilterMaxPrice(Number(e.target.value))}
-                  className="w-full"
-                  style={{ accentColor: THEME.gold }}
-                />
-              </div>
-            )}
-
-            <div className="flex items-end">
-              <label className="flex items-center gap-2 text-[11px] cursor-pointer select-none" style={{ color: THEME.ivory }}>
-                <input type="checkbox" checked={filterDiscountOnly} onChange={(e) => setFilterDiscountOnly(e.target.checked)} style={{ accentColor: THEME.gold }} />
-                {T.filterDiscountOnlyLabel[lang]}
-              </label>
-            </div>
-
-            {activeFilterCount > 0 && (
-              <button onClick={resetFilters} className="text-[11px] underline self-start sm:self-end" style={{ color: THEME.ivoryDim }}>
-                {T.clearFilters[lang]}
-              </button>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* Product grid */}
-      {filtered.length === 0 && (
-        <p className="text-center text-sm px-5 py-10" style={{ color: THEME.ivoryDim }}>{T.noStock[lang]}</p>
-      )}
-      <section className="px-5 sm:px-10 py-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-14">
-        {filtered.map((p) => (
-          <div key={p.id} className="dr-product group flex flex-col cursor-pointer" onClick={() => openProduct(p)}>
-            <div className="dr-product-img relative">
-              <ProductVisual product={p} autoPlay />
-              <button
-                type="button"
-                aria-label={favorites.has(p.id) ? T.removeFromFavorites[lang] : T.addToFavorites[lang]}
-                onClick={(e) => { e.stopPropagation(); toggleFavorite(p.id); }}
-                className="absolute top-2 w-8 h-8 rounded-full flex items-center justify-center transition-opacity hover:opacity-80"
-                style={{ [isRTL ? "left" : "right"]: 8, background: "rgba(255,255,255,0.92)", boxShadow: "0 1px 4px rgba(15,23,42,0.16)" }}
-              >
-                <Heart size={15} color={favorites.has(p.id) ? THEME.garnet : "#1A1A1A"} fill={favorites.has(p.id) ? THEME.garnet : "none"} />
-              </button>
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); setQuickViewProduct(p); }}
-                className="hidden sm:flex absolute bottom-0 left-0 right-0 items-center justify-center gap-1.5 py-2.5 text-[10px] uppercase opacity-0 group-hover:opacity-100 transition-opacity"
-                style={{ letterSpacing: "0.12em", background: "rgba(18,18,18,0.88)", color: THEME.ivory, borderTop: `1px solid ${THEME.surfaceLine}` }}
-              >
-                <Eye size={12} /> {T.quickViewLabel[lang]}
-              </button>
-            </div>
-            <div className="mt-4 flex-1 text-center">
-              <h3 className="text-sm sm:text-base truncate" style={{ fontFamily: displayFont, color: THEME.ivory }}>{p.name[lang]}</h3>
-              <p className="text-[11px] sm:text-xs mt-1.5 truncate" style={{ color: THEME.ivoryDim }}>{p.mat[lang]}</p>
-              {ratingSummary(p.id) && (
-                <div className="flex items-center justify-center gap-1.5 mt-1.5">
-                  <StarRating value={ratingSummary(p.id).avg} size={10} />
-                  <span className="text-[10px]" style={{ color: THEME.ivoryDim }}>({ratingSummary(p.id).count})</span>
-                </div>
-              )}
-              <div className="mt-2.5 flex items-center justify-center gap-2 flex-wrap">
-                <span className="text-sm" style={{ color: THEME.ivory }}>{fmtPrice(p.price)}</span>
-                {p.originalPrice > p.price && (
-                  <>
-                    <span className="text-xs line-through" style={{ color: THEME.ivoryDim }}>{fmtPrice(p.originalPrice)}</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-lg" style={{ color: "#FFFFFF", background: THEME.garnet }}>-{Math.round((1 - p.price / p.originalPrice) * 100)}%</span>
-                  </>
-                )}
-              </div>
-              {p.saleMethod === "weight" && p.weightGrams > 0 && (
-                <p className="text-[10px] mt-1" style={{ color: THEME.ivoryDim, opacity: 0.85 }}>
-                  {p.weightGrams}{T.gramLabelShort[lang]} · {T.perGramLabel[lang]}: {fmtPrice(metalGramRateFor(p, metalGramPrices) || 0)}
-                </p>
-              )}
-              <p className="text-[10px] mt-1" style={{ color: THEME.ivoryDim, opacity: 0.85 }}>
-                {T.inStock[lang]}: {p.stock}{p.barcode ? ` · ${p.barcode}` : ""}
-              </p>
-            </div>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                if (p.sizes && p.sizes.length > 1) {
-                  openProduct(p);
-                } else {
-                  addToCart(p, p.sizes && p.sizes[0]);
-                }
-              }}
-              className="w-full mt-3.5 text-[10px] sm:text-[11px] px-2 py-2.5 rounded-lg uppercase border transition-colors"
-              style={{ letterSpacing: "0.14em", borderColor: THEME.gold, color: THEME.gold, background: "transparent" }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = THEME.gold; e.currentTarget.style.color = "#FFFFFF"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = THEME.gold; }}
-            >
-              {T.addToCart[lang]}
-            </button>
-          </div>
-        ))}
-      </section>
-
-
-      {/* Most viewed carousel */}
-      {mostViewed.length > 0 && (
-        <section className="px-5 sm:px-10 pt-14 pb-2">
-          <p className="text-center text-2xl sm:text-3xl mb-6" style={{ color: THEME.ivory, fontFamily: displayFont, fontWeight: 600 }}>
-            {T.mostViewed[lang]}
-          </p>
-          <div className="relative">
-            <div
-              ref={mostViewedScrollRef}
-              className="flex gap-4 sm:gap-6 overflow-x-auto dr-scroll-hide pb-1"
-              style={{ scrollSnapType: "x mandatory" }}
-            >
-              {mostViewed.map((p) => (
-                <div
-                  key={p.id}
-                  className="dr-product group flex-shrink-0 cursor-pointer"
-                  style={{ width: 148, scrollSnapAlign: "start" }}
-                  onClick={() => openProduct(p)}
-                >
-                  <div className="dr-product-img" style={{ width: 148 }}><ProductVisual product={p} autoPlay /></div>
-                  <h3 className="text-xs mt-3 truncate text-center" style={{ fontFamily: displayFont, color: THEME.goldSoft }}>{p.name[lang]}</h3>
-                  <div className="mt-1 flex items-center justify-center gap-1.5 flex-wrap">
-                    <span className="text-xs" style={{ color: THEME.ivory }}>{fmtPrice(p.price)}</span>
-                    {p.originalPrice > p.price && (
-                      <span className="text-[10px]" style={{ color: THEME.garnet }}>-{Math.round((1 - p.price / p.originalPrice) * 100)}%</span>
+                    {shopList.length > 0 && (
+                      <div className="text-[12.5px]" style={{ color: THEME.ivoryDim }}>
+                        <b className="block" style={{ fontFamily: headingFont, fontSize: 26, fontWeight: 400, color: THEME.ink }}>{shopList.length.toLocaleString(numLocale)}</b>{D.statPieces[lang]}
+                      </div>
+                    )}
+                    {activeCats.length > 0 && (
+                      <div className="text-[12.5px]" style={{ color: THEME.ivoryDim }}>
+                        <b className="block" style={{ fontFamily: headingFont, fontSize: 26, fontWeight: 400, color: THEME.ink }}>{activeCats.length.toLocaleString(numLocale)}</b>{D.statCategories[lang]}
+                      </div>
                     )}
                   </div>
-                  <p className="text-[10px] mt-1 flex items-center justify-center gap-1" style={{ color: THEME.ivoryDim, opacity: 0.75 }}>
-                    <Eye size={11} /> {p.views}
-                  </p>
-                </div>
-              ))}
-            </div>
-            {mostViewed.length > 3 && (
-              <>
-                <button
-                  aria-label="scroll left"
-                  onClick={() => mostViewedScrollRef.current?.scrollBy({ left: -320, behavior: "smooth" })}
-                  className="hidden sm:flex absolute top-1/3 -translate-y-1/2 items-center justify-center w-8 h-8 rounded-full"
-                  style={{ [isRTL ? "right" : "left"]: -14, background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}
-                >
-                  <ChevronLeft size={16} color={THEME.ivory} />
-                </button>
-                <button
-                  aria-label="scroll right"
-                  onClick={() => mostViewedScrollRef.current?.scrollBy({ left: 320, behavior: "smooth" })}
-                  className="hidden sm:flex absolute top-1/3 -translate-y-1/2 items-center justify-center w-8 h-8 rounded-full"
-                  style={{ [isRTL ? "left" : "right"]: -14, background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}
-                >
-                  <ChevronRight size={16} color={THEME.ivory} />
-                </button>
-              </>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* شارف على النفاد — من بيانات المخزون الحقيقية (stock <= 3)، بدون أي بيانات وهمية */}
-      {almostGone.length > 0 && (
-        <section className="px-5 sm:px-10 pt-14 pb-2">
-          <p className="text-center text-2xl sm:text-3xl mb-6" style={{ color: THEME.garnet, fontFamily: displayFont, fontWeight: 600 }}>
-            {T.almostGoneTitle[lang]}
-          </p>
-          <div className="flex gap-4 sm:gap-6 overflow-x-auto dr-scroll-hide pb-1 justify-center flex-wrap">
-            {almostGone.map((p) => (
-              <div
-                key={p.id}
-                className="dr-product group flex-shrink-0 cursor-pointer"
-                style={{ width: 160 }}
-                onClick={() => openProduct(p)}
-              >
-                <div className="dr-product-img relative" style={{ width: 160 }}>
-                  <ProductVisual product={p} autoPlay />
-                  <span
-                    className="absolute top-2 text-[10px] px-2 py-1 uppercase"
-                    style={{ [isRTL ? "right" : "left"]: 8, background: THEME.garnet, color: "#FFFFFF", borderRadius: 4, letterSpacing: "0.06em" }}
-                  >
-                    {T.lowStockBadge[lang]} {p.stock}
-                  </span>
-                </div>
-                <h3 className="text-xs mt-3 truncate text-center" style={{ fontFamily: displayFont, color: THEME.goldSoft }}>{p.name[lang]}</h3>
-                <div className="mt-1 flex items-center justify-center gap-1.5 flex-wrap">
-                  <span className="text-xs" style={{ color: THEME.ivory }}>{fmtPrice(p.price)}</span>
-                  {p.originalPrice > p.price && (
-                    <span className="text-[10px]" style={{ color: THEME.garnet }}>-{Math.round((1 - p.price / p.originalPrice) * 100)}%</span>
-                  )}
                 </div>
               </div>
-            ))}
-          </div>
-        </section>
-      )}
+              <div className="relative order-1 lg:order-none min-h-[380px] sm:min-h-[480px] lg:min-h-[640px] overflow-hidden" style={{ background: THEME.bgSoft }}>
+                {heroProduct ? (
+                  <>
+                    <div className="mh-fill absolute inset-0 cursor-pointer" onClick={() => openProduct(heroProduct)}>
+                      <ProductVisual product={heroProduct} variant="full" priority />
+                    </div>
+                    <button onClick={() => openProduct(heroProduct)} className="absolute bottom-5 sm:bottom-7 text-start px-5 py-4 max-w-[290px] backdrop-blur"
+                      style={{ [isRTL ? "right" : "left"]: 20, background: "rgba(246,241,232,0.94)", borderRadius: 2 }}>
+                      <span className="block text-[11px] font-semibold" style={{ color: THEME.gold, letterSpacing: "0.15em" }}>{D.heroTagLabel[lang]}</span>
+                      <span className="block text-[15px] my-0.5" style={{ color: THEME.ink }}>{heroProduct.name[lang]}</span>
+                      <span className="block text-[13px]" style={{ color: THEME.ivoryDim }}>{heroProduct.mat[lang]} · {fmtPrice(heroProduct.price)}</span>
+                    </button>
+                  </>
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center"><Gemstone size={64} color={THEME.goldSoft} /></div>
+                )}
+              </div>
+            </section>
 
-      <ProductCarousel title={recommendedForYouTitle} products={recommendedForYouProducts} lang={lang} isRTL={isRTL} displayFont={displayFont} fmtPrice={fmtPrice} onOpen={openProduct} favorites={favorites} onToggleFavorite={toggleFavorite} ratingSummary={ratingSummary} />
-      <ProductCarousel title={T.recentlyViewed[lang]} products={recentlyViewedSection} lang={lang} isRTL={isRTL} displayFont={displayFont} fmtPrice={fmtPrice} onOpen={openProduct} favorites={favorites} onToggleFavorite={toggleFavorite} ratingSummary={ratingSummary} />
-
-      {/* بانر عروض — يظهر فقط إذا كان هناك خصم حقيقي فعليًا بالكتالوج */}
-      {maxDiscountPercent > 0 && (
-        <section className="mx-5 sm:mx-10 mt-14 relative overflow-hidden flex items-center justify-between px-8 sm:px-12 py-10" style={{ background: THEME.gold, borderRadius: 8 }}>
-          <div>
-            <p className="text-lg sm:text-2xl" style={{ fontFamily: displayFont, fontWeight: 800, color: "#121212" }}>{T.saleBannerTitle[lang]}</p>
-            <button
-              onClick={() => { setFilterDiscountOnly(true); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" }); }}
-              className="mt-4 px-7 py-2.5 rounded-lg text-xs uppercase"
-              style={{ background: "#121212", color: THEME.gold, letterSpacing: "0.12em" }}
-            >
-              {T.saleBannerCta[lang]}
-            </button>
-          </div>
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "#121212" }}>
-            <span style={{ color: THEME.gold, fontFamily: displayFont, fontWeight: 800 }}>-{maxDiscountPercent}%</span>
-          </div>
-        </section>
-      )}
-
-      {/* Footer */}
-      <footer className="mt-16 px-5 sm:px-10 pt-14 pb-8 border-t" style={{ borderColor: THEME.surfaceLine, background: THEME.bgSoft }}>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 sm:gap-6 text-center sm:text-start">
-          <div className="col-span-2 sm:col-span-1 flex flex-col items-center sm:items-start">
-            <img src={LOGO_SRC} alt={T.brand[lang]} className="w-32 h-auto object-contain mb-3" />
-            <p className="text-xs leading-relaxed" style={{ color: THEME.ivoryDim }}>{T.footerTagline[lang]}</p>
-          </div>
-          <div>
-            <p className="text-[11px] uppercase mb-3" style={{ color: THEME.ivory, letterSpacing: "0.12em" }}>{T.footerCustomerCare[lang]}</p>
-            <ul className="space-y-2 text-xs" style={{ color: THEME.ivoryDim }}>
-              <li>{T.footerAboutUs[lang]}</li>
-              <li>{T.footerShipping[lang]}</li>
-              <li>{T.footerReturns[lang]}</li>
-              <li>{T.footerFaq[lang]}</li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-[11px] uppercase mb-3" style={{ color: THEME.ivory, letterSpacing: "0.12em" }}>{T.footerLegal[lang]}</p>
-            <ul className="space-y-2 text-xs" style={{ color: THEME.ivoryDim }}>
-              <li>{T.footerPrivacy[lang]}</li>
-              <li>{T.footerTerms[lang]}</li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-[11px] uppercase mb-3" style={{ color: THEME.ivory, letterSpacing: "0.12em" }}>{T.footerLanguage[lang]}</p>
-            <div className="flex items-center gap-1.5 justify-center sm:justify-start">
-              {["ar", "en", "fr"].map((l) => (
-                <button key={l} onClick={() => setLang(l)} className="px-2.5 py-1 rounded-full text-[10px] uppercase border"
-                  style={{ borderColor: lang === l ? THEME.gold : THEME.surfaceLine, background: lang === l ? THEME.gold : "transparent", color: lang === l ? "#FFFFFF" : THEME.ivoryDim }}>
-                  {l}
-                </button>
-              ))}
+            {/* ── شريط الثقة ── */}
+            <div className="border-b" style={{ borderColor: THEME.surfaceLine }}>
+              <div className="max-w-[1320px] mx-auto grid grid-cols-2 lg:grid-cols-4">
+                {D.trust.map((it, i) => {
+                  const Icon = [Gem, Award, Truck, Sparkles][i];
+                  return (
+                    <div key={i} className="flex items-center gap-3.5 px-5 sm:px-8 py-5 sm:py-6"
+                      style={{ borderInlineStart: i % 2 === 1 || i === 2 ? `1px solid ${THEME.surfaceLine}` : "none", borderTop: i >= 2 ? `1px solid ${THEME.surfaceLine}` : "none" }}>
+                      <Icon size={26} color={THEME.gold} strokeWidth={1.3} className="flex-shrink-0" />
+                      <p className="leading-snug">
+                        <b className="block text-[14px] font-semibold" style={{ color: THEME.ink }}>{it.t[lang]}</b>
+                        <span className="text-[12.5px]" style={{ color: THEME.ivoryDim }}>{it.s[lang]}</span>
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            <p className="text-[11px] uppercase mt-5 mb-2.5" style={{ color: THEME.ivory, letterSpacing: "0.12em" }}>{T.footerPayment[lang]}</p>
-            <div className="flex items-center gap-2 justify-center sm:justify-start" style={{ color: THEME.ivoryDim }}>
-              <CreditCard size={16} /> <Landmark size={16} /> <Smartphone size={16} />
-            </div>
-          </div>
-        </div>
-        <div className="text-center mt-10 pt-6 border-t" style={{ borderColor: THEME.surfaceLine }}>
-          {siteVisitCount != null && (
-            <p className="text-xs mb-2" style={{ color: THEME.gold }}>
-              {T.visitorCountLabel[lang]}: <span dir="ltr">{siteVisitCount.toLocaleString(lang === "ar" ? "ar-SA" : lang === "fr" ? "fr-FR" : "en-US")}</span>
-            </p>
-          )}
-          <p className="text-xs" style={{ color: THEME.ivoryDim, opacity: 0.75 }}>© 2026 {T.brand[lang]} — {T.rights[lang]}</p>
-        </div>
-      </footer>
+
+            {/* ── التصنيفات (موزاييك) ── */}
+            {mosaicCats.length > 0 && (
+              <section id="mh-categories-section" className="max-w-[1320px] mx-auto px-5 sm:px-10 pt-20 sm:pt-24">
+                <div className="flex items-end justify-between gap-4 mb-9">
+                  <div><span className="mh-eyebrow">{D.catsEyebrow[lang]}</span><h2 className="mh-h2">{D.catsTitle[lang]}</h2></div>
+                  <button className="mh-link hidden sm:inline" onClick={() => { setCategory("all"); goToShop(); }}>{T.all[lang]}</button>
+                </div>
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:[grid-template-rows:290px_290px]">
+                  {mosaicCats.map((c, i) => {
+                    const cover = c.image ? null : catCover(c.id);
+                    const n = catCount(c.id);
+                    return (
+                      <div key={c.id} className={i === 0 ? "col-span-2 lg:col-span-1 lg:row-span-2 h-[300px] lg:h-auto" : "h-[200px] sm:h-[240px] lg:h-auto"}>
+                        <button className="mh-cat" onClick={() => { setCategory(c.id); goToShop(); }}>
+                          <div className="mh-cat-img">
+                            {c.image ? (
+                              <img src={c.image} alt={c.name[lang]} className="w-full h-full object-cover" loading="lazy" />
+                            ) : (
+                              <div className="mh-fill w-full h-full"><ProductVisual product={cover} /></div>
+                            )}
+                          </div>
+                          <div className="absolute z-10 bottom-5 inset-x-5 sm:inset-x-6 flex items-end justify-between gap-2" style={{ color: "#fff" }}>
+                            <h3 style={{ fontFamily: headingFont, fontWeight: 400, fontSize: i === 0 ? "clamp(2rem,3.4vw,2.9rem)" : "clamp(1.4rem,2.2vw,2rem)", lineHeight: 1.1 }}>{c.name[lang]}</h3>
+                            {n > 0 && <span className="text-[12px] opacity-90 whitespace-nowrap">{n.toLocaleString(numLocale)} {D.pieces[lang]}</span>}
+                          </div>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* ── المتجر: قسم منتجات واحد (تبويبات تصنيف + بلد الشحن + فلاتر + ترتيب) ── */}
+            <section id="shop" className="max-w-[1320px] mx-auto px-5 sm:px-10 pt-20 sm:pt-24 scroll-mt-24">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-7">
+                <div><span className="mh-eyebrow">{D.shopEyebrow[lang]}</span><h2 className="mh-h2">{D.shopTitle[lang]}</h2></div>
+                <div className="flex gap-2 overflow-x-auto dr-scroll-hide -mx-5 px-5 lg:mx-0 lg:px-0">
+                  <button className={`mh-pill ${category === "all" ? "on" : ""}`} onClick={() => setCategory("all")}>{T.all[lang]}</button>
+                  {activeCats.map((c) => (
+                    <button key={c.id} className={`mh-pill ${category === c.id ? "on" : ""}`} onClick={() => setCategory(c.id)}>{c.name[lang]}</button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 flex-wrap pb-5 border-b" style={{ borderColor: THEME.surfaceLine }}>
+                <div className="flex items-center gap-2 flex-wrap text-[12.5px]">
+                  <span style={{ color: THEME.ivoryDim }}>{D.shipTo[lang]}:</span>
+                  <button onClick={() => { setCountry("all"); setCurrency("USD"); }} className="px-3 py-1 rounded-full border transition-colors"
+                    style={{ borderColor: country === "all" ? THEME.ink : THEME.surfaceLine, background: country === "all" ? THEME.ink : "transparent", color: country === "all" ? THEME.paper : THEME.ink }}>
+                    {T.allCountries[lang]}
+                  </button>
+                  {COUNTRIES.map((c) => (
+                    <button key={c.id} onClick={() => { setCountry(c.id); setCurrency(COUNTRY_CURRENCY[c.id] || "USD"); }} className="px-3 py-1 rounded-full border transition-colors"
+                      style={{ borderColor: country === c.id ? THEME.ink : THEME.surfaceLine, background: country === c.id ? THEME.ink : "transparent", color: country === c.id ? THEME.paper : THEME.ink }}>
+                      {c[lang]}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-4">
+                  <button onClick={() => setFiltersOpen((v) => !v)} className="flex items-center gap-2 text-[12.5px] px-3.5 py-1.5 rounded-full border transition-colors"
+                    style={{ borderColor: filtersOpen || activeFilterCount > 0 ? THEME.gold : THEME.surfaceLine, color: filtersOpen || activeFilterCount > 0 ? THEME.gold : THEME.ink }}>
+                    <SlidersHorizontal size={13} />
+                    {T.filtersLabel[lang]}
+                    {activeFilterCount > 0 && (
+                      <span className="w-4 h-4 rounded-full flex items-center justify-center text-[9px]" style={{ background: THEME.gold, color: "#FFFFFF" }}>{activeFilterCount}</span>
+                    )}
+                  </button>
+                  <div className="flex items-center gap-1.5 text-[12.5px]">
+                    <ArrowUpDown size={13} color={THEME.ivoryDim} />
+                    <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="bg-transparent pe-1" style={{ color: THEME.ink }}>
+                      <option value="featured" style={{ background: THEME.surface }}>{T.sortFeatured[lang]}</option>
+                      <option value="newest" style={{ background: THEME.surface }}>{T.sortNewest[lang]}</option>
+                      <option value="price_asc" style={{ background: THEME.surface }}>{T.sortPriceAsc[lang]}</option>
+                      <option value="price_desc" style={{ background: THEME.surface }}>{T.sortPriceDesc[lang]}</option>
+                      <option value="popular" style={{ background: THEME.surface }}>{T.sortPopular[lang]}</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {filtersOpen && (
+                <div className="dr-card mt-5 p-5 sm:p-6 flex flex-col sm:flex-row flex-wrap gap-6 sm:gap-10">
+                  {availableMaterials.length > 0 && (
+                    <div>
+                      <p className="text-[11px] mb-2.5" style={{ color: THEME.ivoryDim, letterSpacing: "0.1em" }}>{T.filterMaterialLabel[lang]}</p>
+                      <div className="flex flex-wrap gap-2">
+                        <button onClick={() => { setFilterMaterial("all"); setFilterPurity("all"); }} className={`mh-pill ${filterMaterial === "all" ? "on" : ""}`}>{T.allMaterials[lang]}</button>
+                        {availableMaterials.map((m) => (
+                          <button key={m} onClick={() => { setFilterMaterial(m); setFilterPurity("all"); }} className={`mh-pill ${filterMaterial === m ? "on" : ""}`}>
+                            {(m === "gold" ? T.metalTypeGold : T.metalTypeSilver)[lang]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {availablePurities.length > 0 && (
+                    <div>
+                      <p className="text-[11px] mb-2.5" style={{ color: THEME.ivoryDim, letterSpacing: "0.1em" }}>{T.filterPurityLabel[lang]}</p>
+                      <div className="flex flex-wrap gap-2">
+                        <button onClick={() => setFilterPurity("all")} className={`mh-pill ${filterPurity === "all" ? "on" : ""}`}>{T.allPurities[lang]}</button>
+                        {availablePurities.map((pu) => (
+                          <button key={pu} onClick={() => setFilterPurity(pu)} className={`mh-pill ${filterPurity === pu ? "on" : ""}`}>
+                            {filterMaterial === "gold" ? `${pu} ${T.karatLabel[lang]}` : (pu === "male" ? T.silverTypeMale : T.silverTypeFemale)[lang]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {maxCatalogPrice > 0 && (
+                    <div className="flex-1 min-w-[180px]">
+                      <p className="text-[11px] mb-2.5" style={{ color: THEME.ivoryDim, letterSpacing: "0.1em" }}>
+                        {T.filterPriceUpTo[lang]}{filterMaxPrice ? `: ${fmtPrice(filterMaxPrice)}` : ""}
+                      </p>
+                      <input type="range" min={0} max={maxCatalogPrice} value={filterMaxPrice ?? maxCatalogPrice}
+                        onChange={(e) => setFilterMaxPrice(Number(e.target.value))} className="w-full" style={{ accentColor: THEME.gold }} />
+                    </div>
+                  )}
+                  <div className="flex items-end">
+                    <label className="flex items-center gap-2 text-[12.5px] cursor-pointer select-none" style={{ color: THEME.ink }}>
+                      <input type="checkbox" checked={filterDiscountOnly} onChange={(e) => setFilterDiscountOnly(e.target.checked)} style={{ accentColor: THEME.gold }} />
+                      {T.filterDiscountOnlyLabel[lang]}
+                    </label>
+                  </div>
+                  {activeFilterCount > 0 && (
+                    <button onClick={resetFilters} className="text-[12px] underline self-start sm:self-end" style={{ color: THEME.ivoryDim }}>{T.clearFilters[lang]}</button>
+                  )}
+                </div>
+              )}
+
+              {filtered.length === 0 && (
+                <p className="text-center text-sm py-14" style={{ color: THEME.ivoryDim }}>{T.noStock[lang]}</p>
+              )}
+              <div className="pt-9 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3.5 gap-y-10 sm:gap-x-6 sm:gap-y-14">
+                {filtered.map((p) => {
+                  const onSale = p.originalPrice > p.price;
+                  return (
+                    <div key={p.id} className="dr-product group flex flex-col cursor-pointer" onClick={() => openProduct(p)}>
+                      <div className="dr-product-img mh-fill relative" style={{ aspectRatio: "4/5" }}>
+                        <ProductVisual product={p} autoPlay />
+                        <div className="absolute top-3 flex flex-col gap-1.5 items-start" style={{ [isRTL ? "right" : "left"]: 12 }}>
+                          {onSale && <span className="text-[11px] px-2.5 py-1 font-medium" style={{ background: THEME.gold, color: "#fff" }}>-{discountPct(p)}%</span>}
+                          {p.stock === 1 ? (
+                            <span className="text-[11px] px-2.5 py-1 font-medium" style={{ background: THEME.paper, color: THEME.ink }}>{D.uniquePiece[lang]}</span>
+                          ) : p.stock <= 3 ? (
+                            <span className="text-[11px] px-2.5 py-1 font-medium" style={{ background: THEME.paper, color: THEME.gold }}>{D.onlyLeft[lang]} {p.stock}</span>
+                          ) : null}
+                        </div>
+                        <button type="button" aria-label={favorites.has(p.id) ? T.removeFromFavorites[lang] : T.addToFavorites[lang]}
+                          onClick={(e) => { e.stopPropagation(); toggleFavorite(p.id); }}
+                          className="absolute top-2.5 w-8 h-8 rounded-full flex items-center justify-center transition-opacity hover:opacity-80"
+                          style={{ [isRTL ? "left" : "right"]: 10, background: "rgba(246,241,232,0.92)" }}>
+                          <Heart size={15} color={favorites.has(p.id) ? THEME.gold : THEME.ink} fill={favorites.has(p.id) ? THEME.gold : "none"} />
+                        </button>
+                        <div className="mh-quick hidden sm:flex absolute inset-x-3 bottom-3 gap-1.5">
+                          <button type="button"
+                            onClick={(e) => { e.stopPropagation(); if (p.sizes && p.sizes.length > 1) openProduct(p); else addToCart(p, p.sizes && p.sizes[0]); }}
+                            className="flex-1 py-2.5 text-[13px]" style={{ background: THEME.ink, color: THEME.paper }}>
+                            {T.addToCart[lang]}
+                          </button>
+                          <button type="button" aria-label={T.quickViewLabel[lang]} onClick={(e) => { e.stopPropagation(); setQuickViewProduct(p); }}
+                            className="w-10 flex items-center justify-center" style={{ background: THEME.paper, color: THEME.ink }}>
+                            <Eye size={15} />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="pt-3.5 flex justify-between gap-2.5">
+                        <div className="min-w-0">
+                          <h3 className="text-[14px] sm:text-[15.5px] font-medium truncate" style={{ color: THEME.ink }}>{p.name[lang]}</h3>
+                          <p className="text-[12px] sm:text-[12.5px] mt-0.5 truncate" style={{ color: THEME.ivoryDim }}>{p.mat[lang]}</p>
+                          {ratingSummary(p.id) && (
+                            <div className="flex items-center gap-1.5 mt-1">
+                              <StarRating value={ratingSummary(p.id).avg} size={10} />
+                              <span className="text-[10.5px]" style={{ color: THEME.ivoryDim }}>({ratingSummary(p.id).count})</span>
+                            </div>
+                          )}
+                          {p.saleMethod === "weight" && p.weightGrams > 0 && (
+                            <p className="text-[11px] mt-1" style={{ color: THEME.ivoryDim }}>
+                              {p.weightGrams}{T.gramLabelShort[lang]} · {T.perGramLabel[lang]}: {fmtPrice(metalGramRateFor(p, metalGramPrices) || 0)}
+                            </p>
+                          )}
+                        </div>
+                        <div className="text-end whitespace-nowrap">
+                          <span className="block text-[14px] sm:text-[15.5px] font-semibold" style={{ color: THEME.ink }}>{fmtPrice(p.price)}</span>
+                          {onSale && <s className="block text-[12px]" style={{ color: THEME.ivoryDim }}>{fmtPrice(p.originalPrice)}</s>}
+                        </div>
+                      </div>
+                      <button type="button"
+                        onClick={(e) => { e.stopPropagation(); if (p.sizes && p.sizes.length > 1) openProduct(p); else addToCart(p, p.sizes && p.sizes[0]); }}
+                        className="sm:hidden mt-3 w-full py-2 text-[12px] border" style={{ borderColor: THEME.ink, color: THEME.ink }}>
+                        {T.addToCart[lang]}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* ── بانر العروض — فقط إذا في خصم حقيقي ── */}
+            {maxDiscountPercent > 0 && (
+              <section className="max-w-[1320px] mx-auto px-5 sm:px-10 pt-16">
+                <div className="flex items-center justify-between gap-6 px-7 sm:px-12 py-9" style={{ background: THEME.gold, color: "#fff" }}>
+                  <div>
+                    <p style={{ fontFamily: headingFont, fontSize: "clamp(1.5rem,2.6vw,2.2rem)", lineHeight: 1.25 }}>{T.saleBannerTitle[lang]}</p>
+                    <button onClick={() => { setFilterDiscountOnly(true); goToShop(); }} className="mt-4 px-6 py-2.5 text-[13px] font-medium" style={{ background: THEME.paper, color: THEME.ink }}>
+                      {T.saleBannerCta[lang]}
+                    </button>
+                  </div>
+                  <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(2.6rem,5vw,4.2rem)", lineHeight: 1 }} dir="ltr">-{maxDiscountPercent}%</span>
+                </div>
+              </section>
+            )}
+
+            {/* ── قصة الورشة ── */}
+            <section className="mt-20 sm:mt-24 grid grid-cols-1 lg:grid-cols-2" style={{ background: THEME.ink, color: "#EFE8DC" }}>
+              <div className="relative min-h-[340px] lg:min-h-[600px] overflow-hidden" style={{ background: "#2A2520" }}>
+                {storyProduct && <div className="mh-fill absolute inset-0"><ProductVisual product={storyProduct} variant="full" /></div>}
+              </div>
+              <div className="px-6 sm:px-14 lg:px-20 py-16 sm:py-24 flex flex-col justify-center">
+                <span className="mh-eyebrow" style={{ color: "#D89A84" }}>{D.storyEyebrow[lang]}</span>
+                <h2 style={{ fontFamily: headingFont, fontWeight: 400, fontSize: "clamp(2.2rem,4vw,3.3rem)", lineHeight: 1.2, margin: "12px 0 20px" }}>{D.storyTitle[lang]}</h2>
+                <p className="text-base sm:text-[16.5px] max-w-[470px]" style={{ color: "#BFB6A8", fontWeight: 300, lineHeight: 1.85 }}>{D.storyText[lang]}</p>
+                <div className="grid grid-cols-3 gap-5 mt-11 pt-7 border-t" style={{ borderColor: "#3A342E" }}>
+                  {D.storySteps.map((s, i) => (
+                    <div key={i}>
+                      <b className="block" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 30, color: "#D89A84", fontWeight: 500 }}>0{i + 1}</b>
+                      <span className="text-[13px]" style={{ color: "#BFB6A8" }}>{s[lang]}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* ── تسوّق حسب الحجر ── */}
+            {stoneList.length > 0 && (
+              <section className="max-w-[1320px] mx-auto px-5 sm:px-10 pt-20 sm:pt-24">
+                <div className="mb-9"><span className="mh-eyebrow">{D.stonesEyebrow[lang]}</span><h2 className="mh-h2">{D.stonesTitle[lang]}</h2></div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                  {stoneList.slice(0, 5).map((s) => (
+                    <button key={s.key} className="mh-stone" onClick={() => { setSearchQuery(s.name[lang === "ar" ? "ar" : lang] || s.key); setSearchOpen(true); }}>
+                      <div className="mh-gem" style={{ background: `radial-gradient(circle at 35% 30%, ${s.g[0]}, ${s.g[1]} 60%, ${s.g[2]})` }} />
+                      <h3 style={{ fontFamily: headingFont, fontSize: 23, fontWeight: 400, color: THEME.ink }}>{s.name[lang]}</h3>
+                      <p className="text-[13px] mt-1" style={{ color: THEME.ivoryDim }}>{s.count.toLocaleString(numLocale)} {D.pieces[lang]}</p>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* ── صمّم قطعتك ── */}
+            <section className="mt-20 sm:mt-24" style={{ background: THEME.bgSoft }}>
+              <div className="max-w-[1320px] mx-auto px-5 sm:px-10 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+                <div className="relative overflow-hidden" style={{ aspectRatio: "5/4", background: THEME.surfaceLine }}>
+                  {customProduct && <div className="mh-fill absolute inset-0"><ProductVisual product={customProduct} /></div>}
+                </div>
+                <div>
+                  <span className="mh-eyebrow">{D.customEyebrow[lang]}</span>
+                  <h2 className="mh-h2" style={{ marginBottom: 14 }}>{D.customTitle[lang]}</h2>
+                  <p className="text-base sm:text-[16.5px] max-w-[460px]" style={{ color: THEME.ivoryDim }}>{D.customText[lang]}</p>
+                  <ol className="my-8 grid gap-3.5" style={{ counterReset: "mhs" }}>
+                    {D.customSteps.map((s, i) => (
+                      <li key={i} className="mh-step flex items-center gap-4 text-[15px]" style={{ color: THEME.ink }}>{s[lang]}</li>
+                    ))}
+                  </ol>
+                  <button onClick={() => setCustomDesignOpen(true)} className="dr-btn-gold inline-flex items-center gap-2 px-8 py-3.5 text-sm font-medium transition-colors">
+                    {D.customCta[lang]} {isRTL ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* ── الفوتر ── */}
+            <footer className="px-5 sm:px-10 pt-16 pb-8">
+              <div className="max-w-[1320px] mx-auto">
+                <div className="grid grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] gap-10">
+                  <div className="col-span-2 lg:col-span-1">
+                    <div className="leading-none">
+                      <span style={{ fontFamily: "'Aref Ruqaa', serif", fontSize: 34, color: THEME.ink }}>مَشهد</span>
+                      <span className="block" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 10.5, letterSpacing: "0.5em", color: THEME.ivoryDim, marginTop: 6 }}>MACHHAD</span>
+                    </div>
+                    <p className="text-[14px] mt-4 max-w-[280px]" style={{ color: THEME.ivoryDim }}>{T.footerTagline[lang]}</p>
+                    <div className="flex items-center gap-1.5 mt-6">
+                      {["ar", "en", "fr"].map((l) => (
+                        <button key={l} onClick={() => setLang(l)} className="px-2.5 py-1 rounded-full text-[10.5px] uppercase border"
+                          style={{ borderColor: lang === l ? THEME.ink : THEME.surfaceLine, background: lang === l ? THEME.ink : "transparent", color: lang === l ? THEME.paper : THEME.ivoryDim }}>
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-[12.5px] font-semibold mb-4" style={{ color: THEME.ivoryDim, letterSpacing: "0.1em" }}>{D.footerShop[lang]}</p>
+                    <ul className="space-y-2.5 text-[14px]" style={{ color: THEME.ink }}>
+                      {activeCats.slice(0, 5).map((c) => (
+                        <li key={c.id}><button onClick={() => { setCategory(c.id); goToShop(); }} className="hover:underline">{c.name[lang]}</button></li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="text-[12.5px] font-semibold mb-4" style={{ color: THEME.ivoryDim, letterSpacing: "0.1em" }}>{T.footerCustomerCare[lang]}</p>
+                    <ul className="space-y-2.5 text-[14px]" style={{ color: THEME.ink }}>
+                      <li>{T.footerAboutUs[lang]}</li>
+                      <li>{T.footerShipping[lang]}</li>
+                      <li>{T.footerReturns[lang]}</li>
+                      <li>{T.footerFaq[lang]}</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="text-[12.5px] font-semibold mb-4" style={{ color: THEME.ivoryDim, letterSpacing: "0.1em" }}>{T.footerLegal[lang]}</p>
+                    <ul className="space-y-2.5 text-[14px]" style={{ color: THEME.ink }}>
+                      <li>{T.footerPrivacy[lang]}</li>
+                      <li>{T.footerTerms[lang]}</li>
+                    </ul>
+                    <p className="text-[12.5px] font-semibold mt-6 mb-3" style={{ color: THEME.ivoryDim, letterSpacing: "0.1em" }}>{T.footerPayment[lang]}</p>
+                    <div className="flex items-center gap-2.5" style={{ color: THEME.ivoryDim }}>
+                      <CreditCard size={18} /> <Landmark size={18} /> <Smartphone size={18} />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-col sm:flex-row justify-between gap-2 mt-14 pt-6 border-t text-[12.5px]" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>
+                  <span>© 2026 {T.brand[lang]} — {T.rights[lang]}</span>
+                  <span>AR · EN · FR</span>
+                </div>
+              </div>
+            </footer>
+          </>
+        );
+      })()}
 
       {/* Product modal */}
       {selected && (
