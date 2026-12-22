@@ -7363,6 +7363,13 @@ export default function JewelryStore() {
                 </div>
                 <div className="flex flex-col sm:flex-row justify-between gap-2 mt-14 pt-6 border-t text-[12.5px]" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>
                   <span>© 2026 {T.brand[lang]} — {T.rights[lang]}</span>
+                  {siteVisitCount != null && (
+                    <span className="mh-visit-count inline-flex items-center gap-1.5">
+                      <Eye size={14} />
+                      {T.visitorCountLabel[lang]}:
+                      <strong style={{ color: THEME.ink, fontWeight: 600 }}>{siteVisitCount.toLocaleString(localeFor(lang))}</strong>
+                    </span>
+                  )}
                   <span>AR · EN · FR</span>
                 </div>
               </div>
