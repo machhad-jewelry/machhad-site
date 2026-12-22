@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useRef } from "react";
-import { ShoppingBag, X, Plus, CreditCard, Truck, Landmark, Smartphone, Lock, Package, BarChart3, Coins, Boxes, Users, Eye, ChevronLeft, ChevronRight, Tag, Shield, Mic, MicOff, Gem, Award, Sparkles, Type, Mail, Contact, Heart, Search, Home, LayoutGrid, SlidersHorizontal, ArrowUpDown, Minus, Clock, Store, Printer, Trash2 } from "lucide-react";
+import { ShoppingBag, X, Plus, CreditCard, Truck, Landmark, Smartphone, Lock, Package, BarChart3, Coins, Boxes, Users, Eye, ChevronLeft, ChevronRight, Tag, Shield, Mic, MicOff, Gem, Award, Sparkles, Type, Mail, Contact, Heart, Search, Home, LayoutGrid, SlidersHorizontal, ArrowUpDown, Minus, Clock, Store, Printer, Trash2, Gift } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from "recharts";
 import { supabase } from "./supabaseClient";
 import { downloadInvoicePdf, formatInvoiceNumber } from "./invoicePdf";
@@ -1676,6 +1676,205 @@ function HeroRotator({ products, categories, lang, isRTL, fmtPrice, onOpen }) {
         </button>
       )}
     </div>
+  );
+}
+
+// ── النافذة الترحيبية التسويقية ────────────────────────────────────────────────────────────────
+// تُدار من لوحة الإدارة (تبويب "النافذة التسويقية") وتُحفظ بعمود site_settings.marketing_popup (part20).
+// قبل إضافة العمود أو قبل أول حفظ تعمل بهذه القيم الافتراضية.
+// التوصيل المجاني: لا يُذكر إطلاقًا إلا إذا فعّله المشرف وحدّد بلدانه من قائمة COUNTRIES المعتمدة، ويُخفى
+// عن زائر اختار بلدًا خارجها، وتظهر شروطه دائمًا تحت النص — حتى ما نعلن عرضًا غير معتمد فعليًا.
+const DEFAULT_MARKETING_POPUP = {
+  enabled: true,
+  delaySeconds: 3,
+  maxShows: 3, // عدد الزيارات التي تظهر فيها لنفس الزائر (0 = كل زيارة) — ودائمًا مرة واحدة بالزيارة
+  ctaLink: "#shop",
+  freeDelivery: { enabled: false, countries: [], minOrder: 0 },
+  title: { ar: "أهلاً بك في عالم مشهد", en: "Welcome to the world of MASHHAD", fr: "Bienvenue dans l’univers MASHHAD" },
+  body: {
+    ar: "اكتشف مجموعتنا المميزة من المجوهرات والأحجار الكريمة.",
+    en: "Discover our exclusive collection of jewelry and precious gemstones.",
+    fr: "Découvrez notre collection exclusive de bijoux et de pierres précieuses.",
+  },
+  bodyFree: {
+    ar: "استمتع بالتوصيل المجاني واكتشف مجموعتنا المميزة من المجوهرات والأحجار الكريمة.",
+    en: "Enjoy free delivery and discover our exclusive collection of jewelry and precious gemstones.",
+    fr: "Profitez de la livraison gratuite et découvrez notre collection exclusive de bijoux et de pierres précieuses.",
+  },
+  points: {
+    ar: "تصاميم مميزة بعناية.\nإمكانية تصميم مجوهرات باسمك الخاص.\nقطع تضيف لمسة من الفخامة إلى إطلالتك.",
+    en: "Beautifully crafted designs.\nPersonalized jewelry.\nA unique touch of elegance.",
+    fr: "Des créations raffinées.\nDes bijoux personnalisables.\nUne touche d’élégance unique.",
+  },
+  cta: { ar: "تسوّق الآن", en: "Shop Now", fr: "Découvrir la collection" },
+};
+const POPUP_LANGS = ["ar", "fr", "en"];
+const POPUP_TEXT_FIELDS = ["title", "body", "bodyFree", "points", "cta"];
+
+function normalizeMarketingPopup(raw) {
+  const d = DEFAULT_MARKETING_POPUP;
+  const r = raw && typeof raw === "object" ? raw : {};
+  const int = (v, min, max, fallback) => (v !== "" && v != null && Number.isFinite(Number(v)) ? Math.min(max, Math.max(min, Math.round(Number(v)))) : fallback);
+  const out = {
+    enabled: typeof r.enabled === "boolean" ? r.enabled : d.enabled,
+    delaySeconds: int(r.delaySeconds, 0, 120, d.delaySeconds),
+    maxShows: int(r.maxShows, 0, 100, d.maxShows),
+    ctaLink: safePopupLink(r.ctaLink),
+    freeDelivery: {
+      enabled: r.freeDelivery?.enabled === true,
+      countries: COUNTRIES.map((c) => c.id).filter((id) => Array.isArray(r.freeDelivery?.countries) && r.freeDelivery.countries.includes(id)),
+      minOrder: Math.max(0, Number(r.freeDelivery?.minOrder) || 0),
+    },
+  };
+  // حقل فارغ بأي لغة يرجع للنص الافتراضي، ما عدا النقاط: تفريغها يعني إخفاءها
+  POPUP_TEXT_FIELDS.forEach((f) => {
+    out[f] = {};
+    POPUP_LANGS.forEach((l) => {
+      const v = r[f]?.[l];
+      out[f][l] = latinDigits(typeof v === "string" && (v.trim() || f === "points") ? v.trim() : d[f][l]);
+    });
+  });
+  return out;
+}
+
+// روابط مسموحة فقط: قسم بالصفحة (#shop) أو مسار داخلي أو https — يمنع javascript: وما شابه
+function safePopupLink(link) {
+  const v = typeof link === "string" ? link.trim() : "";
+  return /^#[\w-]+$/.test(v) || /^\/(?![\/\\])/.test(v) || /^https:\/\/[^\s]+$/i.test(v) ? v : DEFAULT_MARKETING_POPUP.ctaLink;
+}
+
+const WELCOME_POPUP_CSS = `
+  .mh-popup { position: relative; width: 100%; background: #FBF7EE; color: #1D1A17; border: 1px solid #DCC79C; border-radius: 4px; padding: 20px 22px 18px; box-shadow: 0 18px 50px rgba(29,26,23,.18); text-align: start; }
+  .mh-popup::before { content: ""; position: absolute; inset: 5px; border: 1px solid rgba(184,146,74,.28); border-radius: 2px; pointer-events: none; }
+  .mh-popup-icon { width: 42px; height: 42px; flex: none; border: 1px solid #C9A45C; border-radius: 50%; display: grid; place-items: center; color: #96702F; background: #F6EDD9; }
+  .mh-popup-points { list-style: none; margin: 0; padding: 10px 0 0; display: grid; gap: 2px; overflow: hidden; min-height: 0; }
+  .mh-popup-more { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .5s cubic-bezier(.22,.61,.36,1), opacity .4s ease; }
+  .mh-popup-title { font-size: 23px; }
+  .mh-popup-body { margin-top: 10px; }
+  .mh-popup-points li { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; line-height: 1.6; }
+  .mh-popup-points li::before { content: ""; width: 5px; height: 5px; flex: none; rotate: 45deg; background: #B8924A; translate: 0 -2px; }
+  .mh-popup-close { position: absolute; top: 9px; inset-inline-end: 9px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: #6F665B; transition: background .25s, color .25s; }
+  .mh-popup-close:hover { background: #F0E5CD; color: #1D1A17; }
+  .mh-popup-cta { display: flex; align-items: center; justify-content: center; margin-top: 14px; padding: 9px 18px; font-size: 14px; font-weight: 500; text-align: center; border-radius: 2px; background: #1D1A17; color: #F6F1E8; border: 1px solid #1D1A17; transition: background .35s, border-color .35s; }
+  .mh-popup-cta:hover { background: #96702F; border-color: #96702F; }
+  .mh-popup-dock { position: fixed; right: 24px; bottom: 24px; width: 340px; z-index: 30; animation: mhPopupIn .8s cubic-bezier(.22,.61,.36,1) both; }
+  /* النسخة المختصرة: طالما أزرار الهيرو خلف النافذة */
+  @media (min-width: 640px) { .mh-popup-dock.compact { bottom: 12px; } }
+  .mh-popup-dock.compact .mh-popup { padding: 13px 20px 13px; }
+  .mh-popup-dock.compact .mh-popup-more { grid-template-rows: 0fr; opacity: 0; }
+  .mh-popup-dock.compact .mh-popup-points { padding-top: 0; }
+  .mh-popup-dock.compact .mh-popup-icon { width: 34px; height: 34px; }
+  .mh-popup-dock.compact .mh-popup-title { font-size: 20px; }
+  .mh-popup-dock.compact .mh-popup-body { margin-top: 4px; }
+  .mh-popup-dock.compact .mh-popup-cta { margin-top: 9px; padding: 6px 18px; }
+  .mh-popup-dock.closing { opacity: 0; transform: translateY(12px); transition: opacity .35s ease, transform .35s ease; animation: none; pointer-events: none; }
+  @keyframes mhPopupIn { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 639px) {
+    .mh-popup-dock { right: 12px; left: 12px; width: auto; bottom: calc(70px + env(safe-area-inset-bottom)); }
+    .mh-popup-dock .mh-popup { padding: 18px 18px 16px; }
+    .mh-popup-dock .mh-popup-more { display: none; }
+    .mh-popup-dock .mh-popup-cta { margin-top: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .mh-popup-dock { animation: none; } .mh-popup-more { transition: none; } .mh-popup-dock.closing { transition: none; } }
+`;
+
+const POPUP_UI = {
+  close: { ar: "إغلاق", en: "Close", fr: "Fermer" },
+  freeTo: { ar: "التوصيل المجاني إلى", en: "Free delivery to", fr: "Livraison gratuite vers" },
+  minOrder: { ar: "للطلبات من", en: "on orders from", fr: "dès" },
+};
+
+// شكل البطاقة فقط — مشترك بين الموقع ومعاينة لوحة الإدارة
+function WelcomePopupCard({ config, lang, country = "all", fmtPrice, onClose, onCta }) {
+  const isRTL = lang === "ar";
+  const fd = config.freeDelivery;
+  const showFree = fd.enabled && fd.countries.length > 0 && (country === "all" || fd.countries.includes(country));
+  const Icon = showFree ? Truck : Gift;
+  const points = config.points[lang].split("\n").map((x) => x.trim()).filter(Boolean);
+  const zones = COUNTRIES.filter((c) => fd.countries.includes(c.id)).map((c) => c[lang]).join(isRTL ? "، " : ", ");
+  return (
+    <div className="mh-popup" dir={isRTL ? "rtl" : "ltr"} lang={lang}>
+      <button type="button" className="mh-popup-close" aria-label={POPUP_UI.close[lang]} onClick={onClose}><X size={16} /></button>
+      <div className="flex items-center gap-3.5" style={{ paddingInlineEnd: 26 }}>
+        <span className="mh-popup-icon"><Icon size={19} strokeWidth={1.4} /></span>
+        <p className="mh-popup-title" style={{ fontFamily: isRTL ? "'Aref Ruqaa', serif" : "'Cormorant Garamond', serif", fontWeight: isRTL ? 400 : 500, lineHeight: isRTL ? 1.45 : 1.15 }}>{config.title[lang]}</p>
+      </div>
+      <p className="mh-popup-body" style={{ fontFamily: isRTL ? "'Noto Naskh Arabic', serif" : "inherit", fontSize: isRTL ? 15 : 13.5, lineHeight: isRTL ? 1.75 : 1.55, color: "#4B443C" }}>{(showFree ? config.bodyFree : config.body)[lang]}</p>
+      {showFree && (
+        <p className="mt-1.5" style={{ fontSize: 12, lineHeight: 1.6, color: "#7E5D25" }}>
+          {POPUP_UI.freeTo[lang]}: {zones}{fd.minOrder > 0 ? ` · ${POPUP_UI.minOrder[lang]} ${fmtPrice(fd.minOrder)}` : ""}
+        </p>
+      )}
+      {points.length > 0 && <div className="mh-popup-more"><ul className="mh-popup-points">{points.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+      <a className="mh-popup-cta" href={config.ctaLink} onClick={onCta}>{config.cta[lang]}</a>
+    </div>
+  );
+}
+
+// config = null لحد ما تصل الإعدادات من القاعدة، حتى ما تظهر نافذة أوقفها المشرف
+function WelcomePopup({ config, lang, country, fmtPrice }) {
+  const [phase, setPhase] = useState("idle"); // idle | open | closing | done
+  const [compact, setCompact] = useState(true);
+  const enabled = !!config?.enabled;
+  const delaySeconds = config?.delaySeconds;
+  const maxShows = config?.maxShows;
+
+  useEffect(() => {
+    if (!enabled || phase !== "idle") return;
+    let shows = 0;
+    try {
+      if (sessionStorage.getItem("mh_popup_session")) return;
+      shows = Number(localStorage.getItem("mh_popup_shows")) || 0;
+    } catch { /* التخزين غير متاح: تظهر مرة لكل تحميل */ }
+    if (maxShows > 0 && shows >= maxShows) return;
+    // العدّ من لحظة دخول الموقع (يشمل شاشة التحميل)، مع مهلة قصيرة حتى يستقر المتجر أمام الزائر أولًا
+    const wait = Math.max(800, delaySeconds * 1000 - performance.now());
+    const id = setTimeout(() => {
+      try {
+        sessionStorage.setItem("mh_popup_session", "1");
+        localStorage.setItem("mh_popup_shows", String(shows + 1));
+      } catch { /* متابعة */ }
+      setPhase("open");
+    }, wait);
+    return () => clearTimeout(id);
+  }, [enabled, delaySeconds, maxShows, phase]);
+
+  // مختصرة ما دامت أزرار الهيرو ضمن المساحة التي تحتاجها النافذة الكاملة، وكاملة بعد تجاوزها
+  useEffect(() => {
+    if (phase !== "open") return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const cta = document.getElementById("mh-hero-cta")?.getBoundingClientRect();
+      setCompact(!!cta && cta.bottom > 0 && cta.bottom > window.innerHeight - 340 && cta.top < window.innerHeight);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    measure();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", schedule); window.removeEventListener("resize", schedule); };
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "closing") return;
+    const id = setTimeout(() => setPhase("done"), 350);
+    return () => clearTimeout(id);
+  }, [phase]);
+
+  if (!config || (phase !== "open" && phase !== "closing")) return null;
+  const close = () => setPhase("closing");
+  const onCta = (e) => {
+    if (config.ctaLink.startsWith("#")) {
+      e.preventDefault();
+      (document.getElementById(config.ctaLink.slice(1)) || document.getElementById("shop"))?.scrollIntoView({ behavior: "smooth" });
+    }
+    close();
+  };
+  return (
+    <aside className={`mh-popup-dock ${compact ? "compact" : ""} ${phase === "closing" ? "closing" : ""}`} aria-label={config.title[lang]}
+      onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
+      <WelcomePopupCard config={config} lang={lang} country={country} fmtPrice={fmtPrice} onClose={close} onCta={onCta} />
+    </aside>
   );
 }
 
@@ -3552,6 +3751,152 @@ function AdminSiteContent({ lang, heroTitle, setHeroTitle, storeInfo, setStoreIn
         <button onClick={saveStoreInfo} className="w-full py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold">
           {T.saveStoreInfo[lang]}
         </button>
+      </div>
+    </div>
+  );
+}
+
+const POPUP_ADMIN_T = {
+  tab: { ar: "النافذة التسويقية", en: "Marketing Pop-up", fr: "Pop-up marketing" },
+  enabled: { ar: "تفعيل النافذة", en: "Pop-up enabled", fr: "Pop-up activé" },
+  delay: { ar: "مدة الانتظار قبل الظهور (بالثواني)", en: "Delay before showing (seconds)", fr: "Délai avant affichage (secondes)" },
+  shows: { ar: "عدد مرات الظهور لنفس الزائر (0 = كل زيارة)", en: "Times shown per visitor (0 = every visit)", fr: "Nombre d'affichages par visiteur (0 = chaque visite)" },
+  showsHint: { ar: "لا تظهر أكثر من مرة واحدة خلال الزيارة نفسها.", en: "Never more than once within the same visit.", fr: "Jamais plus d'une fois par visite." },
+  link: { ar: "رابط زر التسوق", en: "Shop button link", fr: "Lien du bouton" },
+  linkHint: { ar: "#shop للانتقال إلى المنتجات، أو رابط يبدأ بـ https://", en: "#shop goes to the products, or a link starting with https://", fr: "#shop mène aux produits, ou un lien commençant par https://" },
+  linkBad: { ar: "الرابط غير صالح: استخدم #shop أو رابطًا يبدأ بـ https://", en: "Invalid link: use #shop or a link starting with https://", fr: "Lien invalide : utilisez #shop ou un lien commençant par https://" },
+  free: { ar: "تفعيل عرض التوصيل المجاني", en: "Free delivery offer enabled", fr: "Offre de livraison gratuite activée" },
+  freeHint: { ar: "حدّد البلدان المعتمدة فعليًا. تظهر الشروط داخل النافذة، ولا يظهر العرض لمن اختار بلدًا آخر.", en: "Pick the countries you actually cover. The terms are shown in the pop-up, and the offer is hidden from visitors who picked another country.", fr: "Choisissez les pays réellement couverts. Les conditions s'affichent dans le pop-up et l'offre est masquée pour les autres pays." },
+  freeNeedsZone: { ar: "اختر بلدًا واحدًا على الأقل للتوصيل المجاني", en: "Pick at least one free delivery country", fr: "Choisissez au moins un pays" },
+  minOrder: { ar: "الحد الأدنى للطلب بالدولار (0 = بدون حد)", en: "Minimum order in USD (0 = none)", fr: "Commande minimum en USD (0 = aucune)" },
+  texts: { ar: "نصوص النافذة", en: "Pop-up texts", fr: "Textes du pop-up" },
+  title: { ar: "العنوان", en: "Title", fr: "Titre" },
+  body: { ar: "النص (بدون توصيل مجاني)", en: "Message (no free delivery)", fr: "Message (sans livraison gratuite)" },
+  bodyFree: { ar: "النص (عند تفعيل التوصيل المجاني)", en: "Message (with free delivery)", fr: "Message (avec livraison gratuite)" },
+  points: { ar: "النقاط (كل نقطة في سطر)", en: "Bullet points (one per line)", fr: "Points (un par ligne)" },
+  cta: { ar: "نص الزر", en: "Button text", fr: "Texte du bouton" },
+  preview: { ar: "معاينة", en: "Preview", fr: "Aperçu" },
+  save: { ar: "حفظ النافذة", en: "Save pop-up", fr: "Enregistrer le pop-up" },
+  saving: { ar: "جارٍ الحفظ...", en: "Saving...", fr: "Enregistrement..." },
+  saved: { ar: "تم الحفظ. التغيير ظاهر الآن على الموقع.", en: "Saved. The change is live on the site.", fr: "Enregistré. Le changement est en ligne." },
+  needsSql: { ar: "لم يُحفظ: شغّل ملف supabase_schema_part20.sql في Supabase أولًا (مرة واحدة فقط).", en: "Not saved: run supabase_schema_part20.sql in Supabase first (one time only).", fr: "Non enregistré : exécutez d'abord supabase_schema_part20.sql dans Supabase (une seule fois)." },
+};
+const POPUP_LANG_NAMES = { ar: "العربية", fr: "Français", en: "English" };
+
+// إعدادات النافذة الترحيبية — تستخدم صلاحية "content" نفسها لأن سياسة الكتابة على site_settings مبنية عليها
+function AdminMarketingPopup({ lang, config, onSaved, fmtPrice }) {
+  const [draft, setDraft] = useState(() => normalizeMarketingPopup(config));
+  const [textLang, setTextLang] = useState(lang);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState(null); // { text, error }
+  const M = POPUP_ADMIN_T;
+  const inputStyle = { background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory };
+  const inputClass = "w-full px-3 py-2 rounded-lg text-sm";
+  const set = (patch) => { setMsg(null); setDraft((d) => ({ ...d, ...patch })); };
+  const setFree = (patch) => { setMsg(null); setDraft((d) => ({ ...d, freeDelivery: { ...d.freeDelivery, ...patch } })); };
+  const setText = (field, value) => { setMsg(null); setDraft((d) => ({ ...d, [field]: { ...d[field], [textLang]: value } })); };
+
+  const save = async () => {
+    if (safePopupLink(draft.ctaLink) !== draft.ctaLink.trim()) return setMsg({ text: M.linkBad[lang], error: true });
+    if (draft.freeDelivery.enabled && draft.freeDelivery.countries.length === 0) return setMsg({ text: M.freeNeedsZone[lang], error: true });
+    const next = normalizeMarketingPopup(draft);
+    setSaving(true);
+    const { data, error } = await supabase
+      .from("site_settings")
+      .update({ marketing_popup: next, updated_at: new Date().toISOString() })
+      .eq("id", 1)
+      .select("id");
+    setSaving(false);
+    if (error) {
+      const columnMissing = error.code === "PGRST204" || error.code === "42703";
+      return setMsg({ text: (columnMissing ? M.needsSql : T.updateFailed)[lang], error: true });
+    }
+    if (!data || data.length === 0) return setMsg({ text: T.updateFailed[lang], error: true });
+    setDraft(next);
+    onSaved(next);
+    setMsg({ text: M.saved[lang], error: false });
+  };
+
+  const check = (checked, onChange, label) => (
+    <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ accentColor: THEME.gold, width: 16, height: 16 }} />
+      {label}
+    </label>
+  );
+  const label = (text) => <span className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{text}</span>;
+  const hint = (text) => <p className="text-[11px] mt-1" style={{ color: THEME.ivoryDim }}>{text}</p>;
+
+  return (
+    <div className="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-[1fr_348px] gap-8 items-start">
+      <div className="space-y-5 min-w-0">
+        {check(draft.enabled, (v) => set({ enabled: v }), <b>{M.enabled[lang]}</b>)}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+          <label className="block">{label(M.delay[lang])}
+            <input type="number" min="0" max="120" value={draft.delaySeconds} onChange={(e) => set({ delaySeconds: e.target.value })} className={inputClass} style={inputStyle} />
+          </label>
+          <label className="block">{label(M.shows[lang])}
+            <input type="number" min="0" max="100" value={draft.maxShows} onChange={(e) => set({ maxShows: e.target.value })} className={inputClass} style={inputStyle} />
+          </label>
+        </div>
+        {hint(M.showsHint[lang])}
+        <div>
+          <label className="block">{label(M.link[lang])}
+            <input dir="ltr" value={draft.ctaLink} onChange={(e) => set({ ctaLink: e.target.value })} className={inputClass} style={inputStyle} />
+          </label>
+          {hint(M.linkHint[lang])}
+        </div>
+
+        <div className="p-4 rounded-lg space-y-3" style={{ border: `1px solid ${THEME.surfaceLine}` }}>
+          {check(draft.freeDelivery.enabled, (v) => setFree({ enabled: v }), <b>{M.free[lang]}</b>)}
+          {hint(M.freeHint[lang])}
+          {draft.freeDelivery.enabled && (
+            <>
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                {COUNTRIES.map((c) => (
+                  <React.Fragment key={c.id}>
+                    {check(draft.freeDelivery.countries.includes(c.id),
+                      (v) => setFree({ countries: v ? [...draft.freeDelivery.countries, c.id] : draft.freeDelivery.countries.filter((x) => x !== c.id) }), c[lang])}
+                  </React.Fragment>
+                ))}
+              </div>
+              <label className="block">{label(M.minOrder[lang])}
+                <input type="number" min="0" value={draft.freeDelivery.minOrder} onChange={(e) => setFree({ minOrder: e.target.value })} className={inputClass} style={inputStyle} />
+              </label>
+            </>
+          )}
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
+            <b className="text-sm">{M.texts[lang]}</b>
+            <div className="flex gap-1.5">
+              {POPUP_LANGS.map((l) => (
+                <button key={l} type="button" onClick={() => setTextLang(l)} className="px-3 py-1 rounded-full text-xs border"
+                  style={{ borderColor: textLang === l ? THEME.gold : THEME.surfaceLine, background: textLang === l ? THEME.gold : "transparent", color: textLang === l ? "#fff" : THEME.ivory }}>
+                  {POPUP_LANG_NAMES[l]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-3">
+            {POPUP_TEXT_FIELDS.map((f) => (
+              <label key={f} className="block">{label(M[f][lang])}
+                {f === "title" || f === "cta"
+                  ? <input dir={textLang === "ar" ? "rtl" : "ltr"} maxLength={80} value={draft[f][textLang]} onChange={(e) => setText(f, e.target.value)} className={inputClass} style={inputStyle} />
+                  : <textarea dir={textLang === "ar" ? "rtl" : "ltr"} rows={3} maxLength={400} value={draft[f][textLang]} onChange={(e) => setText(f, e.target.value)} className={inputClass} style={inputStyle} />}
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {msg && <p role="status" className="text-sm" style={{ color: msg.error ? "#B0322A" : "#2E6B4F" }}>{msg.text}</p>}
+        <button onClick={save} disabled={saving} className="w-full py-3 rounded-lg text-sm dr-btn-gold disabled:opacity-60">{(saving ? M.saving : M.save)[lang]}</button>
+      </div>
+      <div className="lg:sticky lg:top-6">
+        <p className="text-xs mb-2" style={{ color: THEME.ivoryDim }}>{M.preview[lang]} — {POPUP_LANG_NAMES[textLang]}</p>
+        <div style={{ opacity: draft.enabled ? 1 : 0.45, maxWidth: 348 }}>
+          <WelcomePopupCard config={normalizeMarketingPopup(draft)} lang={textLang} fmtPrice={fmtPrice} onClose={() => {}} onCta={(e) => e.preventDefault()} />
+        </div>
       </div>
     </div>
   );
@@ -6131,6 +6476,7 @@ export default function JewelryStore() {
   const [metalGramPrices, setMetalGramPrices] = useState(DEFAULT_METAL_GRAM_PRICES);
   const [heroTitle, setHeroTitle] = useState({ ar: T.heroTitle.ar, en: T.heroTitle.en, fr: T.heroTitle.fr });
   const [storeInfo, setStoreInfo] = useState({ phone: "", address: "" });
+  const [marketingPopup, setMarketingPopup] = useState(null);
   const [siteVisitCount, setSiteVisitCount] = useState(null);
   const [invoiceRecipients, setInvoiceRecipients] = useState([]);
   const [customers, setCustomers] = useState([]);
@@ -6312,7 +6658,7 @@ export default function JewelryStore() {
   // ينقل التبويب الحالي لأول قسم مسموح فيه إذا كان المشرف مش صاحب صلاحية على التبويب الحالي
   useEffect(() => {
     if (!permissionsLoaded) return;
-    if (!myPermissions.includes(adminTab)) {
+    if (!myPermissions.includes(adminTab === "marketing" ? "content" : adminTab)) {
       setAdminTab(myPermissions[0] || "add");
     }
   }, [permissionsLoaded, myPermissions]);
@@ -6376,6 +6722,7 @@ export default function JewelryStore() {
           phone: siteSettingsRes.data.store_phone || "",
           address: siteSettingsRes.data.store_address || "",
         });
+        setMarketingPopup(normalizeMarketingPopup(siteSettingsRes.data.marketing_popup));
       }
       if (ordersRes.data && itemsRes.data) {
         const itemsByOrder = {};
@@ -6432,6 +6779,8 @@ export default function JewelryStore() {
   const bodyFont = isRTL ? "'IBM Plex Sans Arabic', sans-serif" : "'Inter', sans-serif";
   // خط العناوين الكبيرة فقط (الهيرو وعناوين الأقسام) — الرقعة بالعربي، كورمورانت باللاتيني
   const headingFont = isRTL ? "'Aref Ruqaa', serif" : "'Cormorant Garamond', serif";
+  // خط العبارات التسويقية (وصف الهيرو والأقسام والنافذة الترحيبية) — نسخ بالعربي، وخط النص العادي باللاتيني
+  const accentFont = isRTL ? "'Noto Naskh Arabic', serif" : "'Inter', sans-serif";
 
   // خيارات الفلاتر تُحسب من المنتجات المتوفرة فعليًا (بدون قيم ثابتة)، فما تظهر خيارات فلترة
   // لا وجود لها بالكتالوج الحالي
@@ -6733,6 +7082,7 @@ export default function JewelryStore() {
             .dr-print-target * { background: #fff !important; color: #000 !important; border-color: #999 !important; }
             .dr-no-print { display: none !important; }
           }
+          ${WELCOME_POPUP_CSS}
         `}</style>
         <header className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-10 py-4 sm:py-5 border-b" style={{ borderColor: THEME.surfaceLine }}>
           <div className="flex items-center gap-3 min-w-0">
@@ -6778,11 +7128,12 @@ export default function JewelryStore() {
               { id: "reps", label: T.tabReps[lang], Icon: Users },
               { id: "categories", label: T.tabCategories[lang], Icon: Tag },
               { id: "content", label: T.tabSiteContent[lang], Icon: Type },
+              { id: "marketing", perm: "content", label: POPUP_ADMIN_T.tab[lang], Icon: Gift },
               { id: "invoices", label: T.tabInvoiceRecipients[lang], Icon: Mail },
               { id: "customers", label: T.tabCustomers[lang], Icon: Contact },
               { id: "pos", label: T.tabPos[lang], Icon: Store },
             ]
-              .filter((t) => myPermissions.includes(t.id))
+              .filter((t) => myPermissions.includes(t.perm || t.id))
               .concat(isSuperAdmin ? [{ id: "admins", label: T.tabAdmins[lang], Icon: Shield }] : [])
               .map(({ id, label, Icon }) => (
               <button
@@ -6889,6 +7240,9 @@ export default function JewelryStore() {
           {adminTab === "categories" && (
             <AdminCategories lang={lang} categories={categories} setCategories={setCategories} products={products} />
           )}
+          {adminTab === "marketing" && marketingPopup && (
+            <AdminMarketingPopup lang={lang} config={marketingPopup} onSaved={setMarketingPopup} fmtPrice={fmtPrice} />
+          )}
           {adminTab === "content" && (
             <AdminSiteContent lang={lang} heroTitle={heroTitle} setHeroTitle={setHeroTitle} storeInfo={storeInfo} setStoreInfo={setStoreInfo} />
           )}
@@ -6968,14 +7322,38 @@ export default function JewelryStore() {
   const heroProduct = featuredSection[0] || newArrivalsSection[0] || null;
 
   return (
-    <div dir={isRTL ? "rtl" : "ltr"} lang={lang} className="pb-16 sm:pb-0" style={{ background: THEME.bg, color: THEME.ivory, fontFamily: bodyFont, minHeight: "100vh" }}>
+    <div dir={isRTL ? "rtl" : "ltr"} lang={lang} className="mh-store pb-16 sm:pb-0" style={{ background: THEME.bg, color: THEME.ivory, fontFamily: bodyFont, minHeight: "100vh" }}>
       <style>{`
         * { box-sizing: border-box; }
+        /* تباعد الأحرف يفكّك وصل الحروف العربية — يُلغى بالواجهة العربية، ما عدا الكلمات اللاتينية (.mh-latin) */
+        .mh-store[dir="rtl"] *:not(.mh-latin) { letter-spacing: 0 !important; }
+        .mh-store { line-height: ${isRTL ? 1.7 : 1.55}; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+        .mh-lead { font-family: ${accentFont}; font-weight: ${isRTL ? 400 : 300}; line-height: ${isRTL ? 2 : 1.8}; }
+        .mh-price { font-variant-numeric: lining-nums tabular-nums; font-weight: 600; }
         .dr-hairline { border-color: ${THEME.surfaceLine}; }
-        .dr-btn-gold { background: ${THEME.ink}; color: ${THEME.paper}; border: 1px solid ${THEME.ink}; border-radius: 2px; }
-        .dr-btn-gold:hover { background: ${THEME.gold}; border-color: ${THEME.gold}; }
-        .dr-btn-outline { background: transparent; color: ${THEME.ink}; border: 1px solid ${THEME.ink}; border-radius: 2px; }
-        .dr-btn-outline:hover { background: ${THEME.ink}; color: ${THEME.paper}; }
+        /* الأزرار: اللون يملأ الزر بانسياب من جهة بداية القراءة عند المرور */
+        .dr-btn-gold, .dr-btn-outline, .mh-btn-fill {
+          background-repeat: no-repeat; background-size: 0% 100%; background-position: ${isRTL ? "right" : "left"} center;
+          border-radius: 2px; transition: background-size .5s cubic-bezier(.22,.61,.36,1), color .3s ease, border-color .3s ease, box-shadow .3s ease;
+        }
+        .dr-btn-gold, .mh-btn-fill { background-color: ${THEME.ink}; background-image: linear-gradient(${THEME.gold}, ${THEME.gold}); color: ${THEME.paper}; border: 1px solid ${THEME.ink}; }
+        .dr-btn-outline { background-color: transparent; background-image: linear-gradient(${THEME.ink}, ${THEME.ink}); color: ${THEME.ink}; border: 1px solid ${THEME.ink}; }
+        .dr-btn-gold:active, .dr-btn-outline:active, .mh-btn-fill:active { box-shadow: inset 0 2px 6px rgba(0,0,0,.25); }
+        @media (hover: hover) {
+          .dr-btn-gold:not(:disabled):hover, .dr-btn-outline:not(:disabled):hover, .mh-btn-fill:not(:disabled):hover { background-size: 100% 100%; }
+          .dr-btn-gold:not(:disabled):hover, .mh-btn-fill:not(:disabled):hover { border-color: ${THEME.gold}; }
+          .dr-btn-outline:not(:disabled):hover { color: ${THEME.paper}; }
+        }
+        .mh-store button:focus-visible, .mh-store a:focus-visible { outline: 2px solid ${THEME.gold}; outline-offset: 3px; }
+        .mh-pname { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; transition: color .25s ease; }
+        .dr-product:hover .mh-pname { color: ${THEME.gold}; }
+        /* ظهور هادئ للعناصر أثناء التمرير — تحسين تدريجي: المتصفح غير الداعم يعرضها فورًا كالمعتاد */
+        @supports (animation-timeline: view()) {
+          @media (prefers-reduced-motion: no-preference) {
+            .mh-h2, .mh-cat, .mh-stone, .dr-product { animation: mhReveal linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+          }
+        }
+        @keyframes mhReveal { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
         .dr-card { background: ${THEME.surface}; border: 1px solid ${THEME.surfaceLine}; border-radius: 4px; box-shadow: none; transition: transform .3s ease, border-color .3s ease; }
         .dr-card:hover { transform: translateY(-2px); border-color: ${THEME.gold}; }
         .dr-modal { box-shadow: 0 24px 64px rgba(29,26,23,0.25); border-radius: 6px; transform: none !important; }
@@ -6995,10 +7373,10 @@ export default function JewelryStore() {
         .mh-hero-layer img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
         .mh-hero-caption { animation: mhHeroCaption 1.2s ease-out both; }
         @keyframes mhHeroCaption { from { opacity: 0; } to { opacity: 1; } }
-        .mh-eyebrow { font-size: 12px; letter-spacing: .18em; color: ${THEME.gold}; font-weight: 600; text-transform: uppercase; }
-        .mh-h2 { font-family: ${headingFont}; font-weight: 400; line-height: 1.2; font-size: clamp(2rem, 3.4vw, 2.75rem); color: ${THEME.ink}; margin-top: 6px; }
+        .mh-eyebrow { font-size: ${isRTL ? "13.5px" : "12px"}; letter-spacing: .18em; color: ${THEME.gold}; font-weight: 600; text-transform: uppercase; }
+        .mh-h2 { font-family: ${headingFont}; font-weight: 400; line-height: ${isRTL ? 1.5 : 1.2}; font-size: clamp(2rem, 3.4vw, 2.85rem); color: ${THEME.ink}; margin-top: ${isRTL ? "2px" : "6px"}; }
         .mh-link { font-size: 14px; border-bottom: 1px solid ${THEME.ink}; padding-bottom: 2px; color: ${THEME.ink}; }
-        .mh-nav-btn { position: relative; padding: 6px 0; font-size: 14.5px; color: ${THEME.ink}; transition: color .2s; }
+        .mh-nav-btn { position: relative; white-space: nowrap; padding: 6px 0; font-size: 14.5px; color: ${THEME.ink}; transition: color .2s; }
         .mh-nav-btn:hover { color: ${THEME.gold}; }
         .mh-nav-btn.on::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 1.5px; background: ${THEME.gold}; }
         .mh-cat { position: relative; overflow: hidden; background: ${THEME.bgSoft}; display: block; width: 100%; height: 100%; text-align: start; }
@@ -7022,8 +7400,10 @@ export default function JewelryStore() {
           .dr-skel::after { animation: none !important; }
           .mh-hero-layer { transition: none !important; }
           .mh-hero-caption { animation: none !important; }
+          .dr-btn-gold, .dr-btn-outline, .mh-btn-fill { transition: none !important; }
         }
         ::selection { background: ${THEME.gold}; color: #FFFFFF; }
+        ${WELCOME_POPUP_CSS}
       `}</style>
 
       {(() => {
@@ -7073,10 +7453,10 @@ export default function JewelryStore() {
             {/* ── الهيدر: تنقّل | الشعار بالوسط | الأدوات ── */}
             <header className="sticky top-0 z-40 backdrop-blur" style={{ background: "rgba(246,241,232,0.94)", borderBottom: `1px solid ${THEME.surfaceLine}` }}>
               <div className="max-w-[1320px] mx-auto px-5 sm:px-10 h-[68px] sm:h-[80px] grid items-center" style={{ gridTemplateColumns: "1fr auto 1fr" }}>
-                <nav className="hidden lg:flex items-center gap-7">
+                <nav className="hidden lg:flex items-center gap-5 xl:gap-7">
                   <button className={`mh-nav-btn ${category === "all" ? "on" : ""}`} onClick={() => { setCategory("all"); goToShop(); }}>{T.all[lang]}</button>
-                  {activeCats.slice(0, 5).map((c) => (
-                    <button key={c.id} className={`mh-nav-btn ${category === c.id ? "on" : ""}`} onClick={() => { setCategory(c.id); goToShop(); }}>
+                  {activeCats.slice(0, 5).map((c, i) => (
+                    <button key={c.id} className={`mh-nav-btn ${i >= 3 ? "hidden xl:block" : ""} ${category === c.id ? "on" : ""}`} onClick={() => { setCategory(c.id); goToShop(); }}>
                       {c.name[lang]}
                     </button>
                   ))}
@@ -7084,7 +7464,7 @@ export default function JewelryStore() {
                 <div className="lg:hidden" />
                 <a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex flex-col items-center leading-none">
                   <span style={{ fontFamily: "'Aref Ruqaa', serif", fontSize: "clamp(28px, 3vw, 38px)", color: THEME.ink }}>مَشهد</span>
-                  <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 10.5, letterSpacing: "0.5em", color: THEME.ivoryDim, marginTop: 4, paddingInlineStart: "0.5em" }}>MACHHAD</span>
+                  <span className="mh-latin" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 10.5, letterSpacing: "0.5em", color: THEME.ivoryDim, marginTop: 4, paddingInlineStart: "0.5em" }}>MACHHAD</span>
                 </a>
                 <div className="flex items-center justify-end gap-3.5 sm:gap-5">
                   <div className="hidden sm:flex items-center gap-0.5 text-[10.5px] border rounded-full px-1 py-1" style={{ borderColor: THEME.surfaceLine }}>
@@ -7147,11 +7527,11 @@ export default function JewelryStore() {
               <div className="order-2 lg:order-none flex flex-col justify-center px-6 sm:px-12 lg:px-16 py-14 sm:py-20 lg:py-24">
                 <div className="w-full max-w-[560px] lg:ms-auto">
                   <span className="mh-eyebrow">{T.heroEyebrow[lang]}</span>
-                  <h1 style={{ fontFamily: headingFont, fontWeight: 400, fontSize: "clamp(2.9rem, 5.6vw, 5.2rem)", lineHeight: 1.15, color: THEME.ink, margin: "16px 0 20px" }}>
+                  <h1 style={{ fontFamily: headingFont, fontWeight: 400, fontSize: "clamp(2.9rem, 5.6vw, 5.2rem)", lineHeight: isRTL ? 1.35 : 1.1, color: THEME.ink, margin: "14px 0 18px", textWrap: "balance" }}>
                     {heroTitle[lang]}
                   </h1>
-                  <p className="text-base sm:text-lg max-w-[450px]" style={{ color: THEME.ivoryDim, fontWeight: 300, lineHeight: 1.8 }}>{T.heroSub[lang]}</p>
-                  <div className="mt-9 flex flex-wrap gap-3">
+                  <p className="mh-lead text-[17px] sm:text-[19px] max-w-[470px]" style={{ color: THEME.ivoryDim }}>{T.heroSub[lang]}</p>
+                  <div id="mh-hero-cta" className="mt-9 flex flex-wrap gap-3">
                     <a href="#shop" className="dr-btn-gold inline-flex items-center gap-2 px-7 sm:px-8 py-3.5 text-sm font-medium transition-colors">
                       {T.cta[lang]} {isRTL ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
                     </a>
@@ -7341,7 +7721,7 @@ export default function JewelryStore() {
                       <div className="dr-product-img mh-fill relative" style={{ aspectRatio: "4/5" }}>
                         <ProductVisual product={p} autoPlay />
                         <div className="absolute top-3 flex flex-col gap-1.5 items-start" style={{ [isRTL ? "right" : "left"]: 12 }}>
-                          {onSale && <span className="text-[11px] px-2.5 py-1 font-medium" style={{ background: THEME.gold, color: "#fff" }}>-{discountPct(p)}%</span>}
+                          {onSale && <span dir="ltr" className="text-[11px] px-2.5 py-1 font-medium" style={{ background: THEME.gold, color: "#fff" }}>-{discountPct(p)}%</span>}
                           {p.stock === 1 ? (
                             <span className="text-[11px] px-2.5 py-1 font-medium" style={{ background: THEME.paper, color: THEME.ink }}>{D.uniquePiece[lang]}</span>
                           ) : p.stock <= 3 ? (
@@ -7357,7 +7737,7 @@ export default function JewelryStore() {
                         <div className="mh-quick hidden sm:flex absolute inset-x-3 bottom-3 gap-1.5">
                           <button type="button"
                             onClick={(e) => { e.stopPropagation(); if (p.sizes && p.sizes.length > 1) openProduct(p); else addToCart(p, p.sizes && p.sizes[0]); }}
-                            className="flex-1 py-2.5 text-[13px]" style={{ background: THEME.ink, color: THEME.paper }}>
+                            className="mh-btn-fill flex-1 py-2.5 text-[13px]">
                             {T.addToCart[lang]}
                           </button>
                           <button type="button" aria-label={T.quickViewLabel[lang]} onClick={(e) => { e.stopPropagation(); setQuickViewProduct(p); }}
@@ -7366,10 +7746,10 @@ export default function JewelryStore() {
                           </button>
                         </div>
                       </div>
-                      <div className="pt-3.5 flex justify-between gap-2.5">
+                      <div className="pt-4 flex-1 flex flex-col gap-2">
                         <div className="min-w-0">
-                          <h3 className="text-[14px] sm:text-[15.5px] font-medium truncate" style={{ color: THEME.ink }}>{p.name[lang]}</h3>
-                          <p className="text-[12px] sm:text-[12.5px] mt-0.5 truncate" style={{ color: THEME.ivoryDim }}>{p.mat[lang]}</p>
+                          <h3 className="mh-pname text-[14.5px] sm:text-[16px] font-medium leading-snug" style={{ color: THEME.ink }}>{p.name[lang]}</h3>
+                          <p className="text-[12.5px] sm:text-[13px] mt-1 truncate" style={{ color: THEME.ivoryDim }}>{p.mat[lang]}</p>
                           {ratingSummary(p.id) && (
                             <div className="flex items-center gap-1.5 mt-1">
                               <StarRating value={ratingSummary(p.id).avg} size={10} />
@@ -7382,14 +7762,14 @@ export default function JewelryStore() {
                             </p>
                           )}
                         </div>
-                        <div className="text-end whitespace-nowrap">
-                          <span className="block text-[14px] sm:text-[15.5px] font-semibold" style={{ color: THEME.ink }}>{fmtPrice(p.price)}</span>
-                          {onSale && <s className="block text-[12px]" style={{ color: THEME.ivoryDim }}>{fmtPrice(p.originalPrice)}</s>}
+                        <div className="mt-auto flex items-baseline flex-wrap gap-x-2.5">
+                          <span className="mh-price text-[15.5px] sm:text-[17px]" style={{ color: onSale ? THEME.gold : THEME.ink }}>{fmtPrice(p.price)}</span>
+                          {onSale && <s className="text-[12.5px]" style={{ color: THEME.ivoryDim }}>{fmtPrice(p.originalPrice)}</s>}
                         </div>
                       </div>
                       <button type="button"
                         onClick={(e) => { e.stopPropagation(); if (p.sizes && p.sizes.length > 1) openProduct(p); else addToCart(p, p.sizes && p.sizes[0]); }}
-                        className="sm:hidden mt-3 w-full py-2 text-[12px] border" style={{ borderColor: THEME.ink, color: THEME.ink }}>
+                        className="dr-btn-outline sm:hidden mt-3 w-full py-2.5 text-[13px]">
                         {T.addToCart[lang]}
                       </button>
                     </div>
@@ -7421,7 +7801,7 @@ export default function JewelryStore() {
               <div className="px-6 sm:px-14 lg:px-20 py-16 sm:py-24 flex flex-col justify-center">
                 <span className="mh-eyebrow" style={{ color: "#D89A84" }}>{D.storyEyebrow[lang]}</span>
                 <h2 style={{ fontFamily: headingFont, fontWeight: 400, fontSize: "clamp(2.2rem,4vw,3.3rem)", lineHeight: 1.2, margin: "12px 0 20px" }}>{D.storyTitle[lang]}</h2>
-                <p className="text-base sm:text-[16.5px] max-w-[470px]" style={{ color: "#BFB6A8", fontWeight: 300, lineHeight: 1.85 }}>{D.storyText[lang]}</p>
+                <p className="mh-lead text-[16.5px] sm:text-[17.5px] max-w-[470px]" style={{ color: "#CFC6B8" }}>{D.storyText[lang]}</p>
                 <div className="grid grid-cols-3 gap-5 mt-11 pt-7 border-t" style={{ borderColor: "#3A342E" }}>
                   {D.storySteps.map((s, i) => (
                     <div key={i}>
@@ -7468,7 +7848,7 @@ export default function JewelryStore() {
                 <div>
                   <span className="mh-eyebrow">{D.customEyebrow[lang]}</span>
                   <h2 className="mh-h2" style={{ marginBottom: 14 }}>{D.customTitle[lang]}</h2>
-                  <p className="text-base sm:text-[16.5px] max-w-[460px]" style={{ color: THEME.ivoryDim }}>{D.customText[lang]}</p>
+                  <p className="mh-lead text-[16.5px] sm:text-[17.5px] max-w-[460px]" style={{ color: THEME.ivoryDim }}>{D.customText[lang]}</p>
                   <ol className="my-8 grid gap-3.5" style={{ counterReset: "mhs" }}>
                     {D.customSteps.map((s, i) => (
                       <li key={i} className="mh-step flex items-center gap-4 text-[15px]" style={{ color: THEME.ink }}>{s[lang]}</li>
@@ -7488,7 +7868,7 @@ export default function JewelryStore() {
                   <div className="col-span-2 lg:col-span-1">
                     <div className="leading-none">
                       <span style={{ fontFamily: "'Aref Ruqaa', serif", fontSize: 34, color: THEME.ink }}>مَشهد</span>
-                      <span className="block" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 10.5, letterSpacing: "0.5em", color: THEME.ivoryDim, marginTop: 6 }}>MACHHAD</span>
+                      <span className="block mh-latin" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 10.5, letterSpacing: "0.5em", color: THEME.ivoryDim, marginTop: 6 }}>MACHHAD</span>
                     </div>
                     <p className="text-[14px] mt-4 max-w-[280px]" style={{ color: THEME.ivoryDim }}>{T.footerTagline[lang]}</p>
                     <div className="flex items-center gap-1.5 mt-6">
@@ -7610,7 +7990,7 @@ export default function JewelryStore() {
                     <p className="text-[11px] uppercase mb-1.5" style={{ color: THEME.gold, letterSpacing: "0.16em" }}>{cat.name[lang]}</p>
                   ) : null;
                 })()}
-                <h2 className="text-lg" style={{ fontFamily: displayFont, color: THEME.goldSoft }}>{selected.name[lang]}</h2>
+                <h2 className="text-[21px] sm:text-[23px] font-medium leading-snug" style={{ fontFamily: displayFont, color: THEME.ink }}>{selected.name[lang]}</h2>
 
                 {ratingSummary(selected.id) && (
                   <div className="flex items-center gap-1.5 mt-1.5">
@@ -7622,11 +8002,11 @@ export default function JewelryStore() {
                 )}
 
                 <div className="mt-3 flex items-center gap-2 flex-wrap">
-                  <span className="text-lg" style={{ color: THEME.goldSoft }}>{fmtPrice(selected.price)}</span>
+                  <span className="mh-price text-[20px]" style={{ color: THEME.goldSoft }}>{fmtPrice(selected.price)}</span>
                   {selected.originalPrice > selected.price && (
                     <>
                       <span className="text-sm line-through" style={{ color: THEME.ivoryDim }}>{fmtPrice(selected.originalPrice)}</span>
-                      <span className="text-sm" style={{ color: THEME.garnet }}>-{Math.round((1 - selected.price / selected.originalPrice) * 100)}%</span>
+                      <span dir="ltr" className="text-sm" style={{ color: THEME.garnet }}>-{Math.round((1 - selected.price / selected.originalPrice) * 100)}%</span>
                     </>
                   )}
                 </div>
@@ -8426,6 +8806,8 @@ export default function JewelryStore() {
           onIndexChange={setModalImgIndex}
         />
       )}
+
+      <WelcomePopup config={marketingPopup} lang={lang} country={country} fmtPrice={fmtPrice} />
 
       {/* شريط تنقّل سفلي ثابت للموبايل فقط — الديسكتوب بيستخدم أيقونات الهيدر بدلًا منه */}
       <nav
