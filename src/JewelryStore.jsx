@@ -1503,6 +1503,182 @@ function ProductVisual({ product, imageIndex = 0, variant = "thumbnail", autoPla
   );
 }
 
+// ── الهيرو المتجدد ──────────────────────────────────────────────────────────────────────────
+// يبدّل صورة الهيرو كل 30 ثانية من صور المنتجات المتوفرة نفسها (أي منتج أو صورة جديدة بالموقع تدخل
+// تلقائيًا بدون أي إعداد). الصورة التالية تُضاف كطبقة شفافة وتُحمَّل مسبقًا، ولا يحصل التبديل إلا بعد
+// اكتمال تحميلها — فما بتظهر أبدًا شاشة فارغة. العدّ يتوقف لما يكون الهيرو خارج الشاشة أو التبويب مخفي،
+// حتى ما يستهلك بيانات الزائر على صور ما حدا شايفها.
+const HERO_ROTATE_SECONDS = 30;
+const HERO_PRELOAD_AT_SECONDS = 10;
+const HERO_FADE_MS = 1600;
+
+function heroImagesOf(product) {
+  const full = product.images || [];
+  const thumbs = product.thumbnails || [];
+  return Array.from({ length: Math.max(full.length, thumbs.length) }, (_, i) => ({
+    src: full[i] || thumbs[i],
+    thumb: thumbs[i] || null,
+  })).filter((im) => im.src);
+}
+
+// اختيار الشريحة التالية: التصنيف الأقل ظهورًا أولًا (وغير الحالي)، ثم المنتج الأقل ظهورًا ضمنه مع تفضيل
+// خامة/حجر مختلف عن المعروض، ثم الصورة التالية من صور نفس المنتج
+function pickHeroSlide(pool, current, shown, badSrcs) {
+  const usable = pool
+    .map((product) => ({ product, imgs: heroImagesOf(product).filter((im) => !badSrcs.has(im.src)) }))
+    .filter((x) => x.imgs.length > 0);
+  let options = usable.filter((x) => x.product.id !== current?.id);
+  if (options.length === 0) {
+    // منتج واحد فقط: نبدّل بين صوره المختلفة إن وُجدت
+    options = usable
+      .map((x) => ({ ...x, imgs: x.imgs.filter((im) => im.src !== current?.src) }))
+      .filter((x) => x.imgs.length > 0);
+  }
+  if (options.length === 0) return null;
+
+  const least = (list, score) => {
+    const min = Math.min(...list.map(score));
+    return list.filter((x) => score(x) === min);
+  };
+  const countOf = (key) => shown.get(key) || 0;
+  const otherCats = options.filter((x) => x.product.cat !== current?.cat);
+  if (otherCats.length > 0) options = otherCats;
+  options = least(options, (x) => countOf("cat:" + x.product.cat));
+  options = least(options, (x) => countOf("id:" + x.product.id));
+  const otherMat = options.filter((x) => x.product.mat?.ar !== current?.mat);
+  if (otherMat.length > 0) options = otherMat;
+
+  const { product, imgs } = options[Math.floor(Math.random() * options.length)];
+  const image = imgs[countOf("id:" + product.id) % imgs.length];
+  return { id: product.id, cat: product.cat, mat: product.mat?.ar, ...image };
+}
+
+function HeroRotator({ products, categories, lang, isRTL, fmtPrice, onOpen }) {
+  const pool = useMemo(
+    () => products.filter((p) => !p.hidden && p.stock > 0 && heroImagesOf(p).length > 0),
+    [products]
+  );
+  const [layers, setLayers] = useState([]); // الحالية، وفوقها التالية (شفافة لحد ما تجهز)
+  const [activeSeq, setActiveSeq] = useState(0);
+  const boxRef = useRef(null);
+  const live = useRef({ pool, seq: 0, current: null, next: null, nextReady: false, elapsed: 0, onScreen: true, shown: new Map(), bad: new Set(), cleanup: null });
+  live.current.pool = pool;
+
+  const createSlide = () => {
+    const r = live.current;
+    const slide = pickHeroSlide(r.pool, r.current, r.shown, r.bad);
+    return slide ? { ...slide, seq: ++r.seq } : null;
+  };
+  const activate = (slide) => {
+    const r = live.current;
+    r.current = slide;
+    r.next = null;
+    r.nextReady = false;
+    r.elapsed = 0;
+    ["cat:" + slide.cat, "id:" + slide.id].forEach((k) => r.shown.set(k, (r.shown.get(k) || 0) + 1));
+    setActiveSeq(slide.seq);
+  };
+
+  // أول شريحة، أو بديل فوري إذا اختفى المنتج المعروض من المتجر (نفد/أُخفي)
+  useEffect(() => {
+    const r = live.current;
+    if (r.current && pool.some((p) => p.id === r.current.id)) return;
+    const first = createSlide();
+    if (!first) { r.current = null; r.next = null; setLayers([]); return; }
+    clearTimeout(r.cleanup);
+    setLayers([first]);
+    activate(first);
+  }, [pool]);
+
+  useEffect(() => {
+    if (!boxRef.current || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => { live.current.onScreen = entry.isIntersecting; });
+    io.observe(boxRef.current);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      const r = live.current;
+      if (!r.current || !r.onScreen || document.hidden) return;
+      r.elapsed += 1;
+      if (r.next && !r.pool.some((p) => p.id === r.next.id)) {
+        const goneSeq = r.next.seq;
+        r.next = null;
+        r.nextReady = false;
+        setLayers((ls) => ls.filter((l) => l.seq !== goneSeq));
+      }
+      if (!r.next && r.elapsed >= HERO_PRELOAD_AT_SECONDS) {
+        const next = createSlide();
+        if (!next) return;
+        r.next = next;
+        r.nextReady = false;
+        setLayers((ls) => [...ls, next]);
+      }
+      if (r.next && r.nextReady && r.elapsed >= HERO_ROTATE_SECONDS) {
+        const next = r.next;
+        activate(next);
+        clearTimeout(r.cleanup);
+        r.cleanup = setTimeout(() => setLayers((ls) => ls.filter((l) => l.seq >= next.seq)), HERO_FADE_MS + 200);
+      }
+    }, 1000);
+    return () => { clearInterval(id); clearTimeout(live.current.cleanup); };
+  }, []);
+
+  const handleLoad = async (e, seq) => {
+    const img = e.currentTarget;
+    try { await img.decode?.(); } catch { /* الصورة محمّلة، فك الترميز المسبق تحسين فقط */ }
+    if (live.current.next?.seq === seq) live.current.nextReady = true;
+  };
+  const handleError = (layer) => {
+    const r = live.current;
+    r.bad.add(layer.src);
+    if (r.next?.seq !== layer.seq) return;
+    r.next = null; // الدورة التالية (بعد ثانية) تختار صورة غيرها
+    setLayers((ls) => ls.filter((l) => l.seq !== layer.seq));
+  };
+
+  const active = layers.find((l) => l.seq === activeSeq);
+  const product = active && products.find((p) => p.id === active.id);
+  const categoryName = product && categories.find((c) => c.id === product.cat)?.name?.[lang];
+
+  return (
+    <div ref={boxRef} className="mh-hero-rotator absolute inset-0">
+      {!product && (
+        <div className="absolute inset-0 flex items-center justify-center"><Gemstone size={64} color={THEME.goldSoft} /></div>
+      )}
+      <div className="absolute inset-0 cursor-pointer" onClick={() => product && onOpen(product)}>
+        {layers.map((l) => (
+          <div key={l.seq} className="mh-hero-layer" data-active={l.seq === activeSeq}
+            style={{
+              opacity: l.seq <= activeSeq ? 1 : 0,
+              transition: `opacity ${HERO_FADE_MS}ms ease-in-out`,
+              backgroundImage: l.thumb ? `url("${l.thumb}")` : undefined,
+            }}>
+            <img
+              src={l.src}
+              alt={l.seq === activeSeq ? product?.name?.[lang] || "" : ""}
+              decoding="async"
+              onLoad={(e) => handleLoad(e, l.seq)}
+              onError={(e) => { e.currentTarget.style.visibility = "hidden"; handleError(l); }}
+            />
+          </div>
+        ))}
+      </div>
+      {product && (
+        <button onClick={() => onOpen(product)} className="absolute bottom-5 sm:bottom-7 text-start px-5 py-4 w-[270px] max-w-[calc(100%-40px)] backdrop-blur"
+          style={{ [isRTL ? "right" : "left"]: 20, background: "rgba(246,241,232,0.94)", borderRadius: 2 }}>
+          <span key={activeSeq} className="mh-hero-caption block">
+            <span className="block text-[11px] font-semibold" style={{ color: THEME.gold, letterSpacing: isRTL ? 0 : "0.15em" }}>{categoryName || D.heroTagLabel[lang]}</span>
+            <span className="block text-[15px] my-0.5" style={{ color: THEME.ink }}>{product.name[lang]}</span>
+            <span className="block text-[13px]" style={{ color: THEME.ivoryDim }}>{product.mat[lang]} · {fmtPrice(product.price)}</span>
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 // عرض تقييم بالنجوم (نسبة مئوية جزئية، ليست فقط نجوم كاملة) — طبقتان: نجوم فارغة بالخلفية، نجوم
 // ذهبية ممتلئة فوقها مقصوصة بعرض يساوي (rating/5) — بدون أي مكتبة خارجية
 function StarRating({ value = 0, size = 13 }) {
@@ -6815,6 +6991,10 @@ export default function JewelryStore() {
         .dr-announce-fade { animation: dr-fade 0.5s ease; }
         /* ProductVisual ثابت على 1/1 — داخل .mh-fill يملأ الحاوية بأي نسبة */
         .mh-fill > div { aspect-ratio: auto !important; height: 100% !important; border-radius: 0 !important; }
+        .mh-hero-layer { position: absolute; inset: 0; background-size: cover; background-position: center; will-change: opacity; }
+        .mh-hero-layer img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .mh-hero-caption { animation: mhHeroCaption 1.2s ease-out both; }
+        @keyframes mhHeroCaption { from { opacity: 0; } to { opacity: 1; } }
         .mh-eyebrow { font-size: 12px; letter-spacing: .18em; color: ${THEME.gold}; font-weight: 600; text-transform: uppercase; }
         .mh-h2 { font-family: ${headingFont}; font-weight: 400; line-height: 1.2; font-size: clamp(2rem, 3.4vw, 2.75rem); color: ${THEME.ink}; margin-top: 6px; }
         .mh-link { font-size: 14px; border-bottom: 1px solid ${THEME.ink}; padding-bottom: 2px; color: ${THEME.ink}; }
@@ -6840,6 +7020,8 @@ export default function JewelryStore() {
         @media (prefers-reduced-motion: reduce) {
           .dr-card, .dr-product-img > div, .mh-cat .mh-cat-img { transition: none !important; }
           .dr-skel::after { animation: none !important; }
+          .mh-hero-layer { transition: none !important; }
+          .mh-hero-caption { animation: none !important; }
         }
         ::selection { background: ${THEME.gold}; color: #FFFFFF; }
       `}</style>
@@ -6995,21 +7177,7 @@ export default function JewelryStore() {
                 </div>
               </div>
               <div className="relative order-1 lg:order-none min-h-[380px] sm:min-h-[480px] lg:min-h-[640px] overflow-hidden" style={{ background: THEME.bgSoft }}>
-                {heroProduct ? (
-                  <>
-                    <div className="mh-fill absolute inset-0 cursor-pointer" onClick={() => openProduct(heroProduct)}>
-                      <ProductVisual product={heroProduct} variant="full" priority />
-                    </div>
-                    <button onClick={() => openProduct(heroProduct)} className="absolute bottom-5 sm:bottom-7 text-start px-5 py-4 max-w-[290px] backdrop-blur"
-                      style={{ [isRTL ? "right" : "left"]: 20, background: "rgba(246,241,232,0.94)", borderRadius: 2 }}>
-                      <span className="block text-[11px] font-semibold" style={{ color: THEME.gold, letterSpacing: "0.15em" }}>{D.heroTagLabel[lang]}</span>
-                      <span className="block text-[15px] my-0.5" style={{ color: THEME.ink }}>{heroProduct.name[lang]}</span>
-                      <span className="block text-[13px]" style={{ color: THEME.ivoryDim }}>{heroProduct.mat[lang]} · {fmtPrice(heroProduct.price)}</span>
-                    </button>
-                  </>
-                ) : (
-                  <div className="absolute inset-0 flex items-center justify-center"><Gemstone size={64} color={THEME.goldSoft} /></div>
-                )}
+                <HeroRotator products={products} categories={categories} lang={lang} isRTL={isRTL} fmtPrice={fmtPrice} onOpen={openProduct} />
               </div>
             </section>
 
