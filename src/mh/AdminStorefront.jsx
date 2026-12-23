@@ -1,17 +1,15 @@
-// تبويب "واجهة المتجر" و"طلبات التصميم" بلوحة الإدارة
-import React, { useEffect, useState } from "react";
+// تبويب "واجهة المتجر" بلوحة الإدارة
+import React, { useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import { THEME } from "./theme";
-import { T, COUNTRIES, localeFor } from "./strings";
+import { T } from "./strings";
 import { S } from "./text";
 import { normalizeStorefront, socialUrl, whatsappDigits, LANGS, SECTION_IDS, PAGE_IDS, TICKER_ROWS, DEFAULT_COINS } from "./config";
-import { LETTERING } from "./DesignStudio";
 
 const t = (ar, en, fr) => ({ ar, en, fr });
 export const A = {
   tab: t("واجهة المتجر", "Storefront", "Vitrine"),
-  tabDesigns: t("طلبات التصميم", "Design requests", "Demandes de création"),
   groups: { ticker: t("شريط الأسعار", "Price ticker", "Bandeau des cours"), hero: t("الواجهة الرئيسية", "Hero", "Bannière"), sections: t("أقسام الصفحة", "Page sections", "Sections"), contact: t("التواصل", "Contact", "Contact"), pages: t("السياسات والصفحات", "Policies and pages", "Politiques et pages") },
   save: t("حفظ", "Save", "Enregistrer"), saving: t("جارٍ الحفظ...", "Saving...", "Enregistrement..."),
   saved: t("تم الحفظ، والتغييرات ظاهرة بالموقع الآن.", "Saved. Changes are live on the site.", "Enregistré. Les changements sont en ligne."),
@@ -31,8 +29,6 @@ export const A = {
   whatsapp: t("رقم واتساب مع رمز البلد", "WhatsApp number with country code", "Numéro WhatsApp avec indicatif"), whatsappBad: t("رقم واتساب غير صحيح. اكتبه مع رمز البلد، مثل 961...", "Invalid WhatsApp number. Include the country code, e.g. 961...", "Numéro WhatsApp invalide."), socialBad: t("رابط إنستغرام أو تيك توك غير صحيح. اكتب اسم الحساب فقط.", "Invalid Instagram or TikTok. Enter just the account name.", "Compte Instagram ou TikTok invalide."),
   account: t("اسم الحساب", "account name", "nom du compte"), contactHint: t("ما تتركه فارغًا لا يظهر بالموقع.", "Anything left empty doesn't appear on the site.", "Un champ vide n'apparaît pas."),
   pagesHint: t("اكتب سياستك الفعلية. الصفحة الفارغة لا تظهر للزبائن (ما عدا الشحن: يعرض بلدان الشحن الحالية دائمًا).", "Write your actual policy. Empty pages stay hidden (except shipping, which always lists current countries).", "Une page vide reste masquée (sauf la livraison)."),
-  status: { new: t("جديد", "New", "Nouveau"), quoted: t("أُرسل السعر", "Quoted", "Devis envoyé"), done: t("مكتمل", "Done", "Terminé"), cancelled: t("ملغى", "Cancelled", "Annulé") },
-  none: t("لا توجد طلبات تصميم بعد.", "No design requests yet.", "Aucune demande."), loadFail: t("تعذّر تحميل الطلبات. إذا لم تشغّل ملف supabase_schema_part21.sql بعد، فشغّله أولًا.", "Couldn't load requests. If you haven't run supabase_schema_part21.sql yet, run it first.", "Chargement impossible. Exécutez d'abord supabase_schema_part21.sql."),
 };
 const LN = { ar: "العربية", en: "English", fr: "Français" };
 const ROW_LABEL = { "gold-oz": S.goldOz, "coins-gold": t("ليرات الذهب", "Gold coins", "Pièces d'or"), "silver-oz": S.silverOz, "coins-silver": t("ليرة الفضة", "Silver coin", "Pièce d'argent") };
@@ -113,39 +109,6 @@ export function AdminStorefront({ lang, config, onSaved, products }) {
         {msg && <p role="status" className="text-sm" style={{ color: msg.bad ? "#A3271F" : "#20734A" }}>{msg.text}</p>}
         <button onClick={save} disabled={saving} className="w-full py-3 text-sm dr-btn-gold disabled:opacity-60">{(saving ? A.saving : A.save)[lang]}</button>
       </div>
-    </div>
-  );
-}
-
-export function AdminDesignRequests({ lang }) {
-  const [rows, setRows] = useState(null);
-  const [err, setErr] = useState(false);
-  useEffect(() => {
-    supabase.from("design_requests").select("*").order("created_at", { ascending: false }).limit(200).then(({ data, error }) => { if (error) setErr(true); else setRows(data); });
-  }, []);
-  const setStatus = async (id, status) => {
-    const { data, error } = await supabase.from("design_requests").update({ status }).eq("id", id).select("id");
-    if (error || !data?.length) return window.alert(T.updateFailed[lang]);
-    setRows((r) => r.map((x) => (x.id === id ? { ...x, status } : x)));
-  };
-  if (err) return <p className="text-sm">{A.loadFail[lang]}</p>;
-  if (!rows) return null;
-  if (!rows.length) return <p className="text-sm">{A.none[lang]}</p>;
-  return (
-    <div className="max-w-3xl mx-auto space-y-4">
-      {rows.map((r) => (
-        <article key={r.id} className="p-4 flex flex-wrap gap-4" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
-          {/^data:image\/(jpeg|png|webp);base64,/.test(r.image || "") && <img src={r.image} alt="" style={{ width: 130, objectFit: "contain", alignSelf: "flex-start" }} />}
-          <div className="flex-1 text-sm space-y-1.5" style={{ minWidth: 220 }}>
-            <p dir="auto" style={{ fontSize: 22, fontFamily: LETTERING.find((x) => x.id === r.font)?.css }}>{r.engraving}</p>
-            <p>{S.pieces[r.piece]?.[lang]} · {S[r.metal]?.[lang]} {r.purity} · {S.dsFont[lang]}: {LETTERING.find((x) => x.id === r.font)?.name[lang] || "—"}</p>
-            {r.notes && <p style={{ whiteSpace: "pre-line" }}>{r.notes}</p>}
-            <p>{r.customer_name} · <a dir="ltr" href={"https://wa.me/" + r.customer_phone.replace(/\D/g, "")} target="_blank" rel="noopener noreferrer" style={{ color: THEME.gold, textDecoration: "underline" }}>{r.customer_phone}</a> · {COUNTRIES.find((c) => c.id === r.country)?.[lang]}</p>
-            <p style={{ color: THEME.ivoryDim }}>{new Date(r.created_at).toLocaleString(localeFor(lang), { dateStyle: "medium", timeStyle: "short" })}</p>
-          </div>
-          <select value={r.status} onChange={(e) => setStatus(r.id, e.target.value)} className="px-3 py-2 text-sm self-start" style={input}>{Object.keys(A.status).map((k) => <option key={k} value={k}>{A.status[k][lang]}</option>)}</select>
-        </article>
-      ))}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // إعدادات واجهة المتجر: تُدار من لوحة الإدارة (تبويب "واجهة المتجر") وتُحفظ بعمود
 // site_settings.storefront (part21). قبل إضافة العمود أو أول حفظ، تعمل القيم الافتراضية هنا.
 import { latinDigits } from "./strings";
+import { buildCatalog, compactCatalog } from "./studio/catalog";
 
 export const LANGS = ["ar", "en", "fr"];
 
@@ -90,5 +91,6 @@ export function normalizeStorefront(raw) {
     sections: Object.fromEntries(SECTION_IDS.map((id) => [id, bool(r.sections?.[id], true)])),
     contact: { whatsapp: str(c.whatsapp, 40), instagram: str(c.instagram, 200), tiktok: str(c.tiktok, 200) },
     pages: Object.fromEntries(PAGE_IDS.map((id) => [id, tri(r.pages?.[id])])),
+    studio: r.studio ? compactCatalog(buildCatalog(r.studio)) : {},
   };
 }

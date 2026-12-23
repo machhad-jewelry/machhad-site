@@ -22,7 +22,7 @@ import "./mh/store.css";
 const AdminReports = React.lazy(() => import("./AdminReports"));
 const DesignStudio = React.lazy(() => import("./mh/DesignStudio").then((m) => ({ default: m.DesignStudio })));
 const AdminStorefront = React.lazy(() => import("./mh/AdminStorefront").then((m) => ({ default: m.AdminStorefront })));
-const AdminDesignRequests = React.lazy(() => import("./mh/AdminStorefront").then((m) => ({ default: m.AdminDesignRequests })));
+const AdminStudio = React.lazy(() => import("./mh/AdminStudio").then((m) => ({ default: m.AdminStudio })));
 
 const formatInvoiceNumber = (n) => (n == null ? "—" : "INV-" + String(n).padStart(6, "0"));
 // مكتبة الـ PDF والشعار المضمّن يُحمَّلان فقط عند طلب فاتورة
@@ -2301,7 +2301,7 @@ function AdminSiteContent({ lang, heroTitle, setHeroTitle, storeInfo, setStoreIn
 
 const STORE_TABS = {
   storefront: { ar: "واجهة المتجر", en: "Storefront", fr: "Vitrine" },
-  designs: { ar: "طلبات التصميم", en: "Design requests", fr: "Demandes de création" },
+  designs: { ar: "استوديو التصميم", en: "Design studio", fr: "Studio de création" },
 };
 const POPUP_ADMIN_T = {
   tab: { ar: "النافذة التسويقية", en: "Marketing Pop-up", fr: "Pop-up marketing" },
@@ -5036,7 +5036,7 @@ export default function JewelryStore() {
   // ينقل التبويب الحالي لأول قسم مسموح فيه إذا كان المشرف مش صاحب صلاحية على التبويب الحالي
   useEffect(() => {
     if (!permissionsLoaded) return;
-    if (!myPermissions.includes({ marketing: "content", storefront: "content", designs: "sales" }[adminTab] || adminTab)) {
+    if (!(adminTab === "designs" ? ["sales", "content"] : [{ marketing: "content", storefront: "content" }[adminTab] || adminTab]).some((p) => myPermissions.includes(p))) {
       setAdminTab(myPermissions[0] || "add");
     }
   }, [permissionsLoaded, myPermissions]);
@@ -5435,12 +5435,12 @@ export default function JewelryStore() {
               { id: "content", label: T.tabSiteContent[lang], Icon: Type },
               { id: "marketing", perm: "content", label: POPUP_ADMIN_T.tab[lang], Icon: Gift },
               { id: "storefront", perm: "content", label: STORE_TABS.storefront[lang], Icon: LayoutGrid },
-              { id: "designs", perm: "sales", label: STORE_TABS.designs[lang], Icon: Sparkles },
+              { id: "designs", any: ["sales", "content"], label: STORE_TABS.designs[lang], Icon: Sparkles },
               { id: "invoices", label: T.tabInvoiceRecipients[lang], Icon: Mail },
               { id: "customers", label: T.tabCustomers[lang], Icon: Contact },
               { id: "pos", label: T.tabPos[lang], Icon: Store },
             ]
-              .filter((t) => myPermissions.includes(t.perm || t.id))
+              .filter((t) => (t.any || [t.perm || t.id]).some((p) => myPermissions.includes(p)))
               .concat(isSuperAdmin ? [{ id: "admins", label: T.tabAdmins[lang], Icon: Shield }] : [])
               .map(({ id, label, Icon }) => (
               <button
@@ -5552,7 +5552,7 @@ export default function JewelryStore() {
           )}
           {(adminTab === "storefront" || adminTab === "designs") && (
             <React.Suspense fallback={null}>
-              {adminTab === "designs" ? <AdminDesignRequests lang={lang} /> : !dataLoading && <AdminStorefront lang={lang} config={storefront} onSaved={setStorefront} products={products} />}
+              {dataLoading ? null : adminTab === "designs" ? <AdminStudio lang={lang} config={storefront.studio} onSaved={setStorefront} normalize={normalizeStorefront} canEdit={myPermissions.includes("content")} canRequests={myPermissions.includes("sales")} /> : <AdminStorefront lang={lang} config={storefront} onSaved={setStorefront} products={products} />}
             </React.Suspense>
           )}
           {adminTab === "content" && (
@@ -5787,7 +5787,7 @@ export default function JewelryStore() {
       {overlayIs("info") && S.pages[overlay.arg] && <InfoSheet id={overlay.arg} lang={lang} pages={storefront.pages} onClose={nav.close} />}
       {overlayIs("search") && <SearchPanel lang={lang} products={shopList} cats={activeCats} query={searchQuery} setQuery={setSearchQuery} recent={recentSearches} clearRecent={clearRecentSearches} commit={commitSearch} fmtPrice={fmtPrice}
         onOpen={openProduct} onCategory={goShop} onStone={(stone) => goShop("all", { stone })} onClose={() => { setSearchQuery(""); nav.close(); }} />}
-      {overlayIs("studio") && <React.Suspense fallback={null}><DesignStudio lang={lang} profile={customerProfile} whatsapp={whatsapp} initialText={overlay.arg || ""} onClose={nav.close} onAi={() => nav.swap(session ? "ai" : "account")} /></React.Suspense>}
+      {overlayIs("studio") && <React.Suspense fallback={null}><DesignStudio lang={lang} profile={customerProfile} whatsapp={whatsapp} initialText={overlay.arg || ""} config={storefront.studio} onClose={nav.close} onAi={() => nav.swap(session ? "ai" : "account")} /></React.Suspense>}
       {toast && <div className="mh-toast" role="status" key={toast.key}>{(toast.ok ? S.added : S.allInCart)[lang]}{!cartOpen && <button onClick={() => { setToast(null); nav.open("cart"); }}>{S.viewCart[lang]}</button>}</div>}
 
       {favoritesOpen && (
