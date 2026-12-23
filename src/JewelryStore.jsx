@@ -21,6 +21,7 @@ import "./mh/store.css";
 
 const AdminReports = React.lazy(() => import("./AdminReports"));
 const DesignStudio = React.lazy(() => import("./mh/DesignStudio").then((m) => ({ default: m.DesignStudio })));
+const DesignReview = React.lazy(() => import("./mh/DesignStudio").then((m) => ({ default: m.DesignReview })));
 const AdminStorefront = React.lazy(() => import("./mh/AdminStorefront").then((m) => ({ default: m.AdminStorefront })));
 const AdminStudio = React.lazy(() => import("./mh/AdminStudio").then((m) => ({ default: m.AdminStudio })));
 
@@ -5192,7 +5193,24 @@ export default function JewelryStore() {
   const setFilters = (patch) => { if ("ship" in patch) setCurrency(COUNTRY_CURRENCY[patch.ship] || "USD"); nav.patchFilters(patch); };
   const clearFilters = () => nav.patchFilters({ ...EMPTY_FILTERS, sort: filters.sort });
   const goSection = (id) => { if (route.product) nav.go({}, { scroll: id }); else document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
-  const openStudio = (text = "") => nav.open("studio", text);
+  const openStudio = (text = "") => { studioLink.current = null; nav.open("studio", text); };
+  // روابط الاستوديو: تصميم مشترك (#design=) أو موافقة على طلب (#review=). تُقرأ مرة واحدة ثم تُحذف من العنوان
+  const studioLink = useRef(null), firstHash = useRef(window.location.hash); // التنقّل يعيد كتابة العنوان قبل القراءة
+  useEffect(() => {
+    if (IS_ADMIN_DOMAIN || dataLoading || !productsReady) return;
+    const read = async () => {
+      const m = /^#(design|review)=([A-Za-z0-9_-]+)$/.exec(firstHash.current || window.location.hash);
+      firstHash.current = "";
+      if (!m) return;
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      if (m[1] === "review") { if (/^[0-9a-f-]{36}$/.test(m[2])) nav.open("review", m[2]); return; }
+      const design = (await import("./mh/studio/describe")).readShare(m[2]);
+      if (design) { studioLink.current = design; nav.open("studio", ""); }
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, [dataLoading, productsReady]);
 
   const favoriteProducts = useMemo(
     () => products.filter((p) => favorites.has(p.id)),
@@ -5787,7 +5805,8 @@ export default function JewelryStore() {
       {overlayIs("info") && S.pages[overlay.arg] && <InfoSheet id={overlay.arg} lang={lang} pages={storefront.pages} onClose={nav.close} />}
       {overlayIs("search") && <SearchPanel lang={lang} products={shopList} cats={activeCats} query={searchQuery} setQuery={setSearchQuery} recent={recentSearches} clearRecent={clearRecentSearches} commit={commitSearch} fmtPrice={fmtPrice}
         onOpen={openProduct} onCategory={goShop} onStone={(stone) => goShop("all", { stone })} onClose={() => { setSearchQuery(""); nav.close(); }} />}
-      {overlayIs("studio") && <React.Suspense fallback={null}><DesignStudio lang={lang} profile={customerProfile} whatsapp={whatsapp} initialText={overlay.arg || ""} config={storefront.studio} onClose={nav.close} onAi={() => nav.swap(session ? "ai" : "account")} /></React.Suspense>}
+      {overlayIs("review") && <React.Suspense fallback={null}><DesignReview lang={lang} token={overlay.arg} onClose={nav.close} /></React.Suspense>}
+      {overlayIs("studio") && <React.Suspense fallback={null}><DesignStudio lang={lang} profile={customerProfile} whatsapp={whatsapp} initialText={overlay.arg || ""} shared={studioLink.current} config={storefront.studio} onClose={nav.close} onAi={() => nav.swap(session ? "ai" : "account")} /></React.Suspense>}
       {toast && <div className="mh-toast" role="status" key={toast.key}>{(toast.ok ? S.added : S.allInCart)[lang]}{!cartOpen && <button onClick={() => { setToast(null); nav.open("cart"); }}>{S.viewCart[lang]}</button>}</div>}
 
       {favoritesOpen && (

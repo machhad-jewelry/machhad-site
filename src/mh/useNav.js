@@ -30,7 +30,9 @@ export function useNav({ enabled, ready, lang, findProduct }) {
     const onScroll = () => { if (history.state?.k === shownKey) pos.current[shownKey] = window.scrollY; };
     const save = () => { try { sessionStorage.setItem(STORE, JSON.stringify(pos.current)); } catch { /* متابعة */ } };
     const onPop = () => {
-      const st = history.state || {};
+      // رابط داخلي (#...) يفتح صفحة سجلّ بلا حالة: نعطيها مفتاحًا ونُبقي العنوان كما هو
+      if (!history.state?.k) { const k = newKey(); pos.current[k] = window.scrollY; history.replaceState({ k }, "", location.href); }
+      const st = history.state;
       closing.current = false;
       setOverlay(st.ov ? { name: st.ov, arg: st.arg } : null);
       if (st.k === shownKey) history.replaceState(st, "", urlOf(live.current.route)); // فلاتر تغيّرت والنافذة مفتوحة
