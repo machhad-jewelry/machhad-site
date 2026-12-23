@@ -94,7 +94,7 @@ begin
 
   return v_invoice_number;
 end;
-$ language plpgsql security definer set search_path = public, pg_temp;
+$$ language plpgsql security definer set search_path = public, pg_temp;
 
 revoke execute on function place_order(text, text, text, text, text, jsonb) from public;
 revoke execute on function place_order(text, text, text, text, text, jsonb) from anon;
