@@ -1,4 +1,4 @@
-// Supabase Edge Function: يولّد بيانات صنف كاملة من وصف نصي مختصر عبر Claude API — الاسم/الخامة/الوصف
+// Supabase Edge Function: يولّد بيانات صنف كاملة من وصف نصي مختصر عبر Claude (وGemini بديلًا تلقائيًا) — الاسم/الخامة/الوصف
 // بثلاث لغات، والتصنيف واللون، وأيضًا أي تفاصيل بيع صريحة يذكرها المستخدم بالوصف (طريقة البيع، السعر،
 // التكلفة، الوزن والمعدن، المندوب، بلدان التوفر) إذا ذكرها — وإلا تُترك فارغة ليعبّيها المستخدم يدويًا.
 // المفتاح محمي هون فقط (متغير بيئة خادمي)، وما يوصل للمتصفح أبدًا.
@@ -53,6 +53,50 @@ const OUTPUT_SCHEMA = {
   additionalProperties: false,
 };
 
+// نسأل Claude أولًا؛ وإن رُفض مفتاحه أو تعطّلت الخدمة ننتقل تلقائيًا إلى Gemini بالمفتاح المحفوظ بالمشروع نفسه.
+// ترجع كائن JSON مطابقًا لـ OUTPUT_SCHEMA. "declined" تعني أن النموذج رفض الطلب نفسه.
+const GEMINI_MODELS = ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+
+async function askAi(claude: Record<string, unknown>, system: string, text: string): Promise<any> {
+  const failures: string[] = [];
+  const claudeKey = Deno.env.get("ANTHROPIC_API_KEY")?.trim();
+  if (claudeKey) {
+    try {
+      const response: any = await new Anthropic({ apiKey: claudeKey, maxRetries: 1 }).messages.create({
+        ...claude, system, messages: [{ role: "user", content: text }],
+      } as any);
+      if (response.stop_reason === "refusal") throw new Error("declined");
+      return JSON.parse(response.content.find((b: any) => b.type === "text").text);
+    } catch (err) {
+      if (err instanceof Error && err.message === "declined") throw err;
+      failures.push(`claude ${(err as any)?.status ?? String(err).slice(0, 80)}`);
+    }
+  }
+  const geminiKey = Deno.env.get("GEMINI_API_KEY")?.trim();
+  for (const model of geminiKey ? GEMINI_MODELS : []) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": geminiKey!, "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(40000),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: "user", parts: [{ text }] }],
+          generationConfig: { responseMimeType: "application/json", responseJsonSchema: OUTPUT_SCHEMA, maxOutputTokens: 8192 },
+        }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(`${res.status} ${body?.error?.message ?? ""}`.slice(0, 160));
+      const out = (body?.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? "").join("");
+      return JSON.parse(out);
+    } catch (err) {
+      failures.push(`${model} ${String(err).slice(0, 180)}`);
+    }
+  }
+  console.error("AI unavailable:", failures.join(" | "));
+  throw new Error(`AI unavailable — ${failures.join(" | ") || "no API key configured"}`);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -76,18 +120,13 @@ Deno.serve(async (req) => {
       throw new Error("description is required");
     }
 
-    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
-    if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not configured");
-
-    const anthropic = new Anthropic({ apiKey: ANTHROPIC_API_KEY });
-
     const categoryList = (categories ?? [])
       .map((c: any) => `- ${c.id}: ${c.name?.ar ?? ""} / ${c.name?.en ?? ""} / ${c.name?.fr ?? ""}`)
       .join("\n");
     const repList = (reps ?? []).length ? (reps as string[]).join(", ") : "(no reps provided)";
     const countryList = COUNTRIES.map((c) => `- ${c.id}: ${c.ar} / ${c.en} / ${c.fr}`).join("\n");
 
-    const response = await anthropic.messages.create({
+    const claude = {
       model: "claude-opus-5",
       max_tokens: 2048,
       thinking: { type: "disabled" },
@@ -95,7 +134,8 @@ Deno.serve(async (req) => {
         effort: "medium",
         format: { type: "json_schema", schema: OUTPUT_SCHEMA },
       },
-      system:
+    };
+    const system =
         "أنت مساعد لمتجر مجوهرات اسمه \"مشهد\" (Machhad) متخصص بالمجوهرات الفضية والعقيق اليماني المصنوعة يدويًا. " +
         "مهمتك تحويل وصف مختصر أو غير منظم يكتبه أو يمليه صوتيًا صاحب المتجر (وممكن يكون بالعربي أو الإنجليزي أو الفرنسي، وممكن يكون مقتضبًا جدًا) " +
         "إلى بيانات صنف كاملة ومصقولة بثلاث لغات (عربي، إنجليزي، فرنسي).\n\n" +
@@ -116,18 +156,9 @@ Deno.serve(async (req) => {
         repList +
         ".\n" +
         "- countries: قائمة بمعرّفات (id) بلدان التوفر المذكورة صراحة بالوصف فقط، من القائمة التالية، وإلا مصفوفة فارغة []:\n" +
-        countryList,
-      messages: [{ role: "user", content: description }],
-    });
+        countryList;
 
-    if (response.stop_reason === "refusal") {
-      throw new Error("Generation was declined — try rephrasing the description");
-    }
-
-    const textBlock = response.content.find((b: any) => b.type === "text") as any;
-    if (!textBlock) throw new Error("No structured output returned");
-
-    const parsed = JSON.parse(textBlock.text);
+    const parsed = await askAi(claude, system, description);
 
     return new Response(JSON.stringify(parsed), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -1,4 +1,4 @@
-// Supabase Edge Function: يترجم اسم قصير (مثل اسم تصنيف) من العربية إلى الإنجليزية والفرنسية عبر Claude API —
+// Supabase Edge Function: يترجم اسم قصير (مثل اسم تصنيف) من العربية إلى الإنجليزية والفرنسية عبر Claude (وGemini بديلًا تلقائيًا) —
 // المفتاح محمي هون فقط (متغير بيئة خادمي)، وما يوصل للمتصفح أبدًا.
 // أمان: نتحقق إنه المتصل مشرف يملك صلاحية 'categories' قبل استدعاء الذكاء الاصطناعي (يمنع استهلاك الحصة من متصل غير مخوّل)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -18,6 +18,50 @@ const OUTPUT_SCHEMA = {
   required: ["name_en", "name_fr"],
   additionalProperties: false,
 };
+
+// نسأل Claude أولًا؛ وإن رُفض مفتاحه أو تعطّلت الخدمة ننتقل تلقائيًا إلى Gemini بالمفتاح المحفوظ بالمشروع نفسه.
+// ترجع كائن JSON مطابقًا لـ OUTPUT_SCHEMA. "declined" تعني أن النموذج رفض الطلب نفسه.
+const GEMINI_MODELS = ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+
+async function askAi(claude: Record<string, unknown>, system: string, text: string): Promise<any> {
+  const failures: string[] = [];
+  const claudeKey = Deno.env.get("ANTHROPIC_API_KEY")?.trim();
+  if (claudeKey) {
+    try {
+      const response: any = await new Anthropic({ apiKey: claudeKey, maxRetries: 1 }).messages.create({
+        ...claude, system, messages: [{ role: "user", content: text }],
+      } as any);
+      if (response.stop_reason === "refusal") throw new Error("declined");
+      return JSON.parse(response.content.find((b: any) => b.type === "text").text);
+    } catch (err) {
+      if (err instanceof Error && err.message === "declined") throw err;
+      failures.push(`claude ${(err as any)?.status ?? String(err).slice(0, 80)}`);
+    }
+  }
+  const geminiKey = Deno.env.get("GEMINI_API_KEY")?.trim();
+  for (const model of geminiKey ? GEMINI_MODELS : []) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": geminiKey!, "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(40000),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: "user", parts: [{ text }] }],
+          generationConfig: { responseMimeType: "application/json", responseJsonSchema: OUTPUT_SCHEMA, maxOutputTokens: 8192 },
+        }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(`${res.status} ${body?.error?.message ?? ""}`.slice(0, 160));
+      const out = (body?.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? "").join("");
+      return JSON.parse(out);
+    } catch (err) {
+      failures.push(`${model} ${String(err).slice(0, 180)}`);
+    }
+  }
+  console.error("AI unavailable:", failures.join(" | "));
+  throw new Error(`AI unavailable — ${failures.join(" | ") || "no API key configured"}`);
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -42,10 +86,12 @@ Deno.serve(async (req) => {
       throw new Error("text is required");
     }
 
-    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
-    if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not configured");
-
-    const anthropic = new Anthropic({ apiKey: ANTHROPIC_API_KEY });
+    const claude = {
+      model: "claude-sonnet-5",
+      max_tokens: 256,
+      thinking: { type: "disabled" },
+      output_config: { format: { type: "json_schema", schema: OUTPUT_SCHEMA } },
+    };
     const isArabic = (s: unknown) => typeof s === "string" && /[؀-ۿ]/.test(s);
     const system =
       "You translate a short jewelry-store category name from Arabic into English and French — including " +
@@ -66,25 +112,7 @@ Deno.serve(async (req) => {
           : `Translate this Arabic jewelry-category name to English and French: "${text.trim()}". ` +
             "Do not repeat the Arabic — give your best real English and French words for it.";
 
-      const response = await anthropic.messages.create({
-        model: "claude-sonnet-5",
-        max_tokens: 256,
-        thinking: { type: "disabled" },
-        output_config: {
-          format: { type: "json_schema", schema: OUTPUT_SCHEMA },
-        },
-        system,
-        messages: [{ role: "user", content: userMsg }],
-      });
-
-      if (response.stop_reason === "refusal") {
-        throw new Error("Translation was declined");
-      }
-
-      const textBlock = response.content.find((b: any) => b.type === "text") as any;
-      if (!textBlock) continue;
-
-      const parsed = JSON.parse(textBlock.text);
+      const parsed = await askAi(claude, system, userMsg);
       lastResult = parsed;
 
       if (!isArabic(parsed.name_en) && !isArabic(parsed.name_fr)) {
