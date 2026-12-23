@@ -294,7 +294,7 @@ export const T = {
   tabAdmins: { ar: "المشرفون", en: "Admins", fr: "Administrateurs" },
   addAdmin: { ar: "إضافة مشرف", en: "Add Admin", fr: "Ajouter un Administrateur" },
   adminEmailPlaceholder: { ar: "البريد الإلكتروني للمشرف", en: "Admin email", fr: "E-mail de l'administrateur" },
-  adminPasswordPlaceholder: { ar: "كلمة السر (6 أحرف على الأقل)", en: "Password (6+ characters)", fr: "Mot de passe (6+ caractères)" },
+  adminPasswordPlaceholder: { ar: "كلمة السر (10 أحرف على الأقل)", en: "Password (10+ characters)", fr: "Mot de passe (10+ caractères)" },
   permissionsLabel: { ar: "الصلاحيات", en: "Permissions", fr: "Permissions" },
   noPermissions: { ar: "بدون صلاحيات", en: "No permissions", fr: "Aucune permission" },
   adminAdded: { ar: "تمت إضافة المشرف", en: "Admin added", fr: "Administrateur ajouté" },

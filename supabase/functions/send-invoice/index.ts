@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     }
 
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-    const OWNER_EMAIL = Deno.env.get("OWNER_EMAIL") ?? "rachad.fakouri@gmail.com";
+    const OWNER_EMAIL = Deno.env.get("OWNER_EMAIL") ?? "";
     if (!RESEND_API_KEY) throw new Error("RESEND_API_KEY is not configured");
 
     // عميل بصلاحية الخادم الكاملة — يتجاوز RLS عمدًا حتى يقدر يقرأ الطلب،
@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
     // 2026-12-12: الوظيفة كانت تقبل أي متصل بالمفتاح العام. الآن: صاحب الطلب نفسه فقط (الزبون
     // المسجّل اللي أنشأه)، أو مشرف عنده صلاحية المبيعات/نقطة البيع.
     const authHeader = req.headers.get("Authorization") ?? "";
-    const jwt = authHeader.replace(/^Bearers+/i, "");
+    const jwt = authHeader.replace(/^Bearer\s+/i, "");
     const { data: userData } = jwt ? await supabaseAdmin.auth.getUser(jwt) : { data: { user: null } };
     const caller = userData?.user;
     if (!caller) throw new Error("Forbidden");

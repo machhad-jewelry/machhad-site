@@ -4,7 +4,7 @@
   "description": "لوحة إدارة متجر مشهد ونقطة البيع",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/",
+  "start_url": "/admin",
   "scope": "/",
   "id": "/",
   "display": "standalone",
@@ -20,7 +20,7 @@
     {
       "name": "نقطة البيع",
       "short_name": "POS",
-      "url": "/?tab=pos",
+      "url": "/admin?tab=pos",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]

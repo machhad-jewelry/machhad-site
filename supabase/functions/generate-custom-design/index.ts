@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
     );
 
     // هوية المتصل: لازم جلسة مستخدم حقيقية — المفتاح العام وحده ما بيرجّع user
-    const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearers+/i, "");
+    const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     const { data: userData } = jwt ? await supabaseAdmin.auth.getUser(jwt) : { data: { user: null } };
     const user = userData?.user;
     if (!user) throw new PublicError("login_required", 401);

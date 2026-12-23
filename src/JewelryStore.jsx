@@ -19,11 +19,13 @@ import { ProductPage } from "./mh/ProductPage";
 import { Splash, Header, MobileNav, MenuSheet, TrustStrip, CategoryTiles, EditTabs, GenderDuo, Shop, FilterSheet, StoneRow, OfferBanner, Gifts, MakeYours, Story, Reviews, InfoSheet, Footer, SearchPanel } from "./mh/Home";
 import "./mh/store.css";
 
-const AdminReports = React.lazy(() => import("./AdminReports"));
+// __ADMIN__ ثابت وقت البناء (vite.config.js): بناء المتجر false فيُحذف منه كل كود الإدارة
+const AdminReports = __ADMIN__ ? React.lazy(() => import("./AdminReports")) : null;
 const DesignStudio = React.lazy(() => import("./mh/DesignStudio").then((m) => ({ default: m.DesignStudio })));
 const DesignReview = React.lazy(() => import("./mh/DesignStudio").then((m) => ({ default: m.DesignReview })));
-const AdminStorefront = React.lazy(() => import("./mh/AdminStorefront").then((m) => ({ default: m.AdminStorefront })));
-const AdminStudio = React.lazy(() => import("./mh/AdminStudio").then((m) => ({ default: m.AdminStudio })));
+const AdminStorefront = __ADMIN__ ? React.lazy(() => import("./mh/AdminStorefront").then((m) => ({ default: m.AdminStorefront }))) : null;
+const AdminStudio = __ADMIN__ ? React.lazy(() => import("./mh/AdminStudio").then((m) => ({ default: m.AdminStudio }))) : null;
+const AdminSecurity = __ADMIN__ ? React.lazy(() => import("./admin/AdminSecurity").then((m) => ({ default: m.AdminSecurity }))) : null;
 
 const formatInvoiceNumber = (n) => (n == null ? "—" : "INV-" + String(n).padStart(6, "0"));
 // مكتبة الـ PDF والشعار المضمّن يُحمَّلان فقط عند طلب فاتورة
@@ -32,15 +34,7 @@ async function downloadInvoicePdf(args) {
   return run({ ...args, logoSrc: LOGO_SRC });
 }
 
-// دومين مخصص للإدارة فقط — المتجر العام ما بيعرض أي رابط أو مدخل للوحة الإدارة إطلاقًا
-const ADMIN_HOSTNAMES = ["machhadjewelry.site", "www.machhadjewelry.site"];
-const IS_ADMIN_DOMAIN =
-  typeof window !== "undefined" &&
-  (ADMIN_HOSTNAMES.includes(window.location.hostname) ||
-    new URLSearchParams(window.location.search).get("admin") === "1");
-
-// المشرف الأعلى (صاحب المتجر) — الوحيد يلي يقدر يضيف/يحذف مشرفين آخرين ويملك كل الصلاحيات دايمًا
-const SUPER_ADMIN_EMAIL = "rachad.fakouri@gmail.com";
+const IS_ADMIN_DOMAIN = __ADMIN__;
 // معرّفات الأقسام القابلة لمنح صلاحية عليها لمشرف محدود (تطابق أقسام لوحة الإدارة)
 const ADMIN_PERMISSION_IDS = ["add", "manage", "sales", "reports", "rates", "inventory", "metals", "metalRates", "reps", "categories", "content", "invoices", "customers", "pos"];
 const ADMIN_PERMISSION_LABEL_KEYS = {
@@ -107,7 +101,7 @@ function computeWeightPrice(product, rates) {
   return Math.round(product.weightGrams * rate * 100) / 100;
 }
 
-const DEFAULT_REPS = ["محمود", "رشاد", "جميل"];
+const DEFAULT_REPS = [];
 const DEFAULT_CATEGORIES = [
   { id: "rings", name: { ar: "خواتم", en: "Rings", fr: "Bagues" } },
   { id: "necklaces", name: { ar: "قلائد", en: "Necklaces", fr: "Colliers" } },
@@ -1858,6 +1852,68 @@ function AdminCategories({ lang, categories, setCategories, products }) {
   );
 }
 
+const SECURITY_TAB = { ar: "الأمان", en: "Security", fr: "Sécurité" };
+const RESET_MFA = { ar: "إعادة ضبط التحقق الثنائي", en: "Reset two-step verification", fr: "Réinitialiser la double authentification" };
+const RESET_MFA_Q = { ar: "سيخرج هذا الموظف من كل الأجهزة ويربط هاتفًا جديدًا. متابعة؟", en: "This person will be signed out everywhere and will link a new phone. Continue?", fr: "Cette personne sera déconnectée partout et devra lier un nouveau téléphone. Continuer ?" };
+const PASS_MIN = { ar: "أدخل بريدًا صحيحًا وكلمة مرور من 10 أحرف على الأقل.", en: "Enter a valid email and a password of at least 10 characters.", fr: "Saisissez un e-mail valide et un mot de passe d'au moins 10 caractères." };
+const STAFF_PASS = {
+  open: { ar: "تغيير كلمة المرور", en: "Change password", fr: "Changer le mot de passe" },
+  field: { ar: "كلمة المرور الجديدة", en: "New password", fr: "Nouveau mot de passe" },
+  hint: { ar: "10 أحرف على الأقل. بعد الحفظ يخرج هذا المستخدم من كل أجهزته ويدخل بالكلمة الجديدة.", en: "At least 10 characters. After saving, this user is signed out everywhere and signs in with the new password.", fr: "Au moins 10 caractères. Après l'enregistrement, cette personne est déconnectée partout et se connecte avec le nouveau mot de passe." },
+  short: { ar: "كلمة المرور يجب أن تكون 10 أحرف على الأقل.", en: "The password must be at least 10 characters.", fr: "Le mot de passe doit contenir au moins 10 caractères." },
+  long: { ar: "كلمة المرور طويلة جدًا. اختر كلمة أقصر.", en: "The password is too long. Choose a shorter one.", fr: "Le mot de passe est trop long. Choisissez-en un plus court." },
+  show: { ar: "إظهار", en: "Show", fr: "Afficher" },
+  hide: { ar: "إخفاء", en: "Hide", fr: "Masquer" },
+  done: { ar: "تغيّرت كلمة المرور لـ ", en: "Password changed for ", fr: "Mot de passe modifié pour " },
+  partial: { ar: "تغيّرت كلمة المرور، لكن تعذّر إخراج المستخدم من أجهزته. ألغِ جلساته من قسم الأمان.", en: "The password was changed, but this user could not be signed out. Revoke their sessions in the Security tab.", fr: "Le mot de passe a été modifié, mais la déconnexion a échoué. Révoquez ses sessions dans l'onglet Sécurité." },
+  fail: { ar: "لم يؤكّد الخادم تغيير كلمة المرور. حاول مرة أخرى.", en: "The server did not confirm the password change. Try again.", fr: "Le serveur n'a pas confirmé la modification. Réessayez." },
+};
+
+function StaffPasswordForm({ lang, user, onClose, onDone }) {
+  const [value, setValue] = useState("");
+  const [shown, setShown] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  const save = async (e) => {
+    e.preventDefault();
+    if (value.length < 10) return setErr(STAFF_PASS.short[lang]);
+    if (new TextEncoder().encode(value).length > 72) return setErr(STAFF_PASS.long[lang]);
+    setBusy(true);
+    setErr("");
+    const { data, error } = await supabase.functions.invoke("manage-admin", { body: { action: "set_password", id: user.id, password: value } });
+    setBusy(false);
+    if (error || !data?.ok) return setErr(STAFF_PASS.fail[lang]);
+    onDone(data.signed_out ? STAFF_PASS.done[lang] + user.email : STAFF_PASS.partial[lang]);
+  };
+
+  return (
+    <form onSubmit={save} className="mt-3 pt-3" style={{ borderTop: `1px solid ${THEME.surfaceLine}` }}>
+      <label htmlFor={`pw-${user.id}`} className="block text-xs mb-1" style={{ color: THEME.ivoryDim }}>{STAFF_PASS.field[lang]}</label>
+      <div className="flex gap-2">
+        <input
+          id={`pw-${user.id}`}
+          type={shown ? "text" : "password"}
+          dir="ltr"
+          autoFocus
+          autoComplete="new-password"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="flex-1 min-w-0 px-3 py-2 rounded-lg text-sm"
+          style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory }}
+        />
+        <button type="button" onClick={() => setShown((s) => !s)} className="text-xs px-3 py-1.5 rounded-lg border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{STAFF_PASS[shown ? "hide" : "show"][lang]}</button>
+      </div>
+      <p className="text-xs mt-2" style={{ color: THEME.ivoryDim }}>{STAFF_PASS.hint[lang]}</p>
+      {err && <p role="alert" className="text-xs mt-2" style={{ color: THEME.goldSoft }}>{err}</p>}
+      <div className="flex gap-2 mt-3">
+        <button type="submit" disabled={busy} className="text-xs px-3 py-1.5 rounded-lg dr-btn-gold" style={busy ? { opacity: 0.6 } : undefined}>{T.saveChanges[lang]}</button>
+        <button type="button" disabled={busy} onClick={onClose} className="text-xs px-3 py-1.5 rounded-lg border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.confirmCancel[lang]}</button>
+      </div>
+    </form>
+  );
+}
+
 function AdminUsers({ lang }) {
   const [admins, setAdmins] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1865,6 +1921,7 @@ function AdminUsers({ lang }) {
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editPermissions, setEditPermissions] = useState([]);
+  const [passId, setPassId] = useState(null);
   const [confirmId, setConfirmId] = useState(null);
   const [msg, setMsg] = useState("");
 
@@ -1886,8 +1943,8 @@ function AdminUsers({ lang }) {
 
   const addAdmin = async () => {
     const email = form.email.trim();
-    if (!email || form.password.length < 6) {
-      setMsg(T.adminFormInvalid[lang]);
+    if (!email || form.password.length < 10) {
+      setMsg(PASS_MIN[lang]);
       return;
     }
     setBusy(true);
@@ -1902,6 +1959,12 @@ function AdminUsers({ lang }) {
     setAdmins((prev) => [...prev, { id: data.id, email, permissions: form.permissions, created_at: new Date().toISOString() }]);
     setForm({ email: "", password: "", permissions: [] });
     setMsg(T.adminAdded[lang]);
+  };
+
+  const resetMfa = async (id) => {
+    if (!window.confirm(RESET_MFA_Q[lang])) return;
+    const { data, error } = await supabase.rpc("admin_staff_mfa_reset", { p_user: id });
+    setMsg(error || !data ? T.adminError[lang] : T.adminUpdated[lang]);
   };
 
   const startEdit = (a) => {
@@ -1978,7 +2041,7 @@ function AdminUsers({ lang }) {
             <div key={a.id} className="p-3 rounded-lg" style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}>
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-sm" style={{ color: THEME.ivory }}>{a.email}</span>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {editingId === a.id ? (
                     <>
                       <button onClick={() => savePermissions(a.id)} className="text-xs px-3 py-1.5 rounded-lg dr-btn-gold">{T.saveChanges[lang]}</button>
@@ -1992,6 +2055,8 @@ function AdminUsers({ lang }) {
                     </>
                   ) : (
                     <>
+                      <button onClick={() => { setMsg(""); setPassId(passId === a.id ? null : a.id); }} aria-expanded={passId === a.id} className="text-xs px-3 py-1.5 rounded-lg border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{STAFF_PASS.open[lang]}</button>
+                      <button onClick={() => resetMfa(a.id)} className="text-xs px-3 py-1.5 rounded-lg border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{RESET_MFA[lang]}</button>
                       <button onClick={() => startEdit(a)} className="text-xs px-3 py-1.5 rounded-lg border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.editProduct[lang]}</button>
                       <button onClick={() => setConfirmId(a.id)} className="text-xs px-3 py-1.5 rounded-lg border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.deleteProduct[lang]}</button>
                     </>
@@ -2022,6 +2087,9 @@ function AdminUsers({ lang }) {
                     ))
                   : <span className="text-[11px]" style={{ color: THEME.ivoryDim, opacity: 0.6 }}>{T.noPermissions[lang]}</span>}
               </div>
+              {passId === a.id && (
+                <StaffPasswordForm lang={lang} user={a} onClose={() => setPassId(null)} onDone={(m) => { setPassId(null); setMsg(m); }} />
+              )}
             </div>
           ))}
         </div>
@@ -4774,7 +4842,8 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
   );
 }
 
-export default function JewelryStore() {
+// admin: جواب الخادم admin_me() — يمرّره admin/main.jsx بعد التحقق، وغير موجود بالمتجر
+export default function JewelryStore({ admin, onSignOut }) {
   const [lang, setLang] = useState(() => {
     const fromUrl = new URLSearchParams(window.location.search).get("lang");
     let saved = null;
@@ -4877,7 +4946,6 @@ export default function JewelryStore() {
   const [stockError, setStockError] = useState(false);
   const [countryError, setCountryError] = useState(false);
   const [rateLimitError, setRateLimitError] = useState(false);
-  const [adminView, setAdminView] = useState(IS_ADMIN_DOMAIN ? "login" : null); // null | "login" | "dashboard"
   // اختصار أيقونة التطبيق (مثلًا /?tab=pos) يفتح مباشرة على التبويب المطلوب؛ لو المشرف ما عنده
   // صلاحيته، الـ effect تحت بيحوّله تلقائيًا لأول تبويب مسموح
   const [adminTab, setAdminTab] = useState(() => {
@@ -4889,21 +4957,15 @@ export default function JewelryStore() {
   const [reps, setReps] = useState(DEFAULT_REPS);
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [session, setSession] = useState(null);
-  const [loginEmail, setLoginEmail] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
-  const [loginError, setLoginError] = useState(false);
-  const [loginLoading, setLoginLoading] = useState(false);
-  const [myPermissions, setMyPermissions] = useState([]);
-  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
   const currentAdminEmail = session?.user?.email || "";
-  const isSuperAdmin = currentAdminEmail === SUPER_ADMIN_EMAIL;
+  const isSuperAdmin = __ADMIN__ && admin.owner;
+  const myPermissions = !__ADMIN__ ? [] : admin.owner ? ADMIN_PERMISSION_IDS : admin.permissions;
 
   // تحميل الجلسة الحالية (إن وجدت) ومتابعة تغيّرات تسجيل الدخول
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
-      if (IS_ADMIN_DOMAIN && data.session) setAdminView("dashboard");
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
@@ -4976,30 +5038,6 @@ export default function JewelryStore() {
       });
   }, [currentAdminEmail]);
 
-  // تحميل صلاحيات المشرف الحالي (المشرف الأعلى يملك كل الصلاحيات دايمًا)
-  useEffect(() => {
-    if (!currentAdminEmail) {
-      setMyPermissions([]);
-      setPermissionsLoaded(false);
-      return;
-    }
-    if (isSuperAdmin) {
-      setMyPermissions(ADMIN_PERMISSION_IDS);
-      setPermissionsLoaded(true);
-      return;
-    }
-    setPermissionsLoaded(false);
-    supabase
-      .from("admin_users")
-      .select("permissions")
-      .eq("email", currentAdminEmail)
-      .maybeSingle()
-      .then(({ data }) => {
-        setMyPermissions(data?.permissions || []);
-        setPermissionsLoaded(true);
-      });
-  }, [currentAdminEmail, isSuperAdmin]);
-
   // قائمة إيميلات الفواتير حساسة (بيانات إدارية) — تُحمَّل فقط لمشرف مسجّل دخوله على دومين
   // الإدارة، مش جزء من التحميل العام. RLS هي الحارس الحقيقي أصلًا، بس هالشرط يمنع حتى محاولة
   // الطلب من جلسة زبون عادي على المتجر العام
@@ -5036,11 +5074,11 @@ export default function JewelryStore() {
 
   // ينقل التبويب الحالي لأول قسم مسموح فيه إذا كان المشرف مش صاحب صلاحية على التبويب الحالي
   useEffect(() => {
-    if (!permissionsLoaded) return;
+    if (!__ADMIN__) return;
     if (!(adminTab === "designs" ? ["sales", "content"] : [{ marketing: "content", storefront: "content" }[adminTab] || adminTab]).some((p) => myPermissions.includes(p))) {
-      setAdminTab(myPermissions[0] || "add");
+      setAdminTab(myPermissions[0] || "security");
     }
-  }, [permissionsLoaded, myPermissions]);
+  }, []);
 
   // تحميل البيانات الأساسية من Supabase عند فتح الموقع
   useEffect(() => {
@@ -5076,7 +5114,7 @@ export default function JewelryStore() {
       const [ordersRes, itemsRes, repsRes, ratesRes, metalsRes, categoriesRes, gramPricesRes, siteSettingsRes, siteVisitsRes, reviewsRes] = await Promise.all([
         supabase.from("orders").select("*").order("created_at"),
         supabase.from(orderItemsTable).select("*"),
-        supabase.from("reps").select("*").order("id"),
+        __ADMIN__ ? supabase.from("reps").select("*").order("id") : { data: null },
         supabase.from("exchange_rates").select("*"),
         supabase.from("metal_prices").select("*").eq("id", 1).maybeSingle(),
         loadCategories(),
@@ -5389,7 +5427,7 @@ export default function JewelryStore() {
     return true;
   };
 
-  if (adminView === "dashboard") {
+  if (__ADMIN__) {
     return (
       <div dir={isRTL ? "rtl" : "ltr"} lang={lang} style={{ background: THEME.bg, color: THEME.ivory, fontFamily: bodyFont, minHeight: "100vh" }}>
         <style>{`
@@ -5416,17 +5454,14 @@ export default function JewelryStore() {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => {
-                if (IS_ADMIN_DOMAIN) window.location.href = "https://machhadjewelry.com";
-                else setAdminView(null);
-              }}
+              onClick={() => { window.location.href = "https://machhadjewelry.com"; }}
               className="text-[11px] sm:text-xs px-3 sm:px-4 py-2 rounded-lg border tracking-widest uppercase whitespace-nowrap"
               style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
             >
               {T.backToStore[lang]}
             </button>
             <button
-              onClick={() => { supabase.auth.signOut(); setAdminView(IS_ADMIN_DOMAIN ? "login" : null); }}
+              onClick={onSignOut}
               className="text-[11px] sm:text-xs px-3 sm:px-4 py-2 rounded-lg border tracking-widest uppercase whitespace-nowrap"
               style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}
             >
@@ -5460,6 +5495,7 @@ export default function JewelryStore() {
             ]
               .filter((t) => (t.any || [t.perm || t.id]).some((p) => myPermissions.includes(p)))
               .concat(isSuperAdmin ? [{ id: "admins", label: T.tabAdmins[lang], Icon: Shield }] : [])
+              .concat({ id: "security", label: SECURITY_TAB[lang], Icon: Lock })
               .map(({ id, label, Icon }) => (
               <button
                 key={id}
@@ -5633,6 +5669,7 @@ export default function JewelryStore() {
             />
           )}
           {adminTab === "admins" && isSuperAdmin && <AdminUsers lang={lang} />}
+          {adminTab === "security" && <React.Suspense fallback={null}><AdminSecurity lang={lang} /></React.Suspense>}
           </div>
         </div>
       </div>
@@ -6180,49 +6217,6 @@ export default function JewelryStore() {
                 <p className="text-[13.5px] text-center mt-3" style={{ color: THEME.ivoryDim, opacity: 0.8 }}>{T.checkoutNote[lang]}</p>
               </div>
             )}
-          </div>
-        </div>
-      )}
-
-      {adminView === "login" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(28,28,28,0.55)" }} onClick={() => setAdminView(null)}>
-          <div className="dr-card dr-modal rounded-lg max-w-xs w-full p-6 text-center" onClick={(e) => e.stopPropagation()}>
-            <Lock size={26} color={THEME.gold} className="mx-auto mb-3" />
-            <p className="text-sm mb-4" style={{ color: THEME.ivory }}>{T.adminLogin[lang]}</p>
-            <input
-              type="email"
-              autoComplete="username"
-              placeholder={T.loginEmail[lang]}
-              value={loginEmail}
-              onChange={(e) => { setLoginEmail(e.target.value); setLoginError(false); }}
-              className="w-full text-center px-3 py-2 rounded-lg text-sm mb-3"
-              style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory }}
-            />
-            <input
-              type="password"
-              autoComplete="current-password"
-              placeholder={T.loginPassword[lang]}
-              value={loginPassword}
-              onChange={(e) => { setLoginPassword(e.target.value); setLoginError(false); }}
-              className="w-full text-center px-3 py-2 rounded-lg text-sm mb-3"
-              style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory }}
-            />
-            {loginError && <p className="text-xs mb-3" style={{ color: "#E07A7A" }}>{T.wrongPin[lang]}</p>}
-            <button
-              onClick={async () => {
-                setLoginLoading(true);
-                const { error } = await supabase.auth.signInWithPassword({ email: loginEmail.trim(), password: loginPassword });
-                setLoginLoading(false);
-                if (error) { console.error("Admin login failed:", error); setLoginError(true); return; }
-                setAdminView("dashboard");
-                setLoginPassword("");
-              }}
-              disabled={loginLoading || !loginEmail.trim() || !loginPassword}
-              className="w-full py-2 rounded-lg text-sm tracking-widest uppercase dr-btn-gold"
-              style={{ opacity: loginLoading || !loginEmail.trim() || !loginPassword ? 0.6 : 1 }}
-            >
-              {T.login[lang]}
-            </button>
           </div>
         </div>
       )}
