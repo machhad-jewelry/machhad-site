@@ -9,6 +9,7 @@ const LABEL: Record<string, string> = {
   recovery_failed: "محاولة برمز استرداد خاطئ",
   recovery_used: "استُخدم رمز استرداد، وأُلغي تطبيق التحقق القديم",
   mfa_reset: "أُعيد ضبط التحقق الثنائي لموظف",
+  password_changed: "تغيّرت كلمة مرور موظف",
   mfa_required: "صار التحقق الثنائي إلزاميًا للجميع",
   mfa_optional: "أُلغي إلزام التحقق الثنائي",
 };
