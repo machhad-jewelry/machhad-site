@@ -69,9 +69,10 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
+  let release: (() => Promise<unknown>) | null = null;
   try {
     const { orderId } = await req.json();
-    if (!orderId) {
+    if (typeof orderId !== "string" || !orderId || orderId.length > 80) {
       throw new Error("orderId is required");
     }
 
@@ -125,6 +126,16 @@ Deno.serve(async (req) => {
     if (ageMs > 15 * 60 * 1000) {
       throw new Error("Order is too old — refusing to (re-)send invoice email");
     }
+
+    // مرة واحدة لكل طلب: كان الزبون يستطيع تكرار الاستدعاء 15 دقيقة فيُغرق بريد المالك ويستهلك حصة الإيميل
+    // (وهي نفسها حصة التنبيهات الأمنية). الحجز ذرّي، ويُلغى إن فشل الإرسال حتى تبقى إعادة المحاولة ممكنة
+    const { data: claimed, error: claimErr } = await supabaseAdmin.from("orders")
+      .update({ invoice_sent_at: new Date().toISOString() }).eq("id", orderId).is("invoice_sent_at", null).select("id");
+    if (claimErr) throw new Error("claim failed: " + claimErr.message);
+    if (!claimed?.length) {
+      return new Response(JSON.stringify({ ok: true, already: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    release = async () => await supabaseAdmin.from("orders").update({ invoice_sent_at: null }).eq("id", orderId);
 
     const { data: items } = await supabaseAdmin
       .from("order_items")
@@ -235,16 +246,15 @@ Deno.serve(async (req) => {
       }),
     });
 
-    const data = await emailRes.json();
-    if (!emailRes.ok) {
-      throw new Error(JSON.stringify(data));
-    }
+    if (!emailRes.ok) throw new Error(`Resend ${emailRes.status}: ${await emailRes.text()}`);
+    release = null;
 
     return new Response(JSON.stringify({ ok: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
     console.error("send-invoice failed:", err);
+    try { await release?.(); } catch { /* تبقى محجوزة */ }
     return new Response(JSON.stringify({ error: "invoice_failed" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -68,9 +68,13 @@ Deno.serve(async (req) => {
       throw new PublicError("invalid_input");
     }
     const weight = Number(weightGrams);
-    if (!weight || weight <= 0 || weight > 500) {
+    // أقل من غرام كان يصنع قطعة ذهب بسعر سنتات قابلة للشراء
+    if (!Number.isFinite(weight) || weight < 1 || weight > 500) {
       throw new PublicError("invalid_input");
     }
+    // النص يدخل في تعليمات التوليد وفي اسم الصنف: بلا أسطر جديدة أو علامات اقتباس أو رموز تحكم
+    const cleanText = text.replace(/[\u0000-\u001f\u007f\u2028\u2029"“”<>{}\\]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!cleanText) throw new PublicError("invalid_input");
 
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
     if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
@@ -78,7 +82,6 @@ Deno.serve(async (req) => {
     // نسجّل المحاولة قبل استدعاء Gemini حتى تُحسب ضمن الحد حتى لو فشل التوليد
     await supabaseAdmin.from("custom_design_requests").insert({ user_id: user.id });
 
-    const cleanText = text.trim();
     const metalDesc = metalType === "gold" ? `${goldKarat}-karat gold` : "sterling silver";
     const prompt =
       `Professional studio product photograph of a single elegant handmade ${metalDesc} jewelry pendant/nameplate ` +

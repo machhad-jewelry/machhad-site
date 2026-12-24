@@ -7,7 +7,11 @@ const LANGS = ["ar", "en", "fr"];
 const BRAND = { ar: "مشهد للمجوهرات", en: "Machhad Jewelry", fr: "Machhad Joaillerie" };
 let shell = null;
 
-async function getShell(host) {
+// الصفحة الأساسية تُجلب من نطاقاتنا فقط، حتى لا يستطيع ترويس مزوّر توجيه الخادم إلى موقع آخر
+const OWN = /^((www\.)?machhadjewelry\.(com|site)|[\w-]+\.vercel\.app|(localhost|127\.0\.0\.1)(:\d+)?)$/;
+
+async function getShell(from) {
+  const host = OWN.test(from || "") ? from : new URL(SITE).host;
   if (shell && Date.now() - shell.at < 60000) return shell.html;
   const proto = /^(localhost|127\.)/.test(host) ? "http" : "https";
   const r = await fetch(`${proto}://${host}/index.html`);

@@ -4186,7 +4186,7 @@ function CustomDesignModal({ lang, isRTL, displayFont, metalGramPrices, fmtPrice
       setError(T.customDesignTextRequired[lang]);
       return;
     }
-    if (!(Number(weightGrams) > 0)) {
+    if (!(Number(weightGrams) >= 1)) {
       setError(T.weightRequired[lang]);
       return;
     }
