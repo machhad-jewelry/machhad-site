@@ -25,6 +25,7 @@ const DesignStudio = React.lazy(() => import("./mh/DesignStudio").then((m) => ({
 const DesignReview = React.lazy(() => import("./mh/DesignStudio").then((m) => ({ default: m.DesignReview })));
 const AdminStorefront = __ADMIN__ ? React.lazy(() => import("./mh/AdminStorefront").then((m) => ({ default: m.AdminStorefront }))) : null;
 const AdminStudio = __ADMIN__ ? React.lazy(() => import("./mh/AdminStudio").then((m) => ({ default: m.AdminStudio }))) : null;
+const PhotoStudio = __ADMIN__ ? React.lazy(() => import("./mh/PhotoStudio").then((m) => ({ default: m.PhotoStudio }))) : null;
 const AdminSecurity = __ADMIN__ ? React.lazy(() => import("./admin/AdminSecurity").then((m) => ({ default: m.AdminSecurity }))) : null;
 
 const formatInvoiceNumber = (n) => (n == null ? "—" : "INV-" + String(n).padStart(6, "0"));
@@ -2788,6 +2789,20 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
       originals: f.originals.filter((_, i) => i !== idx),
     }));
 
+  // تعديل الصور بأسلوب المتجر: الصورة الحقيقية تبقى دائمًا في originals (وإن لم تكن محفوظة هناك ننقلها إليها)
+  const [photoStudio, setPhotoStudio] = useState(false);
+  const photoKind = selectedCategory?.requiresRingSize || /ring/.test(form.cat) ? "ring"
+    : /masab|bead/.test(form.cat) || selectedCategory?.requiresBeadCount ? "masbaha"
+    : /necklace/.test(form.cat) ? "necklace" : /bracelet/.test(form.cat) ? "bracelet" : "other";
+  const photoSizes = form.sizesText.split(",").map((s) => s.trim()).filter(Boolean);
+  const applyPhoto = (idx, { full, thumbnail }) =>
+    setForm((f) => ({
+      ...f,
+      images: f.images.map((v, i) => (i === idx ? full : v)),
+      thumbnails: f.thumbnails.map((v, i) => (i === idx ? thumbnail : v)),
+      originals: f.originals.map((v, i) => (i === idx ? v || f.images[idx] : v)),
+    }));
+
   const inputStyle = { background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory };
 
   const [repError, setRepError] = useState(false);
@@ -2916,6 +2931,17 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
               </label>
             )}
           </div>
+          {form.images.length > 0 && (
+            <button type="button" onClick={() => setPhotoStudio(true)} className="px-3 py-2 rounded-lg text-sm inline-flex items-center gap-2" style={{ border: `1px solid ${THEME.gold}`, color: THEME.gold }}>
+              <Sparkles size={15} />{{ ar: "تعديل الصور بالذكاء الاصطناعي", en: "Edit photos with AI", fr: "Retoucher avec l'IA" }[lang]}
+            </button>
+          )}
+          {photoStudio && (
+            <React.Suspense fallback={null}>
+              <PhotoStudio lang={lang} kind={photoKind} defaultSize={photoSizes.length === 1 ? latinDigits(photoSizes[0]) : ""}
+                photos={form.images.map((image, i) => ({ image, original: form.originals[i] }))} onApply={applyPhoto} onClose={() => setPhotoStudio(false)} />
+            </React.Suspense>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">

@@ -15,5 +15,8 @@ verify_jwt = true
 [functions.generate-custom-design]
 verify_jwt = true
 
+[functions.enhance-photo]
+verify_jwt = true
+
 [functions.admin-alert]
 verify_jwt = false
