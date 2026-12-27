@@ -7,7 +7,7 @@ import { Gemstone, BeadString, StarRating } from "./visual";
 import { productPath } from "./routes";
 import { factsOf, isRecent } from "./facts";
 import { TradeNote } from "./wholesale";
-import { LikeButton } from "./likes";
+import { LikeButton, CardVisitors } from "./likes";
 
 export const discountOf = (p) => (p.originalPrice > p.price && p.price > 0 ? Math.round((1 - p.price / p.originalPrice) * 100) : 0);
 const photosOf = (p) => (p.thumbnails?.length ? p.thumbnails : p.images || []);
@@ -57,6 +57,7 @@ export function ProductCard({ p, ctx, eager }) {
           <TradeNote p={p} lang={lang} fmtPrice={fmtPrice} />
         </p>
         <span className={"mh-avail" + (sold ? " no" : "")}>{sold ? S.soldOut[lang] : S.inStock[lang]}{f.purity === "925" && !sold ? " · 925" : ""}</span>
+        <CardVisitors id={p.id} stats={ctx.stats} lang={lang} />
       </a>
       <div className="mh-card-over">
       <LikeButton id={p.id} ctx={ctx} className="mh-card-like" />

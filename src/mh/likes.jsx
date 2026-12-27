@@ -8,6 +8,7 @@ export const K = {
   likes: t("لايك", "Likes", "J'aime"),
   visitors: t("زوار هذا الصنف", "Visitors to this item", "Visiteurs de cet article"),
   visitorsShort: t("زوار", "Visitors", "Visiteurs"),
+  cardVisitors: t("الزوار", "Visitors", "Visiteurs"),
   sort: t("ترتيب الأصناف", "Sort items", "Trier les articles"),
   byDefault: t("الترتيب المعتاد", "Default order", "Ordre habituel"),
   byLikes: t("الأكثر لايك", "Most liked", "Les plus aimés"),
@@ -32,6 +33,12 @@ export function LikeButton({ id, ctx, className, label, size = 17 }) {
     </button>
   );
 }
+
+// على بطاقة الصنف في الصفحة الرئيسية وصفحات التصنيفات
+export const CardVisitors = ({ id, stats, lang }) => {
+  const n = statOf(stats, id).visitors;
+  return n > 0 ? <span className="mh-card-seen"><Users size={14} /> {K.cardVisitors[lang]}: <b>{n}</b></span> : null;
+};
 
 export const VisitorsNote = ({ id, stats, lang }) => {
   const n = statOf(stats, id).visitors;
