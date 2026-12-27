@@ -33,6 +33,7 @@ const KIND = {
   recovery_new: t("إنشاء رموز استرداد", "Recovery codes created", "Codes de secours créés"), recovery_failed: t("رمز استرداد خاطئ", "Wrong recovery code", "Code de secours incorrect"),
   password_changed: t("تغيير كلمة مرور موظف", "Staff password changed", "Mot de passe d'un employé modifié"), recovery_used: t("استخدام رمز استرداد", "Recovery code used", "Code de secours utilisé"), mfa_reset: t("إعادة ضبط التحقق الثنائي لموظف", "Staff verification reset", "Double authentification réinitialisée"),
   mfa_required: t("التحقق الثنائي صار إلزاميًا", "Two-step verification required", "Double authentification imposée"), mfa_optional: t("التحقق الثنائي لم يعد إلزاميًا", "Two-step verification optional", "Double authentification facultative"),
+  wholesale_on: t("تحويل حساب إلى تاجر جملة", "Account made wholesale", "Compte passé en grossiste"), wholesale_off: t("إلغاء حساب تاجر جملة", "Wholesale access removed", "Accès grossiste retiré"),
   session_revoked: t("إلغاء جلسات", "Sessions ended", "Sessions fermées"),
 };
 const when = (d, lang) => new Date(d).toLocaleString({ ar: "ar-u-nu-latn", en: "en-GB", fr: "fr-FR" }[lang], { dateStyle: "medium", timeStyle: "short" });

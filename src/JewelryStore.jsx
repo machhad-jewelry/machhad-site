@@ -17,6 +17,7 @@ import { HeroRotator, HeroTitle } from "./mh/Hero";
 import { ProductPhoto, Rail, discountOf } from "./mh/ProductCard";
 import { ProductPage } from "./mh/ProductPage";
 import { Splash, Header, MobileNav, MenuSheet, TrustStrip, CategoryTiles, EditTabs, GenderDuo, Shop, FilterSheet, StoneRow, OfferBanner, Gifts, MakeYours, Story, Reviews, InfoSheet, Footer, SearchPanel } from "./mh/Home";
+import { W, RETAIL_ONLY, TradeNote, withWholesale } from "./mh/wholesale";
 import "./mh/store.css";
 
 // __ADMIN__ ثابت وقت البناء (vite.config.js): بناء المتجر false فيُحذف منه كل كود الإدارة
@@ -196,7 +197,7 @@ function PRODUCT_COLUMNS(table) {
     "id,cat,color,name_ar,name_en,name_fr,mat_ar,mat_en,mat_fr,desc_ar,desc_en,desc_fr,price,original_price,stock,sizes,countries,barcode,views,sale_method,weight_grams,metal_type,gold_karat,silver_type,created_at,bead_count,bead_size,featured,images,thumbnails";
   // originals (الصورة الأصلية بدون أي تصغير) موجودة بجدول products فقط، متعمّد عدم إضافتها
   // لعرض products_public — الزبون ما إله أي داعي يشوفها أو يحمّلها إطلاقًا
-  return table === "products" ? shared + ",cost,rep,hidden,originals" : shared;
+  return table === "products" ? shared + ",cost,rep,hidden,originals,wholesale_price" : shared;
 }
 
 // تحويل صفوف قاعدة البيانات (Supabase) من/إلى شكل الكائنات المستخدم بالواجهة
@@ -212,6 +213,7 @@ function productRowToApp(row) {
     price: Number(row.price) || 0,
     originalPrice: Number(row.original_price) || 0,
     cost: Number(row.cost) || 0,
+    wholesalePrice: Number(row.wholesale_price) || 0, // للإدارة فقط؛ غير موجود بعرض products_public
     stock: row.stock ?? 0,
     sizes: row.sizes || [],
     images: row.images || [],
@@ -245,6 +247,7 @@ function productAppToRow(p) {
     price: p.price || 0,
     original_price: p.originalPrice || null,
     cost: p.cost || 0,
+    wholesale_price: p.wholesalePrice || null,
     stock: p.stock || 0,
     sizes: p.sizes || [],
     images: p.images || [],
@@ -255,7 +258,7 @@ function productAppToRow(p) {
     barcode: p.barcode || null,
     hidden: !!p.hidden,
     sale_method: p.saleMethod || "piece",
-    weight_grams: p.saleMethod === "weight" ? p.weightGrams || null : null,
+    weight_grams: p.weightGrams || null,
     metal_type: p.saleMethod === "weight" ? p.metalType || null : null,
     gold_karat: p.saleMethod === "weight" && p.metalType === "gold" ? p.goldKarat || null : null,
     silver_type: p.saleMethod === "weight" && p.metalType === "silver" ? p.silverType || null : null,
@@ -278,6 +281,7 @@ function orderRowToApp(row, items) {
     customerId: row.customer_id || null,
     status: row.status || "pending",
     source: row.source || "online",
+    wholesale: !!row.wholesale,
     discount: Number(row.discount) || 0,
     payments: row.payments || null,
     items: items.map((it) => ({
@@ -764,6 +768,7 @@ function QuickViewModal({ product, lang, isRTL, displayFont, bodyFont, fmtPrice,
           )}
           <div className="mt-3 flex items-center gap-2 flex-wrap">
             <span className="text-lg" style={{ color: THEME.ivory }}>{fmtPrice(product.price)}</span>
+            <TradeNote p={product} lang={lang} fmtPrice={fmtPrice} />
             {product.originalPrice > product.price && (
               <>
                 <span className="text-sm line-through" style={{ color: THEME.ivoryDim }}>{fmtPrice(product.originalPrice)}</span>
@@ -821,7 +826,7 @@ function QuickViewModal({ product, lang, isRTL, displayFont, bodyFont, fmtPrice,
 function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPrices }) {
   const [form, setForm] = useState({
     nameAr: "", nameEn: "", nameFr: "", matAr: "", matEn: "", matFr: "",
-    descAr: "", descEn: "", descFr: "", cat: "rings", price: "", originalPrice: "", cost: "", stock: "",
+    descAr: "", descEn: "", descFr: "", cat: "rings", price: "", originalPrice: "", wholesalePrice: "", cost: "", stock: "",
     color: "#B9A576", countries: [], images: [], thumbnails: [], originals: [], sizesText: "", rep: "",
     saleMethod: "piece", metalType: "gold", goldKarat: 18, silverType: "male", weightGrams: "",
     beadCount: "", beadSize: "", featured: false,
@@ -1012,6 +1017,11 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
         return;
       }
     }
+    const wholesaleError = checkWholesale(form.wholesalePrice, isWeightSale ? weightPricePreview : Number(form.price), lang);
+    if (wholesaleError) {
+      setMsg(wholesaleError);
+      return;
+    }
     if (form.cost !== "" && Number(form.cost) < 0) {
       setMsg(T.invalidCost[lang]);
       return;
@@ -1061,6 +1071,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       countries: form.countries,
       rep: form.rep.trim(),
       barcode,
+      wholesalePrice: Number(form.wholesalePrice) || 0,
       saleMethod: form.saleMethod,
       weightGrams: isWeightSale ? Number(form.weightGrams) : null,
       metalType: isWeightSale ? form.metalType : null,
@@ -1079,7 +1090,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
     setTimeout(() => setMsg(""), 2000);
     setForm({
       nameAr: "", nameEn: "", nameFr: "", matAr: "", matEn: "", matFr: "",
-      descAr: "", descEn: "", descFr: "", cat: "rings", price: "", originalPrice: "", cost: "", stock: "",
+      descAr: "", descEn: "", descFr: "", cat: "rings", price: "", originalPrice: "", wholesalePrice: "", cost: "", stock: "",
       color: "#B9A576", countries: [], images: [], thumbnails: [], originals: [], sizesText: "", rep: "",
       saleMethod: "piece", metalType: "gold", goldKarat: 18, silverType: "male", weightGrams: "",
       beadCount: "", beadSize: "", featured: false,
@@ -1231,6 +1242,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
           <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
         </div>
       </div>
+      <WholesaleField lang={lang} form={form} setForm={setForm} inputStyle={inputStyle} retail={isWeightSale ? weightPricePreview : Number(form.price)} weight={isWeightSale} />
 
       {isWeightSale && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
@@ -2629,7 +2641,42 @@ function AdminInvoiceRecipients({ lang, invoiceRecipients, setInvoiceRecipients 
   );
 }
 
-function AdminCustomers({ lang, customers, orders, fmtPrice }) {
+const USERS_T = {
+  all: { ar: "الكل", en: "All", fr: "Tous" },
+  traders: { ar: "تجار الجملة", en: "Wholesale", fr: "Grossistes" },
+  trader: { ar: "تاجر جملة", en: "Wholesale", fr: "Grossiste" },
+  regular: { ar: "زبون عادي", en: "Regular customer", fr: "Client" },
+  make: { ar: "تحويل إلى تاجر جملة", en: "Make wholesale", fr: "Passer en grossiste" },
+  undo: { ar: "إعادته زبونًا عاديًا", en: "Make regular", fr: "Repasser en client" },
+  search: { ar: "ابحث بالاسم أو البريد أو الهاتف", en: "Search by name, email or phone", fr: "Rechercher par nom, e-mail ou téléphone" },
+  hint: { ar: "تاجر الجملة وحده يرى أسعار الجملة ويشتري بها. تأكد من هوية صاحب الحساب قبل تحويله.", en: "Only wholesale accounts see and buy at wholesale prices. Confirm who owns the account before switching it.", fr: "Seuls les grossistes voient et paient les prix de gros. Vérifiez l'identité du titulaire avant de changer son compte." },
+  none: { ar: "لا توجد حسابات مطابقة.", en: "No matching accounts.", fr: "Aucun compte correspondant." },
+  failed: { ar: "تعذّر تنفيذ الطلب. حاول مرة أخرى.", en: "That didn't work. Try again.", fr: "Échec. Réessayez." },
+};
+
+function AdminCustomers({ lang, customers, orders, fmtPrice, canEdit }) {
+  // البريد هنا هو بريد الدخول الفعلي؛ البريد في ملف الزبون يستطيع هو تغييره
+  const [accounts, setAccounts] = useState(null);
+  const [filter, setFilter] = useState("all");
+  const [query, setQuery] = useState("");
+  const [busyId, setBusyId] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    supabase.rpc("admin_customer_accounts").then(({ data, error: err }) => {
+      if (err) setError(USERS_T.failed[lang]);
+      else setAccounts(new Map(data.map((r) => [r.id, r])));
+    });
+  }, []);
+
+  const toggle = async (id, on) => {
+    setBusyId(id);
+    setError("");
+    const { error: err } = await supabase.rpc("admin_set_wholesale", { p_user: id, p_on: on });
+    setBusyId(null);
+    if (err) return setError(USERS_T.failed[lang]);
+    setAccounts((prev) => new Map(prev).set(id, { ...prev.get(id), wholesale: on }));
+  };
+
   const orderTotal = (order) =>
     order.items.reduce((sum, it) => sum + (Number(it.price) || 0) * it.qty, 0);
 
@@ -2638,30 +2685,52 @@ function AdminCustomers({ lang, customers, orders, fmtPrice }) {
     return { count: own.length, spend: own.reduce((s, o) => s + orderTotal(o), 0) };
   };
 
+  const emailOf = (c) => accounts?.get(c.id)?.login_email || c.email || "";
+  const isTrader = (c) => !!accounts?.get(c.id)?.wholesale;
+  const q = latinDigits(query).trim().toLowerCase();
+  const list = customers.filter((c) => (filter === "all" || isTrader(c)) && (!q || [c.name, emailOf(c), c.phone].some((x) => latinDigits(x || "").toLowerCase().includes(q))));
+
+  if (customers.length === 0) return <p className="text-sm text-center" style={{ color: THEME.ivoryDim }}>{T.noCustomersYet[lang]}</p>;
   return (
     <div className="max-w-3xl mx-auto">
-      {customers.length === 0 ? (
-        <p className="text-sm text-center" style={{ color: THEME.ivoryDim }}>{T.noCustomersYet[lang]}</p>
-      ) : (
-        <div className="flex flex-col gap-2">
-          {customers.map((c) => {
-            const { count, spend } = statsFor(c.id);
-            return (
-              <div
-                key={c.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 rounded-lg"
-                style={{ background: THEME.surface, border: `1px solid ${THEME.surfaceLine}` }}
-              >
-                <span className="text-sm flex-1 min-w-[140px]" style={{ color: THEME.ivory }}>{c.name || "—"}</span>
-                <span className="text-xs" style={{ color: THEME.ivoryDim }}>{c.email}</span>
-                <span className="text-xs" style={{ color: THEME.ivoryDim }}>{c.phone}</span>
-                <span className="text-xs" style={{ color: THEME.ivoryDim }}>{T.customerOrdersCount[lang]}: {count}</span>
-                <span className="text-xs" style={{ color: THEME.goldSoft }}>{T.customerTotalSpend[lang]}: {fmtPrice(spend)}</span>
+      <p className="text-sm mb-4" style={{ color: THEME.ivoryDim }}>{USERS_T.hint[lang]}</p>
+      <div className="flex flex-wrap gap-2 mb-4">
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={USERS_T.search[lang]} aria-label={USERS_T.search[lang]} className="flex-1 min-w-[200px] px-3 py-2 rounded-lg text-sm" style={{ background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory }} />
+        {[["all", customers.length], ["traders", customers.filter(isTrader).length]].map(([id, n]) => (
+          <button key={id} onClick={() => setFilter(id)} aria-pressed={filter === id} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: THEME.surfaceLine, background: filter === id ? THEME.gold : "transparent", color: filter === id ? "#FFFFFF" : THEME.ivoryDim }}>
+            {USERS_T[id][lang]} ({n})
+          </button>
+        ))}
+      </div>
+      {error && <p className="text-sm mb-3" role="alert" style={{ color: "#A3271F" }}>{error}</p>}
+      {list.length === 0 && <p className="text-sm text-center" style={{ color: THEME.ivoryDim }}>{USERS_T.none[lang]}</p>}
+      <div className="flex flex-col gap-2">
+        {list.map((c) => {
+          const { count, spend } = statsFor(c.id);
+          const trader = isTrader(c);
+          return (
+            <div
+              key={c.id}
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3 rounded-lg"
+              style={{ background: THEME.surface, border: `1px solid ${trader ? THEME.gold : THEME.surfaceLine}` }}
+            >
+              <div className="flex-1 min-w-[200px]">
+                <p className="text-sm" style={{ color: THEME.ivory }}>
+                  {c.name || "—"}{" "}
+                  {accounts && <span className="text-xs px-2 py-0.5 rounded-lg" style={trader ? { background: THEME.gold, color: "#FFFFFF" } : { background: THEME.bgSoft, color: THEME.ivoryDim }}>{(trader ? USERS_T.trader : USERS_T.regular)[lang]}</span>}
+                </p>
+                <p className="text-xs mt-1" style={{ color: THEME.ivoryDim }}><bdi>{emailOf(c)}</bdi> · <bdi dir="ltr">{c.phone}</bdi></p>
+                <p className="text-xs mt-1" style={{ color: THEME.ivoryDim }}>{T.customerOrdersCount[lang]}: {count} · {T.customerTotalSpend[lang]}: {fmtPrice(spend)}</p>
               </div>
-            );
-          })}
-        </div>
-      )}
+              {canEdit && accounts?.has(c.id) && (
+                <button onClick={() => toggle(c.id, !trader)} disabled={busyId === c.id} className={"text-sm px-4 py-2 rounded-lg " + (trader ? "border" : "dr-btn-gold")} style={{ ...(trader && { borderColor: THEME.surfaceLine, color: THEME.ivoryDim }), opacity: busyId === c.id ? 0.6 : 1 }}>
+                  {(trader ? USERS_T.undo : USERS_T.make)[lang]}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -2724,7 +2793,36 @@ function AdminExchangeRates({ lang, rates, setRates }) {
   );
 }
 
-function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, metalGramPrices }) {
+const PRODUCT_FORM_T = {
+  wholesale: { ar: "سعر الجملة ($)", en: "Wholesale Price ($)", fr: "Prix de Gros ($)" },
+  wholesaleHint: { ar: "يظهر لتجار الجملة فقط. اتركه فارغًا إذا كان الصنف لا يُباع بالجملة.", en: "Shown to wholesale accounts only. Leave empty if this item isn't sold wholesale.", fr: "Visible uniquement par les grossistes. Laissez vide si l'article n'est pas vendu en gros." },
+  wholesaleWeight: { ar: "سعر ثابت للقطعة، لا يتغير مع سعر الغرام.", en: "Fixed price per piece; it doesn't follow the gram price.", fr: "Prix fixe par pièce, indépendant du prix au gramme." },
+  belowCost: { ar: "تنبيه: سعر الجملة أقل من التكلفة.", en: "Warning: the wholesale price is below cost.", fr: "Attention : le prix de gros est inférieur au coût." },
+  notLower: { ar: "سعر الجملة يجب أن يكون أكبر من صفر وأقل من سعر المبيع.", en: "The wholesale price must be above zero and lower than the retail price.", fr: "Le prix de gros doit être supérieur à zéro et inférieur au prix de vente." },
+  badBarcode: { ar: "الباركود مطلوب: أرقام أو أحرف إنجليزية فقط.", en: "Barcode is required: digits or Latin letters only.", fr: "Code-barres requis : chiffres ou lettres latines uniquement." },
+  usedBarcode: { ar: "هذا الباركود مستخدم لصنف آخر.", en: "Another product already uses this barcode.", fr: "Ce code-barres est déjà utilisé par un autre article." },
+  visible: { ar: "ظاهر في المتجر", en: "Visible in the store", fr: "Visible dans la boutique" },
+  main: { ar: "الرئيسية", en: "Main", fr: "Principale" },
+  makeMain: { ar: "اجعلها أولى", en: "Make main", fr: "En premier" },
+};
+
+const checkWholesale = (value, retail, lang) =>
+  value !== "" && !(Number(value) > 0 && Number(value) < retail) ? PRODUCT_FORM_T.notLower[lang] : "";
+
+function WholesaleField({ lang, form, setForm, inputStyle, retail, weight }) {
+  const value = Number(form.wholesalePrice);
+  return (
+    <div className="mb-3 p-3 rounded-lg" style={{ border: `1px solid ${THEME.gold}` }}>
+      <label className="text-sm block mb-1" style={{ color: THEME.ivory }} htmlFor="mh-wholesale">{PRODUCT_FORM_T.wholesale[lang]}</label>
+      <input id="mh-wholesale" type="number" min="0" step="any" value={form.wholesalePrice} onChange={(e) => setForm((f) => ({ ...f, wholesalePrice: e.target.value }))} className="w-full sm:w-48 px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+      <p className="text-xs mt-1" style={{ color: THEME.ivoryDim }}>{PRODUCT_FORM_T.wholesaleHint[lang]}{weight ? " " + PRODUCT_FORM_T.wholesaleWeight[lang] : ""}</p>
+      {retail > 0 && checkWholesale(form.wholesalePrice, retail, lang) && <p className="text-xs mt-1" style={{ color: "#A3271F" }}>{PRODUCT_FORM_T.notLower[lang]}</p>}
+      {value > 0 && value < Number(form.cost) && <p className="text-xs mt-1" style={{ color: "#A3271F" }}>{PRODUCT_FORM_T.belowCost[lang]}</p>}
+    </div>
+  );
+}
+
+function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, categories, metalGramPrices }) {
   const [form, setForm] = useState({
     nameAr: product.name.ar, nameEn: product.name.en, nameFr: product.name.fr,
     matAr: product.mat.ar, matEn: product.mat.en, matFr: product.mat.fr,
@@ -2748,6 +2846,9 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
     beadCount: product.beadCount != null ? String(product.beadCount) : "",
     beadSize: product.beadSize || "",
     featured: !!product.featured,
+    wholesalePrice: product.wholesalePrice ? String(product.wholesalePrice) : "",
+    barcode: product.barcode || "",
+    hidden: !!product.hidden,
   });
 
   // قواعد التصنيف المختار — نفس منطق نموذج إضافة المنتج، بس هون لا نلقّن طريقة البيع عند التحميل
@@ -2788,6 +2889,13 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
       thumbnails: f.thumbnails.filter((_, i) => i !== idx),
       originals: f.originals.filter((_, i) => i !== idx),
     }));
+
+  // ترتيب الصور: الأولى هي الرئيسية. النسخ الثلاث لكل صورة تتحرك معًا
+  const makeMain = (idx) =>
+    setForm((f) => {
+      const front = (l) => [l[idx], ...l.filter((_, i) => i !== idx)];
+      return { ...f, images: front(f.images), thumbnails: front(f.thumbnails), originals: front(f.originals) };
+    });
 
   // تعديل الصور بأسلوب المتجر: الصورة الحقيقية تبقى دائمًا في originals (وإن لم تكن محفوظة هناك ننقلها إليها)
   const [photoStudio, setPhotoStudio] = useState(false);
@@ -2833,6 +2941,20 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
       }
     } else if (!form.price || Number(form.price) <= 0) {
       setFormError(T.invalidPrice[lang]);
+      return;
+    }
+    const wholesaleError = checkWholesale(form.wholesalePrice, isWeightSale ? weightPricePreview : Number(form.price), lang);
+    if (wholesaleError) {
+      setFormError(wholesaleError);
+      return;
+    }
+    const barcode = latinDigits(form.barcode).trim();
+    if (!/^[0-9A-Za-z-]{1,40}$/.test(barcode)) {
+      setFormError(PRODUCT_FORM_T.badBarcode[lang]);
+      return;
+    }
+    if (products.some((p) => p.id !== product.id && p.barcode === barcode)) {
+      setFormError(PRODUCT_FORM_T.usedBarcode[lang]);
       return;
     }
     if (form.cost !== "" && Number(form.cost) < 0) {
@@ -2883,13 +3005,16 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
       countries: form.countries,
       rep: form.rep.trim(),
       saleMethod: form.saleMethod,
-      weightGrams: isWeightSale ? Number(form.weightGrams) : null,
+      weightGrams: Number(form.weightGrams) > 0 ? Number(form.weightGrams) : null,
       metalType: isWeightSale ? form.metalType : null,
       goldKarat: isWeightSale && form.metalType === "gold" ? Number(form.goldKarat) : null,
       silverType: isWeightSale && form.metalType === "silver" ? form.silverType : null,
-      beadCount: selectedCategory?.requiresBeadCount && form.beadCount ? Number(form.beadCount) : null,
-      beadSize: selectedCategory?.requiresBeadSize ? form.beadSize.trim() || null : null,
+      beadCount: Number(form.beadCount) > 0 ? Number(form.beadCount) : null,
+      beadSize: form.beadSize.trim() || null,
       featured: form.featured,
+      wholesalePrice: Number(form.wholesalePrice) || 0,
+      barcode,
+      hidden: form.hidden,
     });
     setSaving(false);
     if (!ok) {
@@ -2905,9 +3030,19 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
     removeProductAssets(removed);
   };
 
+  const textField = (label, key, dir, rows) => {
+    const props = { dir, value: form[key], onChange: (ev) => setForm({ ...form, [key]: ev.target.value }), className: "w-full px-3 py-2 rounded-lg text-sm", style: inputStyle };
+    return (
+      <label className="block">
+        <span className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{label}</span>
+        {rows ? <textarea rows={rows} {...props} /> : <input {...props} />}
+      </label>
+    );
+  };
+
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: "rgba(28,28,28,0.55)" }} onClick={onCancel}>
-      <div className="dr-card dr-modal rounded-lg max-w-xl w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="dr-card dr-modal rounded-lg max-w-3xl w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
           <p className="text-sm uppercase tracking-widest" style={{ color: THEME.goldSoft }}>{T.editProductTitle[lang]}</p>
           <button onClick={onCancel}><X size={18} color={THEME.ivoryDim} /></button>
@@ -2922,6 +3057,9 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
                 <button type="button" onClick={() => removeImage(idx)} className="absolute -top-2 -right-2 w-5 h-5 rounded-full flex items-center justify-center" style={{ background: THEME.garnet }}>
                   <X size={11} color="#FFFFFF" />
                 </button>
+                {idx === 0
+                  ? <span className="absolute inset-x-0 bottom-0 text-center text-[10px] rounded-b-lg" style={{ background: THEME.gold, color: "#FFFFFF" }}>{PRODUCT_FORM_T.main[lang]}</span>
+                  : <button type="button" onClick={() => makeMain(idx)} className="absolute inset-x-0 bottom-0 text-center text-[10px] rounded-b-lg" style={{ background: "rgba(28,28,28,0.72)", color: "#FFFFFF" }}>{PRODUCT_FORM_T.makeMain[lang]}</button>}
               </div>
             ))}
             {form.images.length < 6 && (
@@ -2945,19 +3083,15 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-          <input placeholder={T.nameAr[lang]} value={form.nameAr} onChange={(e) => setForm({ ...form, nameAr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
-          <input placeholder={T.nameEn[lang]} value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
-          <input placeholder={T.nameFr[lang]} value={form.nameFr} onChange={(e) => setForm({ ...form, nameFr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-          <input placeholder={T.materialLabel[lang] + " (AR)"} value={form.matAr} onChange={(e) => setForm({ ...form, matAr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
-          <input placeholder={T.materialLabel[lang] + " (EN)"} value={form.matEn} onChange={(e) => setForm({ ...form, matEn: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
-          <input placeholder={T.materialLabel[lang] + " (FR)"} value={form.matFr} onChange={(e) => setForm({ ...form, matFr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-          <textarea placeholder={T.descLabel[lang] + " (AR)"} value={form.descAr} onChange={(e) => setForm({ ...form, descAr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} rows={2} />
-          <textarea placeholder={T.descLabel[lang] + " (EN)"} value={form.descEn} onChange={(e) => setForm({ ...form, descEn: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} rows={2} />
-          <textarea placeholder={T.descLabel[lang] + " (FR)"} value={form.descFr} onChange={(e) => setForm({ ...form, descFr: e.target.value })} className="px-3 py-2 rounded-lg text-sm" style={inputStyle} rows={2} />
+          {textField(T.nameAr[lang], "nameAr", "rtl")}
+          {textField(T.nameEn[lang], "nameEn", "ltr")}
+          {textField(T.nameFr[lang], "nameFr", "ltr")}
+          {textField(T.materialLabel[lang] + " (AR)", "matAr", "rtl")}
+          {textField(T.materialLabel[lang] + " (EN)", "matEn", "ltr")}
+          {textField(T.materialLabel[lang] + " (FR)", "matFr", "ltr")}
+          {textField(T.descLabel[lang] + " (AR)", "descAr", "rtl", 4)}
+          {textField(T.descLabel[lang] + " (EN)", "descEn", "ltr", 4)}
+          {textField(T.descLabel[lang] + " (FR)", "descFr", "ltr", 4)}
         </div>
 
         <div className="mb-3">
@@ -3009,7 +3143,15 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.stockLabel[lang]}</label>
             <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
           </div>
+          {textField(T.barcodeLabel[lang], "barcode", "ltr")}
+          {!isWeightSale && (
+            <div>
+              <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.weightGramsLabel[lang]}</label>
+              <input type="number" value={form.weightGrams} onChange={(e) => setForm({ ...form, weightGrams: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+            </div>
+          )}
         </div>
+        <WholesaleField lang={lang} form={form} setForm={setForm} inputStyle={inputStyle} retail={isWeightSale ? weightPricePreview : Number(form.price)} weight={isWeightSale} />
 
         {isWeightSale && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
@@ -3051,33 +3193,25 @@ function AdminEditProduct({ lang, product, onSave, onCancel, reps, categories, m
           </div>
         )}
 
-        {selectedCategory?.requiresRingSize && (
-          <div className="mb-3">
-            <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.sizesLabel[lang]}</label>
-            <input type="text" value={form.sizesText} onChange={(e) => setForm({ ...form, sizesText: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+          {textField(T.sizesLabel[lang], "sizesText", "ltr")}
+          <div>
+            <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.beadCountLabel[lang]}</label>
+            <input type="number" value={form.beadCount} onChange={(e) => setForm({ ...form, beadCount: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
           </div>
-        )}
-
-        {(selectedCategory?.requiresBeadCount || selectedCategory?.requiresBeadSize) && (
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            {selectedCategory?.requiresBeadCount && (
-              <div>
-                <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.beadCountLabel[lang]}</label>
-                <input type="number" value={form.beadCount} onChange={(e) => setForm({ ...form, beadCount: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
-              </div>
-            )}
-            {selectedCategory?.requiresBeadSize && (
-              <div>
-                <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.beadSizeLabel[lang]}</label>
-                <input type="text" placeholder={T.beadSizePlaceholder[lang]} value={form.beadSize} onChange={(e) => setForm({ ...form, beadSize: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
-              </div>
-            )}
+          <div>
+            <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.beadSizeLabel[lang]}</label>
+            <input type="text" placeholder={T.beadSizePlaceholder[lang]} value={form.beadSize} onChange={(e) => setForm({ ...form, beadSize: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
           </div>
-        )}
+        </div>
 
         <label className="flex items-center gap-2 text-sm mb-3" style={{ color: THEME.ivory }}>
           <input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} />
           {T.featuredProductLabel[lang]}
+        </label>
+        <label className="flex items-center gap-2 text-sm mb-3" style={{ color: THEME.ivory }}>
+          <input type="checkbox" checked={!form.hidden} onChange={(e) => setForm({ ...form, hidden: !e.target.checked })} />
+          {PRODUCT_FORM_T.visible[lang]}
         </label>
 
         <div className="mb-3">
@@ -3194,7 +3328,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
               <div className="w-14 h-14 flex-shrink-0"><ProductVisual product={p} /></div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm truncate" style={{ color: THEME.ivory }}>{p.name[lang]}</p>
-                <p className="text-xs" style={{ color: THEME.ivoryDim }}>{(categories.find((c) => c.id === p.cat)?.name[lang]) || p.cat} · {fmtPrice(p.price)}</p>
+                <p className="text-xs" style={{ color: THEME.ivoryDim }}>{(categories.find((c) => c.id === p.cat)?.name[lang]) || p.cat} · {fmtPrice(p.price)}{p.wholesalePrice > 0 && ` · ${W.price[lang]}: ${fmtPrice(p.wholesalePrice)}`}</p>
                 {p.barcode && <p className="text-[10px] mt-0.5" style={{ color: THEME.ivoryDim, opacity: 0.7 }}>{T.barcodeLabel[lang]}: {p.barcode}</p>}
                 {p.hidden && <p className="text-[10px] mt-0.5" style={{ color: THEME.garnet }}>{T.hiddenBadge[lang]}</p>}
               </div>
@@ -3247,6 +3381,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
         <AdminEditProduct
           lang={lang}
           product={editingProduct}
+          products={products}
           reps={reps}
           categories={categories}
           metalGramPrices={metalGramPrices}
@@ -4082,7 +4217,7 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
                       )}
                     </td>
                     <td className="px-2 py-2 text-[11px]" style={{ color: THEME.ivory }}>
-                      {order.customerName || "—"}
+                      {order.customerName || "—"}{order.wholesale && <b style={{ color: THEME.gold }}> · {W.wholesaleOrder[lang]}</b>}
                       {order.customerPhone && <span style={{ color: THEME.ivoryDim }}> · {order.customerPhone}</span>}
                     </td>
                     <td className="px-2 py-2 text-[11px] whitespace-nowrap" style={{ color: THEME.goldSoft }}>{fmtPrice(orderTotal(order))}</td>
@@ -4474,7 +4609,7 @@ async function removeProductAssets(urls) {
   await supabase.storage.from("product-images").remove(paths);
 }
 
-function CustomerAccountModal({ lang, session, customerProfile, orders, products, storeInfo, fmtPrice, onClose, onAuthed, onProfileUpdate }) {
+function CustomerAccountModal({ lang, session, customerProfile, orders, products, storeInfo, fmtPrice, trader, onClose, onAuthed, onProfileUpdate }) {
   const [view, setView] = useState(session ? "orders" : "login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -4720,6 +4855,7 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
               {avatarError && (
                 <p className="text-xs mt-1" style={{ color: "#E07A7A" }}>{T.photoUploadFailed[lang]}</p>
               )}
+              {trader && <p className="mh-trade" style={{ marginTop: 14 }}><b>{W.account[lang]}</b> {W.accountNote[lang]}</p>}
             </div>
 
             {myOrders.length === 0 ? (
@@ -4954,14 +5090,17 @@ export default function JewelryStore({ admin, onSignOut }) {
   const [siteVisitCount, setSiteVisitCount] = useState(null);
   const [invoiceRecipients, setInvoiceRecipients] = useState([]);
   const [customers, setCustomers] = useState([]);
+  // أسعار الجملة: يعيدها الخادم لحساب التاجر فقط، وتُمسح فور الخروج
+  const [wholesale, setWholesale] = useState(RETAIL_ONLY);
+  const [pricesChanged, setPricesChanged] = useState(false);
   // الأصناف "المباعة بالوزن" تُحتسب أسعارها هون تلقائيًا من الأسعار المركزية للجرام —
   // أي تعديل على سعر الجرام ينعكس فورًا على كل مكان بالموقع بيستخدم products.price، بدون لمس كل صنف يدويًا
   const products = useMemo(
     () =>
       rawProducts.map((p) =>
-        p.saleMethod === "weight" ? { ...p, price: computeWeightPrice(p, metalGramPrices) } : p
+        withWholesale(p.saleMethod === "weight" ? { ...p, price: computeWeightPrice(p, metalGramPrices) } : p, wholesale.prices)
       ),
-    [rawProducts, metalGramPrices]
+    [rawProducts, metalGramPrices, wholesale]
   );
   const [orders, setOrders] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
@@ -5019,6 +5158,15 @@ export default function JewelryStore({ admin, onSignOut }) {
         if (data) setCustomerProfile(data);
       });
   }, [session]);
+
+  const customerId = session?.user?.id;
+  useEffect(() => {
+    setWholesale(RETAIL_ONLY);
+    if (IS_ADMIN_DOMAIN || !customerId) return;
+    let off = false;
+    supabase.rpc("wholesale_catalog").then(({ data }) => { if (!off && data) setWholesale(data); });
+    return () => { off = true; };
+  }, [customerId]);
 
   // تعبئة حقلي الاسم/الهاتف بنموذج الشراء تلقائيًا من بروفايل الزبون (تبقى قابلة للتعديل يدويًا)
   useEffect(() => {
@@ -5430,7 +5578,9 @@ export default function JewelryStore({ admin, onSignOut }) {
   const fmtPrice = (usd) => {
     const cur = CURRENCIES.find((c) => c.id === currency) || CURRENCIES[0];
     const rate = rates[cur.id] ?? 1;
-    const val = Math.round(usd * rate);
+    // أسعار الجملة تُضرب بالكميات: التاجر ولوحة الإدارة يريان السنتات بالدولار بدل التقريب
+    const cents = (IS_ADMIN_DOMAIN || wholesale.member) && cur.id === "USD" ? 100 : 1;
+    const val = Math.round(usd * rate * cents) / cents;
     return `${val.toLocaleString(localeFor(lang))} ${cur.symbol}`;
   };
 
@@ -5642,7 +5792,7 @@ export default function JewelryStore({ admin, onSignOut }) {
             <AdminInvoiceRecipients lang={lang} invoiceRecipients={invoiceRecipients} setInvoiceRecipients={setInvoiceRecipients} />
           )}
           {adminTab === "customers" && (
-            <AdminCustomers lang={lang} customers={customers} orders={orders} fmtPrice={fmtPrice} />
+            <AdminCustomers lang={lang} customers={customers} orders={orders} fmtPrice={fmtPrice} canEdit={isSuperAdmin} />
           )}
           {adminTab === "pos" && (
             <AdminPOS
@@ -5852,7 +6002,7 @@ export default function JewelryStore({ admin, onSignOut }) {
               <div className="mh-weight">
                 <div><span>{T.weightGramsLabel[lang]}</span><span>{selected.weightGrams}{T.gramLabelShort[lang]}</span></div>
                 <div><span>{T.perGramLabel[lang]}</span><span>{fmtPrice(metalGramRateFor(selected, metalGramPrices) || 0)}</span></div>
-                <div><b>{T.weightTotalLabel[lang]}</b><b>{fmtPrice(selected.price)}</b></div>
+                <div><b>{T.weightTotalLabel[lang]}</b><b>{fmtPrice(selected.retailPrice || selected.price)}</b></div>
               </div>
             ) : null}
             onBack={() => (nav.canBack() ? window.history.back() : nav.go({}, { scroll: "shop", replace: true }))}
@@ -5899,6 +6049,7 @@ export default function JewelryStore({ admin, onSignOut }) {
                       <p className="text-[15px]" style={{ fontFamily: displayFont, color: THEME.ivory }}>{p.name[lang]}</p>
                       <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                         <span className="text-[15px]" style={{ color: THEME.goldSoft }}>{fmtPrice(p.price)}</span>
+                        <TradeNote p={p} lang={lang} fmtPrice={fmtPrice} />
                         {p.originalPrice > p.price && (
                           <>
                             <span className="text-[13.5px] line-through" style={{ color: THEME.ivoryDim }}>{fmtPrice(p.originalPrice)}</span>
@@ -5947,6 +6098,7 @@ export default function JewelryStore({ admin, onSignOut }) {
           products={products}
           storeInfo={storeInfo}
           fmtPrice={fmtPrice}
+          trader={wholesale.member}
           onClose={() => setCustomerAuthOpen(false)}
           onAuthed={(profile) => setCustomerProfile(profile)}
           onProfileUpdate={(profile) => setCustomerProfile(profile)}
@@ -6008,6 +6160,7 @@ export default function JewelryStore({ admin, onSignOut }) {
                           {item.size && <p className="text-[13.5px] mt-0.5" style={{ color: THEME.ivoryDim }}>{T.sizeLabel[lang]}: {item.size}</p>}
                           <div className="flex items-center gap-3 mt-2 mb-1 flex-wrap">
                             <span className="text-[15px]" style={{ color: THEME.goldSoft }}>{fmtPrice(live.price)}</span>
+                            <TradeNote p={live} lang={lang} fmtPrice={fmtPrice} />
                             {hasDiscount && (
                               <>
                                 <span className="text-[13.5px] line-through" style={{ color: THEME.ivoryDim }}>{fmtPrice(live.originalPrice)}</span>
@@ -6146,6 +6299,9 @@ export default function JewelryStore({ admin, onSignOut }) {
                 {countryError && (
                   <p className="text-[13.5px] mb-3 text-center" style={{ color: "#A3271F" }}>{T.countryMismatch[lang]}</p>
                 )}
+                {pricesChanged && (
+                  <p className="text-[13.5px] mb-3 text-center" role="alert" style={{ color: "#A3271F" }}>{W.changed[lang]}</p>
+                )}
                 {selectedCart.length === 0 && (
                   <p className="text-[13.5px] mb-3 text-center" style={{ color: "#A3271F" }}>{T.selectItemsNote[lang]}</p>
                 )}
@@ -6176,6 +6332,17 @@ export default function JewelryStore({ admin, onSignOut }) {
                     });
                     if (outOfCountry) {
                       setCountryError(true);
+                      return;
+                    }
+
+                    // آخر تأكد من سعر الحساب: لو تغيّرت صفة التاجر أو سعر الجملة بعد فتح الصفحة نعرض المجموع الصحيح أولًا
+                    placing.current = true;
+                    const { data: fresh } = await supabase.rpc("wholesale_catalog").then((r) => r, () => ({}));
+                    placing.current = false;
+                    setPricesChanged(false);
+                    if (fresh && selectedCart.some((i) => { const live = liveProduct(i), retail = live.retailPrice || live.price; return withWholesale({ ...live, price: retail }, fresh.prices).price !== live.price; })) {
+                      setWholesale(fresh);
+                      setPricesChanged(true);
                       return;
                     }
 

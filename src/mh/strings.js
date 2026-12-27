@@ -123,7 +123,7 @@ export const T = {
   statusShipped: { ar: "تم الشحن", en: "Shipped", fr: "Expédiée" },
   statusDelivered: { ar: "تم التسليم", en: "Delivered", fr: "Livrée" },
   statusCancelled: { ar: "ملغي", en: "Cancelled", fr: "Annulée" },
-  tabCustomers: { ar: "الزبائن", en: "Customers", fr: "Clients" },
+  tabCustomers: { ar: "المستخدمون", en: "Users", fr: "Utilisateurs" },
   tabPos: { ar: "نقطة البيع", en: "Point of Sale", fr: "Caisse" },
   noCustomersYet: { ar: "لا يوجد زبائن مسجلين بعد", en: "No registered customers yet", fr: "Aucun client enregistré pour le moment" },
   customerOrdersCount: { ar: "عدد الطلبات", en: "Orders", fr: "Commandes" },

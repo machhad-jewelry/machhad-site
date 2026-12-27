@@ -6,6 +6,7 @@ import { Pic } from "./Pic";
 import { Gemstone, BeadString, StarRating } from "./visual";
 import { productPath } from "./routes";
 import { factsOf, isRecent } from "./facts";
+import { TradeNote } from "./wholesale";
 
 export const discountOf = (p) => (p.originalPrice > p.price && p.price > 0 ? Math.round((1 - p.price / p.originalPrice) * 100) : 0);
 const photosOf = (p) => (p.thumbnails?.length ? p.thumbnails : p.images || []);
@@ -52,6 +53,7 @@ export function ProductCard({ p, ctx, eager }) {
         <p className="mh-card-price">
           <b className={off ? "sale" : ""}>{fmtPrice(p.price)}</b>
           {off > 0 && <s>{fmtPrice(p.originalPrice)}</s>}
+          <TradeNote p={p} lang={lang} fmtPrice={fmtPrice} />
         </p>
         <span className={"mh-avail" + (sold ? " no" : "")}>{sold ? S.soldOut[lang] : S.inStock[lang]}{f.purity === "925" && !sold ? " · 925" : ""}</span>
       </a>

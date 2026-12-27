@@ -7,6 +7,7 @@ import { ProductPhoto, Rail, discountOf } from "./ProductCard";
 import { StarRating } from "./visual";
 import { factsOf } from "./facts";
 import { productPath } from "./routes";
+import { TradeNote } from "./wholesale";
 
 const RING_TABLE = [[49.3, 15.7, 5], [51.9, 16.5, 6], [54.4, 17.3, 7], [57.0, 18.1, 8], [59.5, 18.9, 9], [62.1, 19.8, 10], [64.6, 20.6, 11], [67.2, 21.4, 12], [69.7, 22.2, 13]];
 
@@ -152,6 +153,7 @@ export function ProductPage({ p, ctx, category, related, mayLike, reviewsNode, w
           <p className="mh-pp-price">
             <b>{fmtPrice(p.price)}</b>
             {off > 0 && <><s>{fmtPrice(p.originalPrice)}</s><i dir="ltr">−{off}%</i></>}
+            <TradeNote p={p} lang={lang} fmtPrice={fmtPrice} />
           </p>
           <div className="mh-facts">
             <span className={"mh-avail" + (sold ? " no" : "")}>{sold ? S.soldOut[lang] : p.stock === 1 ? `${S.inStock[lang]} · ${S.unique[lang]}` : S.inStock[lang]}</span>
