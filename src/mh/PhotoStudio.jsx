@@ -1,7 +1,7 @@
 // تعديل صور المنتج بأسلوب المتجر (خلفية داكنة + مخمل أسود + الشعار): قبل/بعد، ولا يُستبدل شيء قبل الاعتماد ثم حفظ المنتج
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Sparkles, Check, RotateCcw } from "lucide-react";
+import { X, Sparkles, Check, RotateCcw, Upload } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import { THEME } from "./theme";
 import { latinDigits } from "./strings";
@@ -16,7 +16,10 @@ const L = {
   busy: t("جارٍ التعديل...", "Editing...", "Retouche..."), use: t("اعتمد هذه الصورة", "Use this photo", "Utiliser"), used: t("اعتُمدت", "Approved", "Approuvée"),
   restore: t("ارجع إلى الأصلية", "Back to original", "Revenir à l'originale"), done: t("تم", "Done", "Terminé"),
   size: t("المقاس المكتوب على الصورة (اتركه فارغًا لإخفائه)", "Size written on the photo (leave empty to hide)", "Taille affichée (vide pour masquer)"),
+  upload: t("رفع صورة معدّلة", "Upload edited photo", "Importer une photo retouchée"),
+  addMark: t("أضف الشعار والمقاس (أزل العلامة إن كانا على الصورة)", "Add logo and size (untick if the photo already has them)", "Ajouter le logo et la taille (décochez s'ils y sont déjà)"),
   errors: {
+    bad_file: t("تعذّر فتح هذا الملف. اختر صورة JPG أو PNG أو WebP.", "Couldn't open this file. Choose a JPG, PNG or WebP photo.", "Fichier illisible. Choisissez une photo JPG, PNG ou WebP."),
     quota: t("رصيد Gemini لا يسمح بتعديل الصور. فعّل الفوترة في Google AI Studio ثم أعد المحاولة.", "Your Gemini account doesn't allow image editing. Turn on billing in Google AI Studio, then try again.", "Votre compte Gemini n'autorise pas la retouche. Activez la facturation dans Google AI Studio."),
     forbidden: t("حسابك لا يملك صلاحية تعديل المنتجات.", "Your account can't edit products.", "Votre compte ne peut pas modifier les produits."),
     no_image: t("لم تُرجع الخدمة صورة. أعد المحاولة.", "No image came back. Try again.", "Aucune image reçue. Réessayez."),
@@ -27,7 +30,7 @@ const W = 1080, H = 1350, GOLD = "#C9A45C";
 
 // تُجلب كملف لا كرابط مباشر، وإلا يمنع المتصفح قراءة الصورة من canvas
 async function loadImage(src) {
-  const url = URL.createObjectURL(await (await fetch(src)).blob());
+  const url = URL.createObjectURL(src instanceof Blob ? src : await (await fetch(src)).blob());
   try { const img = new Image(); img.src = url; await img.decode(); return img; } finally { setTimeout(() => URL.revokeObjectURL(url), 5000); }
 }
 function toJpeg(img, max, quality) {
@@ -86,14 +89,25 @@ export function PhotoStudio({ lang, photos, kind, defaultSize, onApply, onClose 
         patch(i, { state: "idle", error: L.errors[code] ? code : "other" });
         return code !== "quota" && code !== "forbidden";
       }
-      patch(i, { state: "ready", raw: data.image, result: await brand(data.image, size.trim()) });
+      patch(i, { state: "ready", raw: data.image, uploaded: false, mark: true, result: await brand(data.image, size.trim()) });
       return true;
     } catch { patch(i, { state: "idle", error: "other" }); return true; }
   };
+  // صورة عُدّلت خارج الموقع. ملفاتنا الجاهزة بمقاس اللوحة نفسه (1080×1350) تحمل الشعار أصلًا فلا نكرّره
+  const render = async (raw, mark) => (mark ? brand(raw, size.trim()) : pair(await loadImage(raw)));
+  const upload = async (i, file) => {
+    if (!file) return;
+    patch(i, { state: "busy", error: null });
+    try {
+      const img = await loadImage(file), mark = !(img.width === W && img.height === H);
+      patch(i, { state: "ready", raw: file, uploaded: true, mark, result: await render(file, mark) });
+    } catch { patch(i, { state: "idle", raw: null, result: null, error: "bad_file" }); }
+  };
+  const toggleMark = async (i, mark) => { const result = await render(rows[i].raw, mark); patch(i, { mark, result }); };
   // واحدة تلو الأخرى، ونتوقف فورًا إن كان السبب الرصيد أو الصلاحية
   const runAll = async () => { for (let i = 0; i < rows.length; i++) if (alive.current && rows[i].state === "idle" && !(await run(i))) break; };
   const resize = async () => { // المقاس يُعاد رسمه على النتائج الجاهزة بلا توليد جديد
-    for (let i = 0; i < rows.length; i++) if (rows[i].raw && rows[i].state === "ready") patch(i, { result: await brand(rows[i].raw, size.trim()) });
+    for (let i = 0; i < rows.length; i++) if (rows[i].raw && rows[i].mark && rows[i].state === "ready") patch(i, { result: await brand(rows[i].raw, size.trim()) });
   };
   const restore = async (i) => {
     try { onApply(i, pair(await loadImage(rows[i].src))); patch(i, { state: "idle", raw: null, result: null, error: null }); } catch { patch(i, { error: "other" }); }
@@ -131,10 +145,14 @@ export function PhotoStudio({ lang, photos, kind, defaultSize, onApply, onClose 
                 ))}
               </div>
               {r.error && <p role="alert" className="text-sm mt-2" style={{ color: "#A3271F" }}>{L.errors[r.error][lang]}</p>}
+              {r.uploaded && r.state === "ready" && <label className="flex items-center gap-2 text-sm mt-3"><input type="checkbox" checked={r.mark} onChange={(e) => toggleMark(i, e.target.checked)} />{L.addMark[lang]}</label>}
               <div className="flex flex-wrap gap-2 mt-3">
                 {r.state === "ready" && <button type="button" onClick={() => { onApply(i, r.result); patch(i, { state: "used" }); }} className={btn} style={main}><Check size={15} />{L.use[lang]}</button>}
                 {r.state === "used" && <span className="text-sm inline-flex items-center gap-1 px-2" style={{ color: "#256B45" }}><Check size={15} />{L.used[lang]}</span>}
                 <button type="button" disabled={busy} onClick={() => run(i)} className={btn} style={line}><Sparkles size={15} />{r.state === "busy" ? L.busy[lang] : r.result ? L.again[lang] : L.run[lang]}</button>
+                <label className={btn + " focus-within:ring-2" + (busy ? " opacity-50" : " cursor-pointer")} style={line}><Upload size={15} />{L.upload[lang]}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} className="sr-only" onChange={(e) => { const file = e.target.files[0]; e.target.value = ""; upload(i, file); }} />
+                </label>
                 {(r.state === "used" || photos[i].original) && <button type="button" disabled={busy} onClick={() => restore(i)} className={btn} style={line}><RotateCcw size={14} />{L.restore[lang]}</button>}
               </div>
             </div>
