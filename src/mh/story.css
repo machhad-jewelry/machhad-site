@@ -1,0 +1,74 @@
+/* صفحة «قصة مشهد»: عنصر جريء واحد (رقم 40 المقصوص من خرز العقيق) وما حوله هادئ */
+.mh-st h1:focus { outline: none; }
+.mh-forty { display: grid; justify-items: start; margin: 0; font-family: var(--head); font-weight: 500; font-size: clamp(1.35rem, 2.3vw, 2.1rem); line-height: 1.3; }
+.mh-forty b { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: clamp(11rem, 27vw, 25rem); line-height: .74; padding: .06em .03em .08em 0; margin-block: .02em; font-variant-numeric: lining-nums; letter-spacing: -.04em !important;
+  color: transparent; background: #8E1D12 url(/story/agate-1100.webp) 50% 50% / cover; -webkit-background-clip: text; background-clip: text; }
+
+.mh-st .mh-st-hero, .mh-st .mh-st-end { background: #121214; }
+.mh-st-hero { min-height: min(760px, calc(100vh - 170px)); display: grid; align-items: center; }
+.mh-st-hero-img { position: absolute; inset-block: 0; inset-inline-end: 0; width: 60%; height: 100%; object-fit: cover; object-position: 50% 42%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 42%); mask-image: linear-gradient(90deg, transparent, #000 42%); }
+[dir="rtl"] .mh-st-hero-img { -webkit-mask-image: linear-gradient(270deg, transparent, #000 42%); mask-image: linear-gradient(270deg, transparent, #000 42%); }
+.mh-st-hero > .mh-wrap { position: relative; padding-block: clamp(48px, 7vw, 110px); }
+.mh-st-hero > .mh-wrap > div { max-width: min(620px, 52%); }
+.mh-st-hero h1 { font-family: var(--head); font-weight: 500; font-size: clamp(2.3rem, 4.5vw, 4.4rem); line-height: 1.1; margin: 14px 0 24px; text-wrap: balance; }
+[dir="rtl"] .mh-st-hero h1 { font-size: clamp(2rem, 3.9vw, 3.8rem); line-height: 1.45; }
+.mh-st .mh-lead { font-size: clamp(16.5px, 1.25vw, 18.5px); line-height: 1.95; }
+
+.mh-st-forty { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: clamp(32px, 7vw, 120px); padding-block: clamp(72px, 10vw, 160px); }
+.mh-st-say { font-family: var(--head); font-size: clamp(1.35rem, 2vw, 1.95rem); line-height: 1.6; max-width: 25em; text-wrap: pretty; }
+[dir="rtl"] .mh-st-say { line-height: 1.95; font-size: clamp(1.25rem, 1.8vw, 1.7rem); }
+
+.mh-st-body { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); gap: clamp(32px, 7vw, 120px); align-items: center; }
+.mh-st-body > img { width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; --cut: clamp(24px, 3.4vw, 48px); }
+.mh-st-body p, .mh-st-founder p { max-width: 36em; font-size: clamp(16.5px, 1.2vw, 18px); line-height: 1.95; color: #3B3733; } .mh-st-body p + p { margin-top: 1.4em; }
+.mh-st-body .mh-st-sign { font-family: var(--head); font-size: clamp(1.4rem, 2vw, 1.9rem); line-height: 1.65; color: var(--wine); margin-top: 1.5em; }
+
+.mh-st-founder { background: var(--ivory2); margin-top: clamp(72px, 10vw, 150px); padding-block: clamp(64px, 8vw, 128px); }
+.mh-st-founder > .mh-wrap { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: clamp(36px, 7vw, 120px); align-items: center; }
+/* الإطار: خط نحاسي بقصّة الحجر نفسها حول الصورة */
+.mh-st-frame { --cut: clamp(26px, 3.4vw, 46px); position: relative; margin: 0; width: 100%; max-width: 500px; aspect-ratio: 4/5; padding: 14px; background: var(--brass); clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
+.mh-st-frame::before { content: ""; position: absolute; inset: 1.5px; background: var(--ivory2); clip-path: inherit; }
+.mh-st-frame > div { position: relative; width: 100%; height: 100%; background: #191919; }
+.mh-st-frame > div > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+.mh-st-soon { height: 100%; display: grid; place-content: center; justify-items: center; gap: 22px; color: #CDC4B7; font-size: 15px; } .mh-st-soon img { width: 92px; height: auto; opacity: .85; }
+.mh-st-founder .mh-h2 { font-size: clamp(2.2rem, 4vw, 3.8rem); }
+.mh-st-founder .mh-st-role { font-weight: 600; color: var(--wine); margin: 4px 0 26px; }
+.mh-st-founder .mh-st-line { font-family: var(--head); font-size: clamp(1.3rem, 1.8vw, 1.7rem); line-height: 1.7; color: var(--ink); padding-bottom: 24px; margin-bottom: 24px; border-bottom: 1px solid #CFC4B2; }
+.mh-st-founder .mh-in + .mh-in { margin-top: 1.1em; }
+
+.mh-st-steps { list-style: none; margin: clamp(36px, 4.5vw, 68px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mh-st-steps li { position: relative; padding: 34px 0 0; padding-inline-end: clamp(16px, 2.2vw, 36px); border-top: 1px solid var(--brass); }
+.mh-st-steps li::before { content: ""; position: absolute; top: -7px; inset-inline-start: 0; width: 13px; height: 13px; rotate: 45deg; background: var(--wine); }
+.mh-st-steps li:last-child { border-image: linear-gradient(90deg, var(--brass), transparent) 1; } [dir="rtl"] .mh-st-steps li:last-child { border-image-source: linear-gradient(270deg, var(--brass), transparent); }
+.mh-st-steps h3 { font-family: var(--head); font-weight: 500; font-size: clamp(1.45rem, 1.8vw, 1.8rem); line-height: 1.4; margin-bottom: 8px; }
+.mh-st-steps p { font-size: 15.5px; line-height: 1.85; color: #4A453F; }
+
+.mh-st-end { margin-top: clamp(72px, 10vw, 150px); } .mh-st + .mh-footer { margin-top: 0; border-top: 1px solid #38342F; }
+.mh-st-trio { display: grid; grid-template-columns: repeat(3, 1fr); } .mh-st-trio img { width: 100%; height: clamp(150px, 30vw, 460px); object-fit: cover; }
+.mh-st-end > .mh-wrap { display: grid; justify-items: center; text-align: center; padding-block: clamp(48px, 6vw, 92px); } .mh-st-end .mh-h2 { max-width: 21em; }
+.mh-st-end .mh-hero-cta { justify-content: center; } .mh-st-end .mh-btn.line { box-shadow: inset 0 0 0 1px #8C8478; } .mh-st-end .mh-btn.line:hover { background: var(--ivory); color: var(--ink); }
+
+.mh-st-teaser { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(32px, 7vw, 120px); padding-block: clamp(36px, 4.5vw, 68px); border-block: 1px solid var(--line); }
+.mh-st-teaser .mh-forty b { font-size: clamp(9rem, 18vw, 16.5rem); } .mh-st-teaser .mh-lead { margin: 12px 0 26px; }
+.mh-st-teaser .mh-btn { width: fit-content; }
+
+@media (max-width: 1023px) {
+  .mh-st-hero { min-height: 0; } .mh-st-hero-img, [dir="rtl"] .mh-st-hero-img { position: static; width: 100%; height: auto; aspect-ratio: 16/9; object-position: 50% 50%; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+  .mh-st-hero > .mh-wrap { padding-block: 6px 52px; } .mh-st-hero > .mh-wrap > div { max-width: 640px; }
+  .mh-st-steps { grid-template-columns: minmax(0, 1fr); } .mh-st-steps li, .mh-st-steps li:last-child { border: 0; border-image: none; border-inline-start: 1px solid var(--brass); padding: 0 28px 34px; } .mh-st-steps li:last-child { border-color: transparent; padding-bottom: 0; }
+  .mh-st-steps li::before { top: 11px; inset-inline-start: -7px; }
+}
+@media (max-width: 767px) {
+  .mh-st-hero-img, [dir="rtl"] .mh-st-hero-img { aspect-ratio: 1/.86; }
+  .mh-st-forty, .mh-st-body, .mh-st-founder > .mh-wrap, .mh-st-teaser { grid-template-columns: minmax(0, 1fr); }
+  .mh-forty b { font-size: clamp(10rem, 58vw, 16rem); } .mh-st-teaser .mh-forty b { font-size: clamp(8rem, 44vw, 13rem); }
+  .mh-st-body > img { aspect-ratio: 1; } .mh-st-frame { max-width: 380px; margin-inline: auto; }
+  .mh-st-end .mh-hero-cta { width: 100%; } .mh-st-end .mh-hero-cta .mh-btn { flex: 1; padding-inline: 12px; }
+}
+/* ظهور ناعم مرتبط بالتمرير؛ المتصفحات التي لا تدعمه ومن يفضّل تقليل الحركة يرون المحتوى مباشرة */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .mh-in { animation: mhIn linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+    @keyframes mhIn { from { opacity: .08; translate: 0 26px; } to { opacity: 1; translate: 0 0; } }
+  }
+}

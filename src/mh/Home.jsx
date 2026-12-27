@@ -9,6 +9,7 @@ import { StarRating } from "./visual";
 import { STONES, factsOf, genderOf, isRecent, searchProducts } from "./facts";
 import { categoryImage } from "./img";
 import { socialUrl, PAGE_IDS } from "./config";
+import { StoryLink } from "./StoryPage";
 
 const Fwd = ({ lang, size = 16 }) => (lang === "ar" ? <ChevronLeft size={size} /> : <ChevronRight size={size} />);
 const hasPhoto = (p) => !!(p.thumbnails?.length || p.images?.length);
@@ -39,7 +40,7 @@ const CurPick = ({ lang, currency, setCurrency, currencies }) => (
   </select>
 );
 
-export function Header({ lang, setLang, currency, setCurrency, currencies, cats, category, onHome, onCategory, open, favCount, cartCount, session, avatar }) {
+export function Header({ lang, setLang, currency, setCurrency, currencies, cats, category, onHome, onCategory, onStory, onStoryPage, open, favCount, cartCount, session, avatar }) {
   const [small, setSmall] = useState(false);
   useEffect(() => {
     // هامش بين الحدّين حتى لا يهتز الارتفاع عند نقطة واحدة
@@ -67,6 +68,7 @@ export function Header({ lang, setLang, currency, setCurrency, currencies, cats,
     <nav className="mh-nav mh-wrap" aria-label={S.categories[lang]}>
       <button aria-current={category === "all"} onClick={() => onCategory("all")}>{T.all[lang]}</button>
       {cats.map((c) => <button key={c.id} aria-current={category === c.id} onClick={() => onCategory(c.id)}>{c.name[lang]}</button>)}
+      <StoryLink lang={lang} onGo={onStory} current={onStoryPage} />
     </nav>
   </>);
 }
@@ -80,13 +82,14 @@ export function MobileNav({ lang, active, open, onHome, favCount, cartCount }) {
   );
 }
 
-export function MenuSheet({ lang, setLang, currency, setCurrency, currencies, tree, category, filters, total, onPick, onClose }) {
+export function MenuSheet({ lang, setLang, currency, setCurrency, currencies, tree, category, filters, total, onPick, onStory, onClose }) {
   return (
     <div className="mh-sheet-back" onClick={onClose}>
       <div className="mh-sheet narrow" role="dialog" aria-modal="true" aria-label={S.categories[lang]} onClick={(e) => e.stopPropagation()}>
         <header><h2>{S.categories[lang]}</h2><button className="mh-x" onClick={onClose} aria-label={T.close[lang]}><X size={20} /></button></header>
         <div className="mh-sheet-body">
           <CategoryTree lang={lang} tree={tree} category={category} filters={filters} total={total} onPick={onPick} />
+          <StoryLink lang={lang} onGo={onStory} className="mh-menu-story" />
           <div className="mh-two" style={{ marginTop: 20 }}>
             <label className="mh-field"><span>{S.language[lang]}</span><LangPick lang={lang} setLang={setLang} /></label>
             <label className="mh-field"><span>{S.currency[lang]}</span><CurPick lang={lang} currency={currency} setCurrency={setCurrency} currencies={currencies} /></label>
@@ -343,7 +346,7 @@ export function Footer({ lang, setLang, cats, onCategory, onStory, onDesign, ope
         <div><img src="/brand/logo.webp" width="520" height="293" alt="MACHHAD مشهد" loading="lazy" /><p style={{ maxWidth: "26em", fontSize: 15 }}>{T.footerTagline[lang]}</p>
           <div className="mh-langs">{[["ar", "العربية"], ["en", "English"], ["fr", "Français"]].map(([l, n]) => <button key={l} aria-pressed={lang === l} onClick={() => setLang(l)}>{n}</button>)}</div></div>
         <div><h4>{{ ar: "تسوّق", en: "Shop", fr: "Boutique" }[lang]}</h4><ul>{cats.slice(0, 7).map((c) => <li key={c.id}><button onClick={() => onCategory(c.id)}>{c.name[lang]}</button></li>)}<li><button onClick={() => onDesign("")}>{S.dsTitle[lang]}</button></li></ul></div>
-        <div><h4>{T.footerCustomerCare[lang]}</h4><ul><li><button onClick={onStory}>{S.about[lang]}</button></li>{PAGE_IDS.filter((id) => pageHasContent(id, pages, lang)).map((id) => <li key={id}><button onClick={() => open("info", id)}>{S.pages[id][lang]}</button></li>)}</ul></div>
+        <div><h4>{T.footerCustomerCare[lang]}</h4><ul><li><StoryLink lang={lang} onGo={onStory} /></li>{PAGE_IDS.filter((id) => pageHasContent(id, pages, lang)).map((id) => <li key={id}><button onClick={() => open("info", id)}>{S.pages[id][lang]}</button></li>)}</ul></div>
         <div>
           {anyContact && <><h4>{S.contact[lang]}</h4><ul>
             {whatsapp && <li><a href={"https://wa.me/" + whatsapp} {...ext}><MessageCircle size={16} /> WhatsApp</a></li>}

@@ -7,7 +7,7 @@ const STORE = "mh_scroll";
 const newKey = () => Math.random().toString(36).slice(2, 10);
 
 export function useNav({ enabled, ready, lang, findProduct }) {
-  const [route, setRoute] = useState(() => (enabled ? parseRoute() : { product: null, category: "all", filters: {} }));
+  const [route, setRoute] = useState(() => (enabled ? parseRoute() : { page: null, product: null, category: "all", filters: {} }));
   const [overlay, setOverlay] = useState(() => (enabled && history.state?.ov ? { name: history.state.ov, arg: history.state.arg } : null));
   const pos = useRef(null);
   if (!pos.current) { try { pos.current = JSON.parse(sessionStorage.getItem(STORE)) || {}; } catch { pos.current = {}; } }
@@ -17,7 +17,7 @@ export function useNav({ enabled, ready, lang, findProduct }) {
   const live = useRef({});
   live.current = { route, lang, findProduct };
 
-  const urlOf = (r) => buildUrl({ product: r.product ? live.current.findProduct(r.product) || { id: r.product } : null, category: r.category, filters: r.filters, lang: live.current.lang });
+  const urlOf = (r) => buildUrl({ page: r.page, product: r.product ? live.current.findProduct(r.product) || { id: r.product } : null, category: r.category, filters: r.filters, lang: live.current.lang });
 
   useEffect(() => {
     if (!enabled) return;
@@ -60,7 +60,7 @@ export function useNav({ enabled, ready, lang, findProduct }) {
 
   // scroll: رقم، أو معرّف قسم، أو "keep"
   const go = useCallback((patch, { replace = false, scroll = 0 } = {}) => {
-    const next = { ...live.current.route, product: null, ...patch };
+    const next = { ...live.current.route, page: null, product: null, ...patch };
     const samePage = scroll === "keep";
     const k = samePage && replace ? history.state?.k || newKey() : newKey();
     if (samePage) pos.current[k] = window.scrollY;

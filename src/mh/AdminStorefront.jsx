@@ -10,7 +10,7 @@ import { normalizeStorefront, socialUrl, whatsappDigits, LANGS, SECTION_IDS, PAG
 const t = (ar, en, fr) => ({ ar, en, fr });
 export const A = {
   tab: t("واجهة المتجر", "Storefront", "Vitrine"),
-  groups: { ticker: t("شريط الأسعار", "Price ticker", "Bandeau des cours"), hero: t("الواجهة الرئيسية", "Hero", "Bannière"), sections: t("أقسام الصفحة", "Page sections", "Sections"), contact: t("التواصل", "Contact", "Contact"), pages: t("السياسات والصفحات", "Policies and pages", "Politiques et pages") },
+  groups: { ticker: t("شريط الأسعار", "Price ticker", "Bandeau des cours"), hero: t("الواجهة الرئيسية", "Hero", "Bannière"), sections: t("أقسام الصفحة", "Page sections", "Sections"), contact: t("التواصل", "Contact", "Contact"), story: t("قصة مشهد", "Our Story", "Notre histoire"), pages: t("السياسات والصفحات", "Policies and pages", "Politiques et pages") },
   save: t("حفظ", "Save", "Enregistrer"), saving: t("جارٍ الحفظ...", "Saving...", "Enregistrement..."),
   saved: t("تم الحفظ، والتغييرات ظاهرة بالموقع الآن.", "Saved. Changes are live on the site.", "Enregistré. Les changements sont en ligne."),
   needsSql: t("لم يُحفظ: قاعدة البيانات تحتاج تشغيل ملف supabase_schema_part21.sql مرة واحدة.", "Not saved: run supabase_schema_part21.sql once in the database first.", "Non enregistré : exécutez d'abord supabase_schema_part21.sql."),
@@ -24,8 +24,10 @@ export const A = {
   seconds: t("تبديل الصورة كل (30 إلى 40 ثانية)", "Change image every (30 to 40 seconds)", "Changer l'image toutes les (30 à 40 s)"),
   slogans: t("العبارات المتبدّلة", "Rotating phrases", "Phrases tournantes"), slogansHint: t("تظهر بالتناوب بعد عنوان الواجهة (العنوان نفسه من تبويب الجملة الرئيسية).", "Shown in turn after the main title (edited in Site content).", "Affichées après le titre principal."),
   pinned: t("قطع الواجهة", "Hero pieces", "Pièces de la bannière"), pinnedHint: t("اختر القطع التي تريد صورها بالواجهة. بدون اختيار: كل القطع المتوفرة بالتناوب.", "Pick the pieces to feature. None picked: all available pieces rotate.", "Sans sélection : toutes les pièces disponibles."),
-  sections: { edit: S.editTitle, categories: S.categories, gender: t("رجالي ونسائي", "For him / for her", "Homme / femme"), stones: t("تسوّق حسب الحجر", "Shop by stone", "Par pierre"), offer: S.tabOffers, gifts: S.giftsEyebrow, custom: S.dsTitle, story: S.about, reviews: S.reviewsTitle, recent: S.recentTitle },
+  sections: { edit: S.editTitle, categories: S.categories, gender: t("رجالي ونسائي", "For him / for her", "Homme / femme"), stones: t("تسوّق حسب الحجر", "Shop by stone", "Par pierre"), offer: S.tabOffers, gifts: S.giftsEyebrow, custom: S.dsTitle, heritage: t("نبذة قصة مشهد", "Our Story teaser", "Aperçu de Notre histoire"), story: t("صياغة القطع", "How pieces are made", "La fabrication"), reviews: S.reviewsTitle, recent: S.recentTitle },
   sectionsHint: t("كل قسم يختفي تلقائيًا إذا لم تكن له بيانات حقيقية (عروض، تقييمات، مبيعات).", "A section hides itself when it has no real data (offers, reviews, sales).", "Une section sans données réelles se masque."),
+  photo: t("صورة المؤسس", "Founder's portrait", "Portrait du fondateur"), photoHint: t("تظهر داخل الإطار في صفحة «قصة مشهد». الأفضل صورة عمودية واضحة للوجه والكتفين. بعد اختيارها اضغط حفظ.", "Shown in the frame on the Our Story page. A clear upright head-and-shoulders photo works best. Press Save after choosing it.", "Affichée dans le cadre de la page Notre histoire. Préférez une photo verticale nette. Enregistrez ensuite."),
+  photoPick: t("اختيار صورة", "Choose a photo", "Choisir une photo"), photoBusy: t("جارٍ رفع الصورة...", "Uploading...", "Envoi..."), photoRemove: t("إزالة الصورة", "Remove photo", "Retirer la photo"), photoBad: t("تعذّر رفع الصورة. جرّب صورة JPG أو PNG.", "Couldn't upload the photo. Try a JPG or PNG.", "Échec de l'envoi. Essayez un JPG ou PNG."), photoReady: t("الصورة جاهزة. اضغط حفظ لتظهر في الموقع.", "Photo ready. Press Save to publish it.", "Photo prête. Enregistrez pour la publier."),
   whatsapp: t("رقم واتساب مع رمز البلد", "WhatsApp number with country code", "Numéro WhatsApp avec indicatif"), whatsappBad: t("رقم واتساب غير صحيح. اكتبه مع رمز البلد، مثل 961...", "Invalid WhatsApp number. Include the country code, e.g. 961...", "Numéro WhatsApp invalide."), socialBad: t("رابط إنستغرام أو تيك توك غير صحيح. اكتب اسم الحساب فقط.", "Invalid Instagram or TikTok. Enter just the account name.", "Compte Instagram ou TikTok invalide."),
   account: t("اسم الحساب", "account name", "nom du compte"), contactHint: t("ما تتركه فارغًا لا يظهر بالموقع.", "Anything left empty doesn't appear on the site.", "Un champ vide n'apparaît pas."),
   pagesHint: t("اكتب سياستك الفعلية. الصفحة الفارغة لا تظهر للزبائن (ما عدا الشحن: يعرض بلدان الشحن الحالية دائمًا).", "Write your actual policy. Empty pages stay hidden (except shipping, which always lists current countries).", "Une page vide reste masquée (sauf la livraison)."),
@@ -49,6 +51,17 @@ export function AdminStorefront({ lang, config, onSaved, products }) {
   const set = (k, patch) => { setMsg(null); setD((x) => ({ ...x, [k]: Array.isArray(patch) ? patch : { ...x[k], ...patch } })); };
   const coins = d.ticker.coins, slogans = d.hero.slogans;
   const setCoin = (i, patch) => set("ticker", { coins: coins.map((c, k) => (k === i ? { ...c, ...patch } : c)) });
+
+  const [busy, setBusy] = useState(false);
+  const pickPhoto = async (e) => {
+    const file = e.target.files?.[0]; e.target.value = "";
+    if (!file) return;
+    setMsg(null); setBusy(true);
+    const up = file.type.startsWith("image/") ? await import("./AdminStudio").then((m) => m.uploadReal(file)).catch(() => null) : null;
+    setBusy(false);
+    if (!up) return setMsg({ bad: true, text: A.photoBad[lang] });
+    set("story", { photo: up.url }); setMsg({ text: A.photoReady[lang] });
+  };
 
   const save = async () => {
     const c = d.contact;
@@ -104,10 +117,16 @@ export function AdminStorefront({ lang, config, onSaved, products }) {
         {group === "contact" && <><Hint>{A.contactHint[lang]}</Hint>
           <Field label={A.whatsapp[lang]}><input dir="ltr" type="tel" maxLength={40} className={cls} style={input} value={d.contact.whatsapp} onChange={(e) => set("contact", { whatsapp: e.target.value })} /></Field>
           {["instagram", "tiktok"].map((k) => <Field key={k} label={`${k === "tiktok" ? "TikTok" : "Instagram"} (${A.account[lang]})`}><input dir="ltr" maxLength={200} className={cls} style={input} value={d.contact[k]} onChange={(e) => set("contact", { [k]: e.target.value })} /></Field>)}</>}
+        {group === "story" && <div><b className="text-sm">{A.photo[lang]}</b><Hint>{A.photoHint[lang]}</Hint>
+          {d.story.photo && <img src={d.story.photo} alt={A.photo[lang]} className="mt-3" style={{ width: 200, aspectRatio: "4/5", objectFit: "cover", objectPosition: "50% 22%" }} />}
+          <div className="flex flex-wrap items-center gap-4 mt-4">
+            <label className="px-4 py-2 text-sm border cursor-pointer" style={{ borderColor: THEME.gold }}>{(busy ? A.photoBusy : A.photoPick)[lang]}<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={pickPhoto} /></label>
+            {d.story.photo && <button type="button" className="flex items-center gap-1.5 text-sm" style={{ color: "#A3271F" }} onClick={() => set("story", { photo: "" })}><Trash2 size={14} /> {A.photoRemove[lang]}</button>}
+          </div></div>}
         {group === "pages" && <><div className="flex flex-wrap items-center justify-between gap-3"><Hint>{A.pagesHint[lang]}</Hint>{langPills}</div>
           {PAGE_IDS.map((id) => <Field key={id} label={S.pages[id][lang]}><textarea dir={dir} rows={5} maxLength={4000} className={cls} style={input} value={d.pages[id][tl]} onChange={(e) => set("pages", { [id]: { ...d.pages[id], [tl]: e.target.value } })} /></Field>)}</>}
         {msg && <p role="status" className="text-sm" style={{ color: msg.bad ? "#A3271F" : "#20734A" }}>{msg.text}</p>}
-        <button onClick={save} disabled={saving} className="w-full py-3 text-sm dr-btn-gold disabled:opacity-60">{(saving ? A.saving : A.save)[lang]}</button>
+        <button onClick={save} disabled={saving || busy} className="w-full py-3 text-sm dr-btn-gold disabled:opacity-60">{(saving ? A.saving : A.save)[lang]}</button>
       </div>
     </div>
   );

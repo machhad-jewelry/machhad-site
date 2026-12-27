@@ -16,7 +16,7 @@ export const DEFAULT_COINS = [
 
 export const TICKER_ROWS = ["gold-oz", "coins-gold", "gold-24", "gold-22", "gold-21", "gold-18", "silver-oz", "coins-silver", "silver-999", "silver-925", "usd-xaf", "usd-xof", "eur-usd", "eur-xaf"];
 
-export const SECTION_IDS = ["edit", "categories", "gender", "stones", "offer", "gifts", "custom", "story", "reviews", "recent"];
+export const SECTION_IDS = ["edit", "categories", "heritage", "gender", "stones", "offer", "gifts", "custom", "story", "reviews", "recent"];
 export const PAGE_IDS = ["shipping", "returns", "packaging", "faq", "privacy", "terms"];
 
 export const DEFAULT_STOREFRONT = {
@@ -57,6 +57,9 @@ export function socialUrl(kind, value) {
 }
 export const whatsappDigits = (v) => { const d = latinDigits(String(v || "")).replace(/\D/g, "").replace(/^00/, ""); return d.length >= 8 && d.length <= 15 ? d : ""; };
 
+// صورة المؤسس: ملف مرفوع إلى مخزن صور الموقع نفسه فقط
+export const storyPhoto = (v) => (typeof v === "string" && /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/product-images\/[\w/-]+\.(jpe?g|png|webp)$/i.test(v) ? v : "");
+
 export function normalizeStorefront(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
   const d = DEFAULT_STOREFRONT;
@@ -90,6 +93,7 @@ export function normalizeStorefront(raw) {
     sections: Object.fromEntries(SECTION_IDS.map((id) => [id, bool(r.sections?.[id], true)])),
     contact: { whatsapp: str(c.whatsapp, 40), instagram: str(c.instagram, 200), tiktok: str(c.tiktok, 200) },
     pages: Object.fromEntries(PAGE_IDS.map((id) => [id, tri(r.pages?.[id])])),
+    story: { photo: storyPhoto(r.story?.photo) },
     studio: r.studio && typeof r.studio === "object" ? r.studio : {}, // يُنظَّف داخل الاستوديو نفسه
   };
 }

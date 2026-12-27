@@ -2,6 +2,7 @@
 // حتى تظهر صحيحة بغوغل وعند مشاركة الرابط على واتساب. عند أي فشل تُرجع الصفحة العادية.
 import { SITE, esc, rest, productUrl, categoryUrl } from "./_store.js";
 import { latinDigits } from "./_text.js";
+import { ST, FOUNDER, STORY_PATH } from "../src/mh/story.js";
 
 const LANGS = ["ar", "en", "fr"];
 const BRAND = { ar: "مشهد للمجوهرات", en: "Machhad Jewelry", fr: "Machhad Joaillerie" };
@@ -53,7 +54,14 @@ export default async function handler(req, res) {
   let status = 200;
   try {
     const type = q.get("type"), id = q.get("id") || "";
-    if (type === "product") {
+    if (type === "story") {
+      const url = SITE + STORY_PATH, org = { "@type": "Organization", name: BRAND[lang], url: SITE + "/", logo: `${SITE}/icons/icon-512.png`, founder: { "@type": "Person", name: FOUNDER[lang], jobTitle: ST.founderRole[lang] } };
+      html = injectHead(html, {
+        lang, url, image: `${SITE}/story/og.jpg`, type: "article",
+        title: `${ST.seoTitle[lang]} | ${BRAND[lang]}`, desc: ST.seoDesc[lang],
+        jsonld: { "@context": "https://schema.org", "@type": "AboutPage", name: ST.nav[lang], headline: ST.title[lang], description: ST.seoDesc[lang], url, inLanguage: lang, mainEntity: org },
+      });
+    } else if (type === "product") {
       const [p] = await rest(`products_public?id=eq.${encodeURIComponent(id)}&select=id,name_ar,name_en,name_fr,mat_ar,mat_en,mat_fr,desc_ar,desc_en,desc_fr,price,stock,images,thumbnails,sale_method,barcode`);
       if (p) {
         const pick = (k) => latinDigits(p[`${k}_${lang}`] || p[`${k}_ar`] || p[`${k}_en`] || "");

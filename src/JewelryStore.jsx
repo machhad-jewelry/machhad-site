@@ -18,6 +18,7 @@ import { ProductPhoto, Rail, discountOf } from "./mh/ProductCard";
 import { ProductPage } from "./mh/ProductPage";
 import { Splash, Header, MobileNav, MenuSheet, TrustStrip, CategoryTiles, EditTabs, GenderDuo, Shop, FilterSheet, StoneRow, OfferBanner, Gifts, MakeYours, Story, Reviews, InfoSheet, Footer, SearchPanel } from "./mh/Home";
 import { K, LikeButton, VisitorsNote, rowsToStats, statOf } from "./mh/likes";
+import { StoryPage, StoryTeaser } from "./mh/StoryPage";
 import { W, RETAIL_ONLY, TradeNote, withWholesale } from "./mh/wholesale";
 import "./mh/store.css";
 
@@ -5445,14 +5446,15 @@ export default function JewelryStore({ admin, onSignOut }) {
     }) };
   }, [products, activeCats, filters.sold, filters.ship]);
 
-  const goHome = () => { if (selected || category !== "all" || route.product || Object.keys(route.filters).length) nav.go({ category: "all", filters: {} }); else window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const goHome = () => { if (selected || category !== "all" || route.product || route.page || Object.keys(route.filters).length) nav.go({ category: "all", filters: {} }); else window.scrollTo({ top: 0, behavior: "smooth" }); };
   // بلد الشحن والترتيب يبقيان عند تبديل التصنيف
   const kept = () => Object.fromEntries(["ship", "sort", "sold"].filter((k) => filters[k]).map((k) => [k, filters[k]]));
   const goShop = (cat, extra = {}) => nav.go({ category: cat, filters: { ...kept(), ...extra } }, { scroll: "shop", replace: overlayIs("menu") });
   const pickInShop = (cat, stone) => goShop(cat, stone ? { stone } : {});
   const setFilters = (patch) => { if ("ship" in patch) setCurrency(COUNTRY_CURRENCY[patch.ship] || "USD"); nav.patchFilters(patch); };
   const clearFilters = () => nav.patchFilters({ ...EMPTY_FILTERS, sort: filters.sort });
-  const goSection = (id) => { if (route.product) nav.go({}, { scroll: id }); else document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
+  const goStory = () => nav.go({ page: "story" }, { replace: !!overlay });
+  const goSection = (id) => { if (route.product || route.page) nav.go({}, { scroll: id }); else document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
   const openStudio = (text = "") => { studioLink.current = null; nav.open("studio", text); };
   // روابط الاستوديو: تصميم مشترك (#design=) أو موافقة على طلب (#review=). تُقرأ مرة واحدة ثم تُحذف من العنوان
   const studioLink = useRef(null), firstHash = useRef(window.location.hash); // التنقّل يعيد كتابة العنوان قبل القراءة
@@ -5550,7 +5552,7 @@ export default function JewelryStore({ admin, onSignOut }) {
     });
   }, [selected?.id]);
   const seoCategory = category !== "all" && !route.product ? categories.find((c) => c.id === category) || null : null;
-  useEffect(() => { if (!dataLoading && productsReady) applySeo({ lang, product: selected, category: seoCategory, admin: IS_ADMIN_DOMAIN }); }, [lang, selected?.id, seoCategory?.id, dataLoading, productsReady]);
+  useEffect(() => { if (!dataLoading && productsReady) applySeo({ lang, product: selected, category: seoCategory, story: route.page === "story", admin: IS_ADMIN_DOMAIN }); }, [route.page, lang, selected?.id, seoCategory?.id, dataLoading, productsReady]);
 
   // السلة تبقى بعد إغلاق الصفحة: نحفظ المعرّف والكمية، والسعر يُقرأ دائمًا من الكتالوج الحي
   const cartLoaded = useRef(false);
@@ -6006,11 +6008,11 @@ export default function JewelryStore({ admin, onSignOut }) {
       <style>{WELCOME_POPUP_CSS}</style>
       <Splash leaving />
       <MarketTicker market={market} config={storefront.ticker} lang={lang} currency={currency} onOpen={() => nav.open("prices")} />
-      <Header lang={lang} setLang={setLang} currency={currency} setCurrency={setCurrency} currencies={CURRENCIES} cats={activeCats} category={route.product ? null : category}
-        onHome={goHome} onCategory={goShop} open={nav.open} favCount={favorites.size} cartCount={cartCount} session={session} avatar={session && customerProfile?.avatar_url} />
+      <Header lang={lang} setLang={setLang} currency={currency} setCurrency={setCurrency} currencies={CURRENCIES} cats={activeCats} category={route.product || route.page ? null : category}
+        onHome={goHome} onCategory={goShop} onStory={goStory} onStoryPage={route.page === "story"} open={nav.open} favCount={favorites.size} cartCount={cartCount} session={session} avatar={session && customerProfile?.avatar_url} />
 
       {/* الصفحة الرئيسية تبقى محمّلة خلف صفحة المنتج، فيرجع الزبون لنفس المكان فورًا */}
-      <main hidden={!!route.product}>
+      <main hidden={!!route.product || !!route.page}>
         <section className="mh-wrap mh-hero">
           <div>
             <HeroTitle phrases={phrases} eyebrow={T.heroEyebrow[lang]} />
@@ -6024,6 +6026,7 @@ export default function JewelryStore({ admin, onSignOut }) {
         </section>
         <TrustStrip lang={lang} products={shopList} />
         {show.categories && <CategoryTiles lang={lang} cats={activeCats} products={products.filter((p) => !p.hidden)} countOf={(id) => shopList.filter((p) => p.cat === id).length} onCategory={goShop} />}
+        {show.heritage && <StoryTeaser lang={lang} onGo={goStory} />}
         {show.edit && <EditTabs lang={lang} products={shopList} bestIds={bestIds} bestRank={bestRank} trending={byIds(trendingIds)} ctx={ctx} />}
         {show.gender && <GenderDuo lang={lang} products={shopList} allProducts={products.filter((p) => !p.hidden)} cats={activeCats} onGender={(gender) => goShop("all", { gender })} onDesign={() => openStudio()} />}
         <Shop lang={lang} list={filtered} tree={categoryTree.cats} total={categoryTree.total} category={category} catObj={seoCategory} filters={filters} setFilters={setFilters} clear={clearFilters}
@@ -6037,6 +6040,7 @@ export default function JewelryStore({ admin, onSignOut }) {
         {show.recent && recent.length > 1 && !route.product && <section className="mh-wrap mh-sec"><h2 className="mh-h2" style={{ marginBottom: 22 }}>{S.recentTitle[lang]}</h2><Rail products={recent} ctx={ctx} label={S.recentTitle[lang]} /></section>}
       </main>
 
+      {route.page === "story" && <StoryPage lang={lang} photo={storefront.story.photo} onShop={() => nav.go({ category: "all", filters: {} }, { scroll: "shop" })} onDesign={() => openStudio()} />}
       {route.product && !selected && (
         <main className="mh-pp" style={{ minHeight: "50vh", display: "grid", placeContent: "center", justifyItems: "center", gap: 18 }}>
           <h1 className="mh-h2">{S.notFound[lang]}</h1><button className="mh-btn dark" onClick={() => nav.go({}, { scroll: "shop", replace: true })}>{T.backToShop[lang]}</button>
@@ -6063,10 +6067,10 @@ export default function JewelryStore({ admin, onSignOut }) {
         );
       })()}
 
-      <Footer lang={lang} setLang={setLang} cats={activeCats} onCategory={goShop} onStory={() => goSection("mh-story")} onDesign={openStudio} open={nav.open} pages={storefront.pages} contact={storefront.contact} whatsapp={whatsapp} storeInfo={storeInfo} visits={siteVisitCount} />
+      <Footer lang={lang} setLang={setLang} cats={activeCats} onCategory={goShop} onStory={goStory} onDesign={openStudio} open={nav.open} pages={storefront.pages} contact={storefront.contact} whatsapp={whatsapp} storeInfo={storeInfo} visits={siteVisitCount} />
 
       {overlayIs("prices") && <MarketPanel market={market} config={storefront.ticker} lang={lang} currency={currency} metalGramPrices={metalGramPrices} fmtPrice={fmtPrice} onClose={nav.close} />}
-      {overlayIs("menu") && <MenuSheet lang={lang} setLang={setLang} currency={currency} setCurrency={setCurrency} currencies={CURRENCIES} tree={categoryTree.cats} total={categoryTree.total} category={category} filters={filters} onPick={pickInShop} onClose={nav.close} />}
+      {overlayIs("menu") && <MenuSheet lang={lang} setLang={setLang} currency={currency} setCurrency={setCurrency} currencies={CURRENCIES} tree={categoryTree.cats} total={categoryTree.total} category={category} filters={filters} onPick={pickInShop} onStory={goStory} onClose={nav.close} />}
       {overlayIs("filters") && <FilterSheet lang={lang} count={filtered.length} onClose={nav.close}><FilterPanel lang={lang} filters={filters} set={setFilters} base={filterBase} maxPrice={maxCatalogPrice} fmtPrice={fmtPrice} onClear={clearFilters} /></FilterSheet>}
       {overlayIs("info") && S.pages[overlay.arg] && <InfoSheet id={overlay.arg} lang={lang} pages={storefront.pages} onClose={nav.close} />}
       {overlayIs("search") && <SearchPanel lang={lang} products={shopList} cats={activeCats} query={searchQuery} setQuery={setSearchQuery} recent={recentSearches} clearRecent={clearRecentSearches} commit={commitSearch} fmtPrice={fmtPrice}
@@ -6476,9 +6480,9 @@ export default function JewelryStore({ admin, onSignOut }) {
         />
       )}
 
-      <WelcomePopup config={marketingPopup} lang={lang} country={country} fmtPrice={fmtPrice} hold={!!overlay || !!route.product} news={news} onLink={goSection} onProduct={openProduct} />
+      <WelcomePopup config={marketingPopup} lang={lang} country={country} fmtPrice={fmtPrice} hold={!!overlay || !!route.product || !!route.page} news={news} onLink={goSection} onProduct={openProduct} />
 
-      <MobileNav lang={lang} active={overlay ? overlay.name : route.product ? "" : "home"} open={(n) => (overlay ? nav.swap(n) : nav.open(n))} onHome={goHome} favCount={favorites.size} cartCount={cartCount} />
+      <MobileNav lang={lang} active={overlay ? overlay.name : route.product || route.page ? "" : "home"} open={(n) => (overlay ? nav.swap(n) : nav.open(n))} onHome={goHome} favCount={favorites.size} cartCount={cartCount} />
 
       {quickViewProduct && (
         <QuickViewModal

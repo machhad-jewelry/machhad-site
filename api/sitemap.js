@@ -6,7 +6,7 @@ export default async function handler(req, res) {
       rest("products_public?select=id,name_en,stock&order=created_at.desc"),
       rest("categories?select=id&active=is.true"),
     ]);
-    const urls = [SITE + "/", ...cats.map((c) => categoryUrl(c.id)), ...products.filter((p) => p.stock > 0).map(productUrl)];
+    const urls = [SITE + "/", SITE + "/our-story", ...cats.map((c) => categoryUrl(c.id)), ...products.filter((p) => p.stock > 0).map(productUrl)];
     const entry = (u) => `<url><loc>${esc(u)}</loc>${["ar", "en", "fr"].map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${esc(u + (l === "ar" ? "" : "?lang=" + l))}"/>`).join("")}</url>`;
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");

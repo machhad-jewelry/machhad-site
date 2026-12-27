@@ -30,7 +30,7 @@
       ]
     },
     {
-      "source": "/brand/(.*)",
+      "source": "/(brand|story)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -129,6 +129,17 @@
   ],
   "redirects": [
     {
+      "source": "/our-story",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?machhadjewelry\\.site"
+        }
+      ],
+      "destination": "https://machhadjewelry.com/our-story",
+      "permanent": false
+    },
+    {
       "source": "/",
       "has": [
         {
@@ -207,6 +218,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/our-story",
+      "destination": "/api/page?type=story"
+    },
     {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"

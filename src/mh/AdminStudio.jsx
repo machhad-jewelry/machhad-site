@@ -197,7 +197,7 @@ function Lengths({ value, set, label }) {
 }
 function Num({ label, value, set }) { const [v, setV] = useState(String(value)); return <Field label={label}><input dir="ltr" inputMode="decimal" className={cls} style={input} value={v} onChange={(e) => { setV(e.target.value); const n = +latinDigits(e.target.value).replace(",", "."); if (n > 0) set(n); }} /></Field>; }
 // صور وفيديوهات القطع الحقيقية تُرفع إلى مخزن صور الموقع نفسه، داخل مجلد studio
-async function uploadReal(file) {
+export async function uploadReal(file) {
   const video = file.type === "video/mp4" || file.type === "video/webm"; let blob = file, ext = video ? file.type.split("/")[1] : "jpg", type = video ? file.type : "image/jpeg";
   if (video) { if (file.size > 30 * 1024 * 1024) return null; } else {
     const bmp = await createImageBitmap(file, { imageOrientation: "from-image" }), k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");

@@ -1,4 +1,5 @@
 // عناوين حقيقية لكل منتج وتصنيف: زر الرجوع يعمل، والرابط قابل للمشاركة والفهرسة.
+import { STORY_PATH } from "./story.js";
 export const LANG_IDS = ["ar", "en", "fr"];
 const enc = encodeURIComponent;
 
@@ -15,6 +16,7 @@ export function parseRoute(loc = window.location) {
   const filters = {};
   F_KEYS.forEach((k) => { if (q.get(k)) filters[k] = q.get(k); });
   return {
+    page: loc.pathname.replace(/\/$/, "") === STORY_PATH ? "story" : null,
     product: parts[0] === "product" ? parts[1] || null : null,
     category: parts[0] === "category" ? parts[1] || "all" : "all",
     filters,
@@ -22,10 +24,10 @@ export function parseRoute(loc = window.location) {
   };
 }
 
-export function buildUrl({ product, category, filters = {}, lang }) {
+export function buildUrl({ page, product, category, filters = {}, lang }) {
   const q = new URLSearchParams();
-  if (!product) F_KEYS.forEach((k) => { if (filters[k]) q.set(k, String(filters[k])); });
+  if (!product && !page) F_KEYS.forEach((k) => { if (filters[k]) q.set(k, String(filters[k])); });
   if (lang && lang !== "ar") q.set("lang", lang);
   const s = q.toString();
-  return (product ? productPath(product) : categoryPath(category)) + (s ? "?" + s : "");
+  return (page ? STORY_PATH : product ? productPath(product) : categoryPath(category)) + (s ? "?" + s : "");
 }

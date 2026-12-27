@@ -10,6 +10,7 @@ function localApi(env) {
     if (u.pathname === "/admin") { req.url = "/admin.html" + u.search; return next(); }
     if (u.pathname === "/sitemap.xml") name = "sitemap";
     if (m && server.isPreview) { name = "page"; u.searchParams.set("type", m[1]); u.searchParams.set("id", decodeURIComponent(m[2])); req.url = "/api/page?" + u.searchParams; }
+    if (u.pathname === "/our-story" && server.isPreview) { name = "page"; u.searchParams.set("type", "story"); req.url = "/api/page?" + u.searchParams; }
     Object.assign(process.env, env);
     if (server.isPreview && u.pathname.startsWith("/assets/admin/")) {
       const out = await (await import("./middleware.js")).default(new Request(u, { headers: { cookie: req.headers.cookie || "" } }));
