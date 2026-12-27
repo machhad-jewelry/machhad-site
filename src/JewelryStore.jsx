@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useRef } from "react";
-import { ShoppingBag, X, Plus, CreditCard, Truck, Landmark, Smartphone, Lock, Package, BarChart3, Coins, Boxes, Users, Eye, ChevronLeft, ChevronRight, Tag, Shield, Mic, MicOff, Gem, Award, Sparkles, Type, Mail, Contact, Heart, Search, Home, LayoutGrid, SlidersHorizontal, ArrowUpDown, Minus, Clock, Store, Printer, Trash2, Gift } from "lucide-react";
+import { ShoppingBag, X, Plus, CreditCard, Truck, Landmark, Smartphone, Lock, Package, BarChart3, Coins, Boxes, Users, Eye, ChevronLeft, ChevronRight, Tag, Shield, Mic, MicOff, Gem, Award, Sparkles, Type, Mail, Contact, Heart, Search, Home, LayoutGrid, SlidersHorizontal, ArrowUpDown, Minus, Clock, Store, Printer, Trash2, Gift, Globe } from "lucide-react";
 import { supabase } from "./supabaseClient";
 import { THEME } from "./mh/theme";
 import { T, PAYMENT_METHODS, COUNTRIES, COUNTRY_CURRENCY, productShipsTo, latinDigits, localeFor } from "./mh/strings";
@@ -27,6 +27,7 @@ const DesignReview = React.lazy(() => import("./mh/DesignStudio").then((m) => ({
 const AdminStorefront = __ADMIN__ ? React.lazy(() => import("./mh/AdminStorefront").then((m) => ({ default: m.AdminStorefront }))) : null;
 const AdminStudio = __ADMIN__ ? React.lazy(() => import("./mh/AdminStudio").then((m) => ({ default: m.AdminStudio }))) : null;
 const PhotoStudio = __ADMIN__ ? React.lazy(() => import("./mh/PhotoStudio").then((m) => ({ default: m.PhotoStudio }))) : null;
+const AdminVisitors = __ADMIN__ ? React.lazy(() => import("./mh/AdminVisitors").then((m) => ({ default: m.AdminVisitors }))) : null;
 const AdminSecurity = __ADMIN__ ? React.lazy(() => import("./admin/AdminSecurity").then((m) => ({ default: m.AdminSecurity }))) : null;
 
 const formatInvoiceNumber = (n) => (n == null ? "—" : "INV-" + String(n).padStart(6, "0"));
@@ -2382,6 +2383,7 @@ function AdminSiteContent({ lang, heroTitle, setHeroTitle, storeInfo, setStoreIn
 }
 
 const STORE_TABS = {
+  visitors: { ar: "القسم الخاص بالزوار", en: "Visitors", fr: "Visiteurs" },
   storefront: { ar: "واجهة المتجر", en: "Storefront", fr: "Vitrine" },
   designs: { ar: "استوديو التصميم", en: "Design studio", fr: "Studio de création" },
 };
@@ -5249,7 +5251,7 @@ export default function JewelryStore({ admin, onSignOut }) {
   // ينقل التبويب الحالي لأول قسم مسموح فيه إذا كان المشرف مش صاحب صلاحية على التبويب الحالي
   useEffect(() => {
     if (!__ADMIN__) return;
-    if (!(adminTab === "designs" ? ["sales", "content"] : [{ marketing: "content", storefront: "content" }[adminTab] || adminTab]).some((p) => myPermissions.includes(p))) {
+    if (!(adminTab === "designs" ? ["sales", "content"] : [{ marketing: "content", storefront: "content", visitors: "reports" }[adminTab] || adminTab]).some((p) => myPermissions.includes(p))) {
       setAdminTab(myPermissions[0] || "security");
     }
   }, []);
@@ -5303,6 +5305,8 @@ export default function JewelryStore({ admin, onSignOut }) {
       // عند تحديث الصفحة)، وفقط بالمتجر العام (زيارات لوحة الإدارة ما تُحتسب كزوار)
       if (siteVisitsRes.data) setSiteVisitCount(Number(siteVisitsRes.data.count) || 0);
       if (!IS_ADMIN_DOMAIN) {
+        // قسم الزوار بالإدارة: الخادم يحدد البلد، ويحتسب زيارة واحدة كل 30 دقيقة
+        supabase.rpc("log_visit", { p_visitor: getOrCreateAnonSessionId() }).then(() => {}, () => {});
         try {
           if (!localStorage.getItem("mh_visit_counted")) {
             localStorage.setItem("mh_visit_counted", "1");
@@ -5655,6 +5659,7 @@ export default function JewelryStore({ admin, onSignOut }) {
               { id: "manage", label: T.tabManageProducts[lang], Icon: Package },
               { id: "sales", label: T.tabSales[lang], Icon: ShoppingBag },
               { id: "reports", label: T.tabReports[lang], Icon: BarChart3 },
+              { id: "visitors", perm: "reports", label: STORE_TABS.visitors[lang], Icon: Globe },
               { id: "rates", label: T.tabRates[lang], Icon: Coins },
               { id: "inventory", label: T.tabInventory[lang], Icon: Boxes },
               { id: "metals", label: T.tabMetalPrices[lang], Icon: Landmark },
@@ -5784,6 +5789,9 @@ export default function JewelryStore({ admin, onSignOut }) {
             <React.Suspense fallback={null}>
               {dataLoading ? null : adminTab === "designs" ? <AdminStudio lang={lang} config={storefront.studio} onSaved={setStorefront} normalize={normalizeStorefront} canEdit={myPermissions.includes("content")} canRequests={myPermissions.includes("sales")} /> : <AdminStorefront lang={lang} config={storefront} onSaved={setStorefront} products={products} />}
             </React.Suspense>
+          )}
+          {adminTab === "visitors" && (
+            <React.Suspense fallback={null}><AdminVisitors lang={lang} /></React.Suspense>
           )}
           {adminTab === "content" && (
             <AdminSiteContent lang={lang} heroTitle={heroTitle} setHeroTitle={setHeroTitle} storeInfo={storeInfo} setStoreInfo={setStoreInfo} />
