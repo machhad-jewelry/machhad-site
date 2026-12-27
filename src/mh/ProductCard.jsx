@@ -7,6 +7,7 @@ import { Gemstone, BeadString, StarRating } from "./visual";
 import { productPath } from "./routes";
 import { factsOf, isRecent } from "./facts";
 import { TradeNote } from "./wholesale";
+import { LikeButton } from "./likes";
 
 export const discountOf = (p) => (p.originalPrice > p.price && p.price > 0 ? Math.round((1 - p.price / p.originalPrice) * 100) : 0);
 const photosOf = (p) => (p.thumbnails?.length ? p.thumbnails : p.images || []);
@@ -58,6 +59,7 @@ export function ProductCard({ p, ctx, eager }) {
         <span className={"mh-avail" + (sold ? " no" : "")}>{sold ? S.soldOut[lang] : S.inStock[lang]}{f.purity === "925" && !sold ? " · 925" : ""}</span>
       </a>
       <div className="mh-card-over">
+      <LikeButton id={p.id} ctx={ctx} className="mh-card-like" />
       <button className="mh-card-fav" aria-pressed={fav} aria-label={(fav ? T.removeFromFavorites : T.addToFavorites)[lang]} onClick={() => toggleFavorite(p.id)}>
         <Heart size={17} strokeWidth={1.6} fill={fav ? "currentColor" : "none"} />
       </button>

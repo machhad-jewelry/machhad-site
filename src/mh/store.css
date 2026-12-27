@@ -179,7 +179,11 @@
 .mh-card[data-sold="true"] .mh-card-img img { filter: grayscale(.6) opacity(.75); }
 .mh-card-fav { position: absolute; top: 8px; inset-inline-end: 8px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: rgba(253,251,248,.92); color: var(--ink); }
 .mh-card-fav[aria-pressed="true"], .mh-card-fav:hover { color: var(--wine); }
-@media (max-width: 767px) { .mh-card-fav { top: 4px; inset-inline-end: 4px; width: 36px; height: 36px; } }
+.mh-card-like { position: absolute; top: 8px; inset-inline-start: 8px; min-width: 40px; min-height: 40px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 20px; background: rgba(253,251,248,.92); color: var(--ink); }
+.mh-card-like:has(b) { padding: 8px 0 5px; } .mh-card-like b { font-size: 12px; font-weight: 700; line-height: 1.4; font-variant-numeric: lining-nums tabular-nums; }
+.mh-card-like[aria-pressed="true"], .mh-card-like:hover { color: var(--wine); }
+.mh-visitors { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--dim); } .mh-visitors b { color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+@media (max-width: 767px) { .mh-card-fav { top: 4px; inset-inline-end: 4px; width: 36px; height: 36px; } .mh-card-like { top: 4px; inset-inline-start: 4px; min-width: 36px; min-height: 36px; border-radius: 18px; } }
 .mh-card-over { position: absolute; inset: 0 0 auto; aspect-ratio: 3/4; pointer-events: none; } .mh-card-over > * { pointer-events: auto; }
 .mh-card-quick, .mh-card-add { position: absolute; bottom: 0; }
 .mh-card-quick { display: none; }

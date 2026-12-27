@@ -17,6 +17,7 @@ import { HeroRotator, HeroTitle } from "./mh/Hero";
 import { ProductPhoto, Rail, discountOf } from "./mh/ProductCard";
 import { ProductPage } from "./mh/ProductPage";
 import { Splash, Header, MobileNav, MenuSheet, TrustStrip, CategoryTiles, EditTabs, GenderDuo, Shop, FilterSheet, StoneRow, OfferBanner, Gifts, MakeYours, Story, Reviews, InfoSheet, Footer, SearchPanel } from "./mh/Home";
+import { K, LikeButton, VisitorsNote, rowsToStats, statOf } from "./mh/likes";
 import { W, RETAIL_ONLY, TradeNote, withWholesale } from "./mh/wholesale";
 import "./mh/store.css";
 
@@ -741,7 +742,7 @@ function ImageLightbox({ product, startIndex, isRTL, onClose, onIndexChange }) {
 
 // Quick View: نافذة معاينة سريعة فوق شبكة المنتجات (بدون فتح صفحة التفاصيل الكاملة) — تعيد
 // استخدام نفس بيانات المنتج ونفس addToCart/openProduct الممرّرة من الجذر، بدون أي منطق جديد
-function QuickViewModal({ product, lang, isRTL, displayFont, bodyFont, fmtPrice, onClose, onViewFull, onAddToCart, favorites, onToggleFavorite, metalGramRateFor, metalGramPrices, ratingSummary }) {
+function QuickViewModal({ product, lang, isRTL, displayFont, bodyFont, fmtPrice, onClose, onViewFull, onAddToCart, favorites, onToggleFavorite, metalGramRateFor, metalGramPrices, ratingSummary, likeCtx }) {
   const [qty, setQty] = useState(1);
   const [size, setSize] = useState(product?.sizes?.[0] || null);
   if (!product) return null;
@@ -785,6 +786,10 @@ function QuickViewModal({ product, lang, isRTL, displayFont, bodyFont, fmtPrice,
           {product.desc?.[lang] && (
             <p className="text-xs mt-4 leading-relaxed" style={{ color: THEME.ivoryDim }}>{product.desc[lang]}</p>
           )}
+          <div className="mt-3 flex flex-wrap items-center gap-x-6">
+            <VisitorsNote id={product.id} stats={likeCtx.stats} lang={lang} />
+            <LikeButton id={product.id} ctx={likeCtx} className="mh-ghost" label size={16} />
+          </div>
           {product.sizes && product.sizes.length > 0 && (
             <div className="mt-4">
               <p className="text-[10px] uppercase mb-2" style={{ color: THEME.ivoryDim, letterSpacing: "0.12em" }}>{T.sizeLabel[lang]}</p>
@@ -3267,6 +3272,11 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
   const [editingId, setEditingId] = useState(null);
   const [msg, setMsg] = useState("");
   const [filterCountry, setFilterCountry] = useState("all");
+  const [stats, setStats] = useState(null);
+  const [sort, setSort] = useState("");
+  useEffect(() => {
+    supabase.rpc("product_stats").then(({ data }) => { if (data) setStats(rowsToStats(data)); }, () => {});
+  }, []);
 
   const doDelete = async (id) => {
     const ok = await onDelete(id);
@@ -3283,6 +3293,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
 
   const editingProduct = products.find((p) => p.id === editingId);
   const visibleProducts = products.filter((p) => filterCountry === "all" || p.countries.includes(filterCountry));
+  if (stats && sort) visibleProducts.sort((a, b) => statOf(stats, b.id)[sort] - statOf(stats, a.id)[sort]);
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -3316,6 +3327,14 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
         ))}
       </div>
 
+      {stats && (
+        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label={K.sort[lang]} className="w-full px-3 py-2 rounded-lg text-sm mb-4" style={{ background: THEME.surface, color: THEME.ivory, border: `1px solid ${THEME.surfaceLine}` }}>
+          <option value="">{K.byDefault[lang]}</option>
+          <option value="likes">{K.byLikes[lang]}</option>
+          <option value="visitors">{K.byVisitors[lang]}</option>
+        </select>
+      )}
+
       {visibleProducts.length === 0 && (
         <p className="text-sm text-center" style={{ color: THEME.ivoryDim }}>{T.noProductsYet[lang]}</p>
       )}
@@ -3331,6 +3350,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
               <div className="flex-1 min-w-0">
                 <p className="text-sm truncate" style={{ color: THEME.ivory }}>{p.name[lang]}</p>
                 <p className="text-xs" style={{ color: THEME.ivoryDim }}>{(categories.find((c) => c.id === p.cat)?.name[lang]) || p.cat} · {fmtPrice(p.price)}{p.wholesalePrice > 0 && ` · ${W.price[lang]}: ${fmtPrice(p.wholesalePrice)}`}</p>
+                {stats && <p className="text-xs mt-0.5" style={{ color: THEME.ivory }}>{K.likes[lang]}: <b>{statOf(stats, p.id).likes}</b> · {K.visitorsShort[lang]}: <b>{statOf(stats, p.id).visitors}</b></p>}
                 {p.barcode && <p className="text-[10px] mt-0.5" style={{ color: THEME.ivoryDim, opacity: 0.7 }}>{T.barcodeLabel[lang]}: {p.barcode}</p>}
                 {p.hidden && <p className="text-[10px] mt-0.5" style={{ color: THEME.garnet }}>{T.hiddenBadge[lang]}</p>}
               </div>
@@ -5053,6 +5073,30 @@ export default function JewelryStore({ admin, onSignOut }) {
     });
   };
 
+  // اللايك: الخادم يحفظ لايكًا واحدًا لكل متصفح على كل صنف، والمتصفح يتذكّر ما أعجبه فقط
+  const [likes, setLikes] = useState(() => {
+    try { return new Set(JSON.parse(localStorage.getItem("mh_likes") || "[]")); } catch { return new Set(); }
+  });
+  const [stats, setStats] = useState({});
+  const likesBusy = useRef(new Set());
+  const loadStats = () => supabase.rpc("product_stats").then(({ data }) => { if (data) setStats(rowsToStats(data)); }, () => {});
+  useEffect(() => {
+    try { localStorage.setItem("mh_likes", JSON.stringify([...likes])); } catch { /* متابعة */ }
+  }, [likes]);
+  const toggleLike = async (id) => {
+    if (likesBusy.current.has(id)) return;
+    likesBusy.current.add(id);
+    const on = !likes.has(id);
+    const mark = (v) => setLikes((prev) => { const next = new Set(prev); if (v) next.add(id); else next.delete(id); return next; });
+    const count = (fn) => setStats((s) => ({ ...s, [id]: { ...statOf(s, id), likes: Math.max(0, fn(statOf(s, id).likes)) } }));
+    const step = on ? 1 : -1;
+    mark(on); count((n) => n + step);
+    const { data } = await supabase.rpc("set_product_like", { p_product_id: id, p_visitor: getOrCreateAnonSessionId(), p_on: on }).then((r) => r, () => ({}));
+    if (typeof data === "number") count(() => data);
+    else { mark(!on); count((n) => n - step); setToast({ text: K.failed, key: Date.now() }); }
+    likesBusy.current.delete(id);
+  };
+
   const submitReview = async (productId) => {
     if (!session) return;
     if (reviewRatingInput < 1) { setReviewError(T.reviewSelectRating[lang]); return; }
@@ -5461,6 +5505,7 @@ export default function JewelryStore({ admin, onSignOut }) {
   useEffect(() => {
     if (dataLoading || IS_ADMIN_DOMAIN) return;
     const sessionId = getOrCreateAnonSessionId();
+    loadStats();
     supabase.rpc("get_recommended_products", { p_session_id: sessionId, p_limit: 10 })
       .then(({ data }) => setRecommendedIds((data || []).map((r) => r.id)), () => {});
     supabase.rpc("get_trending_products", { p_limit: 10 })
@@ -5490,7 +5535,7 @@ export default function JewelryStore({ admin, onSignOut }) {
     supabase.rpc("increment_product_view", { p_id: productId }).then(() => {}, () => {});
     supabase
       .rpc("track_product_view", { p_product_id: productId, p_session_id: getOrCreateAnonSessionId() })
-      .then(() => {}, () => {});
+      .then(loadStats, () => {});
   };
 
   const openProduct = (product) => nav.go({ product: product.id }, { replace: overlayIs("quick") });
@@ -5944,7 +5989,7 @@ export default function JewelryStore({ admin, onSignOut }) {
 
   const whatsapp = whatsappDigits(storefront.contact.whatsapp);
   const show = storefront.sections;
-  const ctx = { lang, isRTL, fmtPrice, favorites, toggleFavorite, openProduct, addToCart, setQuickView: (p) => nav.open("quick", p.id), ratingSummary, bestIds, categories };
+  const ctx = { lang, isRTL, fmtPrice, favorites, toggleFavorite, likes, toggleLike, stats, openProduct, addToCart, setQuickView: (p) => nav.open("quick", p.id), ratingSummary, bestIds, categories };
   const phrases = [heroTitle[lang], ...storefront.hero.slogans.map((x) => x[lang])].filter((x, i, a) => x && a.indexOf(x) === i);
   const recent = byIds([...recentIds, ...viewedIds]).filter((p) => p.id !== selected?.id);
   const storyProduct = shopList.find((p) => p.cat === "rings" && p.images?.length > 1) || shopList.find((p) => p.images?.length);
@@ -6028,7 +6073,7 @@ export default function JewelryStore({ admin, onSignOut }) {
         onOpen={openProduct} onCategory={goShop} onStone={(stone) => goShop("all", { stone })} onClose={() => { setSearchQuery(""); nav.close(); }} />}
       {overlayIs("review") && <React.Suspense fallback={null}><DesignReview lang={lang} token={overlay.arg} onClose={nav.close} /></React.Suspense>}
       {overlayIs("studio") && <React.Suspense fallback={null}><DesignStudio lang={lang} profile={customerProfile} whatsapp={whatsapp} initialText={overlay.arg || ""} shared={studioLink.current} config={storefront.studio} onClose={nav.close} onAi={() => nav.swap(session ? "ai" : "account")} /></React.Suspense>}
-      {toast && <div className="mh-toast" role="status" key={toast.key}>{(toast.ok ? S.added : S.allInCart)[lang]}{!cartOpen && <button onClick={() => { setToast(null); nav.open("cart"); }}>{S.viewCart[lang]}</button>}</div>}
+      {toast && <div className="mh-toast" role="status" key={toast.key}>{(toast.text || (toast.ok ? S.added : S.allInCart))[lang]}{!toast.text && !cartOpen && <button onClick={() => { setToast(null); nav.open("cart"); }}>{S.viewCart[lang]}</button>}</div>}
 
       {favoritesOpen && (
         <div className="fixed inset-0 z-50" onClick={() => setFavoritesOpen(false)} style={{ background: "rgba(28,28,28,0.5)" }}>
@@ -6448,6 +6493,7 @@ export default function JewelryStore({ admin, onSignOut }) {
           onAddToCart={addToCart}
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
+          likeCtx={ctx}
           metalGramRateFor={metalGramRateFor}
           metalGramPrices={metalGramPrices}
           ratingSummary={ratingSummary}

@@ -8,6 +8,7 @@ import { StarRating } from "./visual";
 import { factsOf } from "./facts";
 import { productPath } from "./routes";
 import { TradeNote } from "./wholesale";
+import { LikeButton, VisitorsNote } from "./likes";
 
 const RING_TABLE = [[49.3, 15.7, 5], [51.9, 16.5, 6], [54.4, 17.3, 7], [57.0, 18.1, 8], [59.5, 18.9, 9], [62.1, 19.8, 10], [64.6, 20.6, 11], [67.2, 21.4, 12], [69.7, 22.2, 13]];
 
@@ -162,6 +163,7 @@ export function ProductPage({ p, ctx, category, related, mayLike, reviewsNode, w
           </div>
           {weightNode}
           {p.desc[lang] && <p className="mh-pp-desc">{p.desc[lang]}</p>}
+          <VisitorsNote id={p.id} stats={ctx.stats} lang={lang} />
 
           {p.sizes?.length > 0 && (
             <div id="mh-sizes" className="mh-field">
@@ -193,6 +195,7 @@ export function ProductPage({ p, ctx, category, related, mayLike, reviewsNode, w
           )}
           {wa && <a className="mh-btn wa" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} /> {S.askWa[lang]}</a>}
           <div className="mh-pp-tools">
+            <LikeButton id={p.id} ctx={ctx} className="mh-ghost" label size={16} />
             <button className="mh-ghost" aria-pressed={fav} onClick={() => toggleFavorite(p.id)}><Heart size={16} fill={fav ? "currentColor" : "none"} /> {(fav ? T.removeFromFavorites : T.addToFavorites)[lang]}</button>
             <ShareMenu product={p} lang={lang} />
           </div>
