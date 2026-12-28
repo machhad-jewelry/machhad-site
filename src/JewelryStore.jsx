@@ -5066,7 +5066,9 @@ export default function JewelryStore({ admin, onSignOut }) {
     return [fromUrl, saved].find((l) => ["ar", "en", "fr"].includes(l)) || "ar";
   });
   const [currency, setCurrency] = useState(() => {
-    try { const c = localStorage.getItem("mh_currency"); return CURRENCIES.some((x) => x.id === c) ? c : "USD"; } catch { return "USD"; }
+    // زائر جديد يفتح رابط بلد (?country=congo): عملة ذلك البلد. ومن زار الموقع سابقًا تبقى عملته
+    const q = new URLSearchParams(window.location.search), first = COUNTRY_CURRENCY[q.get("country") || q.get("ship")] || "USD";
+    try { const c = localStorage.getItem("mh_currency"); return CURRENCIES.some((x) => x.id === c) ? c : first; } catch { return first; }
   });
   useEffect(() => { try { localStorage.setItem("mh_lang", lang); localStorage.setItem("mh_currency", currency); } catch { /* متابعة */ } }, [lang, currency]);
   const [recentSearches, setRecentSearches] = useState(() => {
