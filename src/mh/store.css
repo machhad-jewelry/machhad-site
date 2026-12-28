@@ -227,6 +227,7 @@
 .mh-country { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 22px; }
 .mh-country > b { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; }
 .mh-country .mh-chips button { min-height: 42px; }
+.mh-country .flag { flex: none; box-shadow: 0 0 0 1px rgba(0,0,0,.14); }
 .mh-country-top { padding-block: 22px; } .mh-country-top .mh-country { margin: 0; justify-content: center; }
 .mh-empty { grid-column: 1/-1; padding: 48px 20px; text-align: center; background: var(--ivory2); display: grid; justify-items: center; gap: 12px; } .mh-empty b { font-family: var(--head); font-size: 24px; font-weight: 500; }
 .mh-empty > div { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
@@ -347,3 +348,9 @@
   .mh-sticky-buy { position: fixed; z-index: 44; inset-inline: 0; bottom: calc(62px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 16px; padding: 9px 16px; background: var(--ivory); border-top: 1px solid var(--line); } .mh-sticky-buy b { font-size: 18px; font-variant-numeric: tabular-nums; } .mh-toast { bottom: calc(78px + env(safe-area-inset-bottom)); } .has-buybar .mh-toast { bottom: calc(148px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .mh-store *, .mh-store *::before, .mh-store *::after, .mh-splash img { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+/* أزرار البلدان الأربعة بسطر واحد على الهاتف */
+@media (max-width: 480px) {
+  .mh-country .mh-chips { gap: 5px; }
+  .mh-country .mh-chips button { padding-inline: 7px; gap: 5px; font-size: 13.5px; }
+  .mh-country .flag { width: 19.5px; height: 13px; }
+}
