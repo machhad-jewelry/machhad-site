@@ -91,6 +91,7 @@ export const S = {
   sizes: t("المقاسات", "Sizes", "Tailles"),
   ref: t("رقم القطعة", "Reference", "Référence"),
   delivery: t("التوصيل", "Delivery", "Livraison"),
+  country: t("القطع المتوفرة في", "Pieces available in", "Pièces disponibles à"),
   shipsTo: t("تُشحن هذه القطعة إلى", "This piece ships to", "Cette pièce est livrée vers"),
   packaging: t("التغليف", "Packaging", "Emballage"),
   payment: t("طرق الدفع", "Payment", "Paiement"),

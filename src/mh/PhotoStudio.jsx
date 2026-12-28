@@ -110,7 +110,7 @@ export function PhotoStudio({ lang, photos, kind, defaultSize, onApply, onClose 
     for (let i = 0; i < rows.length; i++) if (rows[i].raw && rows[i].mark && rows[i].state === "ready") patch(i, { result: await brand(rows[i].raw, size.trim()) });
   };
   const restore = async (i) => {
-    try { onApply(i, pair(await loadImage(rows[i].src))); patch(i, { state: "idle", raw: null, result: null, error: null }); } catch { patch(i, { error: "other" }); }
+    try { onApply(i, pair(await loadImage(rows[i].src)), false); patch(i, { state: "idle", raw: null, result: null, error: null }); } catch { patch(i, { error: "other" }); }
   };
 
   const btn = "px-4 py-2 rounded-lg text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50";
@@ -147,7 +147,7 @@ export function PhotoStudio({ lang, photos, kind, defaultSize, onApply, onClose 
               {r.error && <p role="alert" className="text-sm mt-2" style={{ color: "#A3271F" }}>{L.errors[r.error][lang]}</p>}
               {r.uploaded && r.state === "ready" && <label className="flex items-center gap-2 text-sm mt-3"><input type="checkbox" checked={r.mark} onChange={(e) => toggleMark(i, e.target.checked)} />{L.addMark[lang]}</label>}
               <div className="flex flex-wrap gap-2 mt-3">
-                {r.state === "ready" && <button type="button" onClick={() => { onApply(i, r.result); patch(i, { state: "used" }); }} className={btn} style={main}><Check size={15} />{L.use[lang]}</button>}
+                {r.state === "ready" && <button type="button" onClick={() => { onApply(i, r.result, true); patch(i, { state: "used" }); }} className={btn} style={main}><Check size={15} />{L.use[lang]}</button>}
                 {r.state === "used" && <span className="text-sm inline-flex items-center gap-1 px-2" style={{ color: "#256B45" }}><Check size={15} />{L.used[lang]}</span>}
                 <button type="button" disabled={busy} onClick={() => run(i)} className={btn} style={line}><Sparkles size={15} />{r.state === "busy" ? L.busy[lang] : r.result ? L.again[lang] : L.run[lang]}</button>
                 <label className={btn + " focus-within:ring-2" + (busy ? " opacity-50" : " cursor-pointer")} style={line}><Upload size={15} />{L.upload[lang]}

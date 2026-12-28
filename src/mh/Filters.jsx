@@ -1,11 +1,11 @@
 import React from "react";
-import { X } from "lucide-react";
+import { MapPin, X } from "lucide-react";
 import { T, COUNTRIES, productShipsTo } from "./strings";
 import { S } from "./text";
 import { STONES, COLORS, factsOf, genderOf } from "./facts";
 
-export const EMPTY_FILTERS = { metal: "", purity: "", stone: "", color: "", gender: "", max: "", sale: "", sold: "", sort: "", ship: "" };
-const FACETS = ["metal", "purity", "stone", "color", "gender", "max", "sale", "ship"];
+export const EMPTY_FILTERS = { metal: "", purity: "", stone: "", color: "", gender: "", max: "", sale: "", sold: "", sort: "", ship: "", country: "" };
+const FACETS = ["metal", "purity", "stone", "color", "gender", "max", "sale", "ship", "country"];
 export const activeFilters = (f) => FACETS.filter((k) => f[k]).length + (f.sold ? 1 : 0);
 
 // skip: يتجاهل فلترًا واحدًا، لحساب أعداد خياراته هو نفسه
@@ -16,6 +16,7 @@ export function applyFilters(products, { category, filters: f, categories, ships
     if (p.hidden || (!f.sold && !(p.stock > 0))) return false;
     if (skip !== "category" && category !== "all" && p.cat !== category) return false;
     const x = factsOf(p);
+    if (on("country") && !p.countries?.includes(f.country)) return false;
     if (on("ship") && !shipsTo(p, f.ship)) return false;
     if (on("metal") && x.metal !== f.metal) return false;
     if (on("purity") && x.purity !== f.purity && p.silverType !== f.purity) return false;
@@ -52,6 +53,20 @@ export function CategoryTree({ lang, tree, category, filters, onPick, total }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// بلد وجود القطعة نفسها (وليس البلدان التي تُشحن إليها)
+export function CountryBar({ lang, value, base, onPick }) {
+  const list = base("country");
+  const options = [{ id: "", name: T.all[lang], n: list.length }, ...COUNTRIES.map((c) => ({ id: c.id, name: c[lang].split(" — ")[0], n: list.filter((p) => p.countries?.includes(c.id)).length }))];
+  return (
+    <div className="mh-country" role="group" aria-label={S.country[lang]}>
+      <b><MapPin size={17} strokeWidth={1.6} /> {S.country[lang]}</b>
+      <div className="mh-chips">
+        {options.map((o) => <button key={o.id || "all"} type="button" aria-pressed={(value || "") === o.id} onClick={() => onPick(o.id)}>{o.name} <i>{o.n}</i></button>)}
+      </div>
+    </div>
   );
 }
 

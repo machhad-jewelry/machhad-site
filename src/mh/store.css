@@ -224,6 +224,10 @@
 .mh-bar label { display: inline-flex; align-items: center; gap: 8px; color: var(--dim); }
 .mh-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px 20px; }
 .mh-pills { display: none; }
+.mh-country { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 22px; }
+.mh-country > b { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; }
+.mh-country .mh-chips button { min-height: 42px; }
+.mh-country-top { padding-block: 22px; } .mh-country-top .mh-country { margin: 0; justify-content: center; }
 .mh-empty { grid-column: 1/-1; padding: 48px 20px; text-align: center; background: var(--ivory2); display: grid; justify-items: center; gap: 12px; } .mh-empty b { font-family: var(--head); font-size: 24px; font-weight: 500; }
 .mh-empty > div { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 

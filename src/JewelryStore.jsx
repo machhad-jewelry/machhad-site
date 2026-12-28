@@ -11,7 +11,7 @@ import { useNav } from "./mh/useNav";
 import { categoryImage } from "./mh/img";
 import { applySeo } from "./mh/seo";
 import { STONES, factsOf, isRecent } from "./mh/facts";
-import { EMPTY_FILTERS, FilterPanel, applyFilters, sortProducts } from "./mh/Filters";
+import { CountryBar, EMPTY_FILTERS, FilterPanel, applyFilters, sortProducts } from "./mh/Filters";
 import { MarketTicker, MarketPanel } from "./mh/Ticker";
 import { HeroRotator, HeroTitle } from "./mh/Hero";
 import { ProductPhoto, Rail, discountOf } from "./mh/ProductCard";
@@ -200,7 +200,7 @@ function PRODUCT_COLUMNS(table) {
     "id,cat,color,name_ar,name_en,name_fr,mat_ar,mat_en,mat_fr,desc_ar,desc_en,desc_fr,price,original_price,stock,sizes,countries,barcode,views,sale_method,weight_grams,metal_type,gold_karat,silver_type,created_at,bead_count,bead_size,featured,images,thumbnails";
   // originals (الصورة الأصلية بدون أي تصغير) موجودة بجدول products فقط، متعمّد عدم إضافتها
   // لعرض products_public — الزبون ما إله أي داعي يشوفها أو يحمّلها إطلاقًا
-  return table === "products" ? shared + ",cost,rep,hidden,originals,wholesale_price" : shared;
+  return table === "products" ? "*" : shared; // الإدارة تقرأ الصف كاملًا
 }
 
 // تحويل صفوف قاعدة البيانات (Supabase) من/إلى شكل الكائنات المستخدم بالواجهة
@@ -236,6 +236,7 @@ function productRowToApp(row) {
     beadSize: row.bead_size || null,
     featured: !!row.featured,
     createdAt: row.created_at || null,
+    aiEdited: row.ai_edited, // للإدارة فقط. undefined = العمود غير موجود بعد (part29) أو قراءة من المتجر
   };
 }
 
@@ -268,6 +269,7 @@ function productAppToRow(p) {
     bead_count: p.beadCount || null,
     bead_size: p.beadSize || null,
     featured: !!p.featured,
+    ...(p.aiEdited === undefined ? {} : { ai_edited: !!p.aiEdited }),
   };
 }
 
@@ -2809,6 +2811,10 @@ const PRODUCT_FORM_T = {
   notLower: { ar: "سعر الجملة يجب أن يكون أكبر من صفر وأقل من سعر المبيع.", en: "The wholesale price must be above zero and lower than the retail price.", fr: "Le prix de gros doit être supérieur à zéro et inférieur au prix de vente." },
   badBarcode: { ar: "الباركود مطلوب: أرقام أو أحرف إنجليزية فقط.", en: "Barcode is required: digits or Latin letters only.", fr: "Code-barres requis : chiffres ou lettres latines uniquement." },
   usedBarcode: { ar: "هذا الباركود مستخدم لصنف آخر.", en: "Another product already uses this barcode.", fr: "Ce code-barres est déjà utilisé par un autre article." },
+  aiAll: { ar: "كل صور هذا الصنف معدّلة بالذكاء الاصطناعي", en: "All photos of this item are AI-edited", fr: "Toutes les photos de cet article sont retouchées par IA" },
+  aiYes: { ar: "معدّل بالذكاء الاصطناعي", en: "AI-edited", fr: "Retouché par IA" },
+  aiNo: { ar: "غير معدّل بالذكاء الاصطناعي", en: "Not AI-edited", fr: "Non retouché par IA" },
+  aiAny: { ar: "كل الصور: معدّلة وغير معدّلة", en: "All photos: edited or not", fr: "Toutes les photos : retouchées ou non" },
   visible: { ar: "ظاهر في المتجر", en: "Visible in the store", fr: "Visible dans la boutique" },
   main: { ar: "الرئيسية", en: "Main", fr: "Principale" },
   makeMain: { ar: "اجعلها أولى", en: "Make main", fr: "En premier" },
@@ -2845,6 +2851,8 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
     // صنف صورة جديدة فوق صور قديمة غير مُحدَّثة
     thumbnails: (product.images || []).map((_, i) => (product.thumbnails && product.thumbnails[i]) || null),
     originals: (product.images || []).map((_, i) => (product.originals && product.originals[i]) || null),
+    // لكل صورة: هل هي معدّلة بالذكاء الاصطناعي؟ الصنف يُعلَّم "معدّل" فقط عندما تكون كل صوره كذلك
+    aiPhotos: (product.images || []).map(() => !!product.aiEdited),
     rep: product.rep || "",
     saleMethod: product.saleMethod || "piece",
     metalType: product.metalType || "gold",
@@ -2884,6 +2892,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
           images: [...f.images, full],
           thumbnails: [...f.thumbnails, thumbnail],
           originals: [...f.originals, original],
+          aiPhotos: [...f.aiPhotos, false],
         }));
       } catch {
         // تجاهل ملف فشلت قراءته/فك ترميزه، تابع البقية
@@ -2896,13 +2905,14 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
       images: f.images.filter((_, i) => i !== idx),
       thumbnails: f.thumbnails.filter((_, i) => i !== idx),
       originals: f.originals.filter((_, i) => i !== idx),
+      aiPhotos: f.aiPhotos.filter((_, i) => i !== idx),
     }));
 
   // ترتيب الصور: الأولى هي الرئيسية. النسخ الثلاث لكل صورة تتحرك معًا
   const makeMain = (idx) =>
     setForm((f) => {
       const front = (l) => [l[idx], ...l.filter((_, i) => i !== idx)];
-      return { ...f, images: front(f.images), thumbnails: front(f.thumbnails), originals: front(f.originals) };
+      return { ...f, images: front(f.images), thumbnails: front(f.thumbnails), originals: front(f.originals), aiPhotos: front(f.aiPhotos) };
     });
 
   // تعديل الصور بأسلوب المتجر: الصورة الحقيقية تبقى دائمًا في originals (وإن لم تكن محفوظة هناك ننقلها إليها)
@@ -2911,12 +2921,14 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
     : /masab|bead/.test(form.cat) || selectedCategory?.requiresBeadCount ? "masbaha"
     : /necklace/.test(form.cat) ? "necklace" : /bracelet/.test(form.cat) ? "bracelet" : "other";
   const photoSizes = form.sizesText.split(",").map((s) => s.trim()).filter(Boolean);
-  const applyPhoto = (idx, { full, thumbnail }) =>
+  const aiEdited = form.images.length > 0 && form.aiPhotos.every(Boolean);
+  const applyPhoto = (idx, { full, thumbnail }, edited) =>
     setForm((f) => ({
       ...f,
       images: f.images.map((v, i) => (i === idx ? full : v)),
       thumbnails: f.thumbnails.map((v, i) => (i === idx ? thumbnail : v)),
       originals: f.originals.map((v, i) => (i === idx ? v || f.images[idx] : v)),
+      aiPhotos: f.aiPhotos.map((v, i) => (i === idx ? edited : v)),
     }));
 
   const inputStyle = { background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory };
@@ -3023,6 +3035,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
       wholesalePrice: Number(form.wholesalePrice) || 0,
       barcode,
       hidden: form.hidden,
+      aiEdited: product.aiEdited === undefined ? undefined : aiEdited,
     });
     setSaving(false);
     if (!ok) {
@@ -3081,6 +3094,12 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
             <button type="button" onClick={() => setPhotoStudio(true)} className="px-3 py-2 rounded-lg text-sm inline-flex items-center gap-2" style={{ border: `1px solid ${THEME.gold}`, color: THEME.gold }}>
               <Sparkles size={15} />{{ ar: "تعديل الصور بالذكاء الاصطناعي", en: "Edit photos with AI", fr: "Retoucher avec l'IA" }[lang]}
             </button>
+          )}
+          {product.aiEdited !== undefined && form.images.length > 0 && (
+            <label className="flex items-center gap-2 text-sm mt-3" style={{ color: THEME.ivory }}>
+              <input type="checkbox" checked={aiEdited} onChange={(e) => { const on = e.target.checked; setForm((f) => ({ ...f, aiPhotos: f.images.map(() => on) })); }} />
+              {PRODUCT_FORM_T.aiAll[lang]}
+            </label>
           )}
           {photoStudio && (
             <React.Suspense fallback={null}>
@@ -3293,7 +3312,9 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
   };
 
   const editingProduct = products.find((p) => p.id === editingId);
-  const visibleProducts = products.filter((p) => filterCountry === "all" || p.countries.includes(filterCountry));
+  const [filterAi, setFilterAi] = useState("");
+  const hasAiFlag = products.some((p) => p.aiEdited !== undefined);
+  const visibleProducts = products.filter((p) => (filterCountry === "all" || p.countries.includes(filterCountry)) && (!filterAi || !!p.aiEdited === (filterAi === "yes")));
   if (stats && sort) visibleProducts.sort((a, b) => statOf(stats, b.id)[sort] - statOf(stats, a.id)[sort]);
 
   return (
@@ -3328,6 +3349,14 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
         ))}
       </div>
 
+      {hasAiFlag && (
+        <select value={filterAi} onChange={(e) => setFilterAi(e.target.value)} aria-label={PRODUCT_FORM_T.aiAny[lang]} className="w-full px-3 py-2 rounded-lg text-sm mb-4" style={{ background: THEME.surface, color: THEME.ivory, border: `1px solid ${THEME.surfaceLine}` }}>
+          <option value="">{PRODUCT_FORM_T.aiAny[lang]}</option>
+          <option value="yes">{PRODUCT_FORM_T.aiYes[lang]}</option>
+          <option value="no">{PRODUCT_FORM_T.aiNo[lang]}</option>
+        </select>
+      )}
+
       {stats && (
         <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label={K.sort[lang]} className="w-full px-3 py-2 rounded-lg text-sm mb-4" style={{ background: THEME.surface, color: THEME.ivory, border: `1px solid ${THEME.surfaceLine}` }}>
           <option value="">{K.byDefault[lang]}</option>
@@ -3352,6 +3381,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
                 <p className="text-sm truncate" style={{ color: THEME.ivory }}>{p.name[lang]}</p>
                 <p className="text-xs" style={{ color: THEME.ivoryDim }}>{(categories.find((c) => c.id === p.cat)?.name[lang]) || p.cat} · {fmtPrice(p.price)}{p.wholesalePrice > 0 && ` · ${W.price[lang]}: ${fmtPrice(p.wholesalePrice)}`}</p>
                 {stats && <p className="text-xs mt-0.5" style={{ color: THEME.ivory }}>{K.likes[lang]}: <b>{statOf(stats, p.id).likes}</b> · {K.visitorsShort[lang]}: <b>{statOf(stats, p.id).visitors}</b></p>}
+                {p.aiEdited !== undefined && <p className="text-xs mt-0.5" style={{ color: p.aiEdited ? "#256B45" : "#A3271F" }}>{(p.aiEdited ? PRODUCT_FORM_T.aiYes : PRODUCT_FORM_T.aiNo)[lang]}</p>}
                 {p.barcode && <p className="text-[10px] mt-0.5" style={{ color: THEME.ivoryDim, opacity: 0.7 }}>{T.barcodeLabel[lang]}: {p.barcode}</p>}
                 {p.hidden && <p className="text-[10px] mt-0.5" style={{ color: THEME.garnet }}>{T.hiddenBadge[lang]}</p>}
               </div>
@@ -5423,7 +5453,8 @@ export default function JewelryStore({ admin, onSignOut }) {
   const { route, overlay } = nav;
   const category = route.category;
   const filters = useMemo(() => ({ ...EMPTY_FILTERS, ...route.filters }), [route.filters]);
-  const country = COUNTRIES.some((c) => c.id === filters.ship) ? filters.ship : "all";
+  const shipTo = COUNTRIES.some((c) => c.id === filters.ship) ? filters.ship : "all";
+  const country = COUNTRIES.some((c) => c.id === filters.country) ? filters.country : shipTo;
   const selected = route.product ? products.find((p) => p.id === route.product && !p.hidden) || null : null;
   const overlayIs = (name) => overlay?.name === name;
   const cartOpen = overlayIs("cart"), favoritesOpen = overlayIs("favorites"), customerAuthOpen = overlayIs("account");
@@ -5433,26 +5464,26 @@ export default function JewelryStore({ admin, onSignOut }) {
 
   const activeCats = useMemo(() => categories.filter((c) => c.active !== false).slice().sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)), [categories]);
   // كل ما يُعرض خارج المتجر: المتوفر فقط، وضمن بلد الشحن المختار إن وُجد
-  const shopList = useMemo(() => products.filter((p) => !p.hidden && p.stock > 0 && (country === "all" || productShipsTo(p, country))), [products, country]);
+  const shopList = useMemo(() => products.filter((p) => !p.hidden && p.stock > 0 && (!filters.country || p.countries?.includes(filters.country)) && (shipTo === "all" || productShipsTo(p, shipTo))), [products, shipTo, filters.country]);
   const filterCtx = { category, filters, categories, shipsTo: productShipsTo };
   const filtered = useMemo(() => sortProducts(applyFilters(products, filterCtx), filters.sort, bestRank), [products, category, filters, categories, bestRank]);
   const filterBase = (skip) => applyFilters(products, { ...filterCtx, skip });
   const maxCatalogPrice = useMemo(() => Math.max(5, Math.ceil(products.filter((p) => !p.hidden).reduce((m, p) => Math.max(m, p.price || 0), 0) / 5) * 5), [products]);
   const categoryTree = useMemo(() => {
-    const list = applyFilters(products, { category: "all", filters: { ...EMPTY_FILTERS, sold: filters.sold, ship: filters.ship }, categories, shipsTo: productShipsTo });
+    const list = applyFilters(products, { category: "all", filters: { ...EMPTY_FILTERS, sold: filters.sold, ship: filters.ship, country: filters.country }, categories, shipsTo: productShipsTo });
     return { total: list.length, cats: activeCats.map((c) => {
       const mine = list.filter((p) => p.cat === c.id);
       return { ...c, count: mine.length, subs: STONES.map((x) => ({ ...x, count: mine.filter((p) => factsOf(p).stone === x).length })).filter((x) => x.count) };
     }) };
-  }, [products, activeCats, filters.sold, filters.ship]);
+  }, [products, activeCats, filters.sold, filters.ship, filters.country]);
 
   const goHome = () => { if (selected || category !== "all" || route.product || route.page || Object.keys(route.filters).length) nav.go({ category: "all", filters: {} }); else window.scrollTo({ top: 0, behavior: "smooth" }); };
   // بلد الشحن والترتيب يبقيان عند تبديل التصنيف
-  const kept = () => Object.fromEntries(["ship", "sort", "sold"].filter((k) => filters[k]).map((k) => [k, filters[k]]));
+  const kept = () => Object.fromEntries(["ship", "country", "sort", "sold"].filter((k) => filters[k]).map((k) => [k, filters[k]]));
   const goShop = (cat, extra = {}) => nav.go({ category: cat, filters: { ...kept(), ...extra } }, { scroll: "shop", replace: overlayIs("menu") });
   const pickInShop = (cat, stone) => goShop(cat, stone ? { stone } : {});
-  const setFilters = (patch) => { if ("ship" in patch) setCurrency(COUNTRY_CURRENCY[patch.ship] || "USD"); nav.patchFilters(patch); };
-  const clearFilters = () => nav.patchFilters({ ...EMPTY_FILTERS, sort: filters.sort });
+  const setFilters = (patch) => { if ("ship" in patch || "country" in patch) { const next = { ...filters, ...patch }; setCurrency(COUNTRY_CURRENCY[next.country || next.ship] || "USD"); } nav.patchFilters(patch); };
+  const clearFilters = () => { if (filters.ship || filters.country) setCurrency("USD"); nav.patchFilters({ ...EMPTY_FILTERS, sort: filters.sort }); };
   const goStory = () => nav.go({ page: "story" }, { replace: !!overlay });
   const goSection = (id) => { if (route.product || route.page) nav.go({}, { scroll: id }); else document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
   const openStudio = (text = "") => { studioLink.current = null; nav.open("studio", text); };
@@ -5747,7 +5778,7 @@ export default function JewelryStore({ admin, onSignOut }) {
               onSave={async (p) => {
                 const { error } = await supabase.from("products").insert(productAppToRow(p));
                 if (error) return false;
-                setRawProducts((prev) => [...prev, p]);
+                setRawProducts((prev) => [...prev, { ...p, aiEdited: prev.some((x) => x.aiEdited !== undefined) ? false : undefined }]);
                 return true;
               }}
               reps={reps}
@@ -6024,6 +6055,7 @@ export default function JewelryStore({ admin, onSignOut }) {
           </div>
           <HeroRotator products={products} pinned={storefront.hero.pinned} seconds={storefront.hero.seconds} categories={categories} lang={lang} fmtPrice={fmtPrice} onOpen={openProduct} />
         </section>
+        <div className="mh-wrap mh-country-top"><CountryBar lang={lang} value={filters.country} base={filterBase} onPick={(c) => setFilters({ country: c })} /></div>
         <TrustStrip lang={lang} products={shopList} />
         {show.categories && <CategoryTiles lang={lang} cats={activeCats} products={products.filter((p) => !p.hidden)} countOf={(id) => shopList.filter((p) => p.cat === id).length} onCategory={goShop} />}
         {show.heritage && <StoryTeaser lang={lang} onGo={goStory} />}

@@ -4,7 +4,7 @@ import { T, COUNTRIES, PAYMENT_METHODS, localeFor } from "./strings";
 import { S, pieces } from "./text";
 import { Pic } from "./Pic";
 import { ProductCard, ProductPhoto, Rail, discountOf } from "./ProductCard";
-import { CategoryTree, FilterPanel, activeFilters } from "./Filters";
+import { CategoryTree, CountryBar, FilterPanel, activeFilters } from "./Filters";
 import { StarRating } from "./visual";
 import { STONES, factsOf, genderOf, isRecent, searchProducts } from "./facts";
 import { categoryImage } from "./img";
@@ -189,6 +189,7 @@ export function Shop({ lang, list, tree, total, category, catObj, filters, setFi
   return (
     <section id="shop" className="mh-wrap mh-sec" style={{ scrollMarginTop: 20 }}>
       <div className="mh-sec-head"><div><h2 className="mh-h2">{catObj ? catObj.name[lang] : S.shopTitle[lang]}</h2>{catObj?.description?.[lang] && <p className="mh-lead">{catObj.description[lang]}</p>}</div></div>
+      <CountryBar lang={lang} value={filters.country} base={base} onPick={(country) => setFilters({ country })} />
       <div className="mh-pills">
         <button aria-current={category === "all"} onClick={() => onPick("all", "")}>{T.all[lang]}</button>
         {tree.map((c) => <button key={c.id} aria-current={category === c.id} onClick={() => onPick(c.id, "")}>{c.name[lang]}</button>)}

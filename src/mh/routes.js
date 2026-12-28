@@ -8,7 +8,7 @@ const latin = (s) => (s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-
 export const productPath = (p) => `/product/${enc(p.id)}${latin(p.name?.en) ? "/" + latin(p.name.en) : ""}`;
 export const categoryPath = (id) => (id && id !== "all" ? `/category/${enc(id)}` : "/");
 
-const F_KEYS = ["metal", "purity", "stone", "color", "gender", "max", "sale", "sold", "sort", "ship"];
+const F_KEYS = ["metal", "purity", "stone", "color", "gender", "max", "sale", "sold", "sort", "ship", "country"];
 
 export function parseRoute(loc = window.location) {
   const parts = loc.pathname.split("/").filter(Boolean).map((x) => { try { return decodeURIComponent(x); } catch { return x; } });
