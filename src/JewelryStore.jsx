@@ -2851,6 +2851,9 @@ function AdminExchangeRates({ lang, rates, setRates }) {
 }
 
 const PRODUCT_FORM_T = {
+  shownCount: { ar: "الأصناف", en: "Products", fr: "Articles" },
+  shownPieces: { ar: "القطع بالمخزون", en: "Pieces in stock", fr: "Pièces en stock" },
+  repIs: { ar: "المندوب", en: "Rep", fr: "Représentant" },
   wholesale: { ar: "سعر الجملة ($)", en: "Wholesale Price ($)", fr: "Prix de Gros ($)" },
   wholesaleHint: { ar: "يظهر لتجار الجملة فقط. اتركه فارغًا إذا كان الصنف لا يُباع بالجملة.", en: "Shown to wholesale accounts only. Leave empty if this item isn't sold wholesale.", fr: "Visible uniquement par les grossistes. Laissez vide si l'article n'est pas vendu en gros." },
   wholesaleWeight: { ar: "سعر ثابت للقطعة، لا يتغير مع سعر الغرام.", en: "Fixed price per piece; it doesn't follow the gram price.", fr: "Prix fixe par pièce, indépendant du prix au gramme." },
@@ -3355,6 +3358,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
   const [editingId, setEditingId] = useState(null);
   const [msg, setMsg] = useState("");
   const [filterCountry, setFilterCountry] = useState("all");
+  const [filterRep, setFilterRep] = useState("all");
   const [stats, setStats] = useState(null);
   const [sort, setSort] = useState("");
   useEffect(() => {
@@ -3380,7 +3384,13 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
   const needle = normalizeSearch(find);
   const found = (p) => !needle || normalizeSearch([p.name.ar, p.name.en, p.name.fr, p.barcode, ...(p.allVariants || []).flatMap((v) => [v.sku, v.barcode, ...Object.values(v.values).flatMap((x) => [x.ar, x.en, x.fr])])].filter(Boolean).join(" ")).includes(needle);
   const hasAiFlag = products.some((p) => p.aiEdited !== undefined);
-  const visibleProducts = products.filter((p) => (filterCountry === "all" || p.countries.includes(filterCountry)) && found(p) && (!filterAi || !!p.aiEdited === (filterAi === "yes")));
+  // مندوبو البلد المختار فقط، مع عدد أصناف كل واحد ("" = أصناف بلا مندوب)
+  const inCountry = products.filter((p) => filterCountry === "all" || p.countries.includes(filterCountry));
+  const repCounts = new Map();
+  inCountry.forEach((p) => repCounts.set(p.rep || "", (repCounts.get(p.rep || "") || 0) + 1));
+  const repNames = [...repCounts.keys()].sort((x, y) => !x - !y || x.localeCompare(y, "ar"));
+  const rep = repCounts.has(filterRep) ? filterRep : "all"; // مندوب غير موجود بالبلد الجديد = الكل
+  const visibleProducts = inCountry.filter((p) => (rep === "all" || (p.rep || "") === rep) && found(p) && (!filterAi || !!p.aiEdited === (filterAi === "yes")));
   if (stats && sort) visibleProducts.sort((a, b) => statOf(stats, b.id)[sort] - statOf(stats, a.id)[sort]);
 
   return (
@@ -3415,6 +3425,22 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
         ))}
       </div>
 
+      {repNames.some(Boolean) && (
+        <div role="group" aria-label={T.allReps[lang]} data-rep-filter className="flex flex-wrap justify-center gap-2 mb-6">
+          {["all", ...repNames].map((r) => (
+            <button
+              key={r}
+              onClick={() => setFilterRep(r)}
+              aria-pressed={rep === r}
+              className="px-4 py-1.5 rounded-lg text-xs border"
+              style={{ borderColor: THEME.surfaceLine, background: rep === r ? THEME.gold : "transparent", color: rep === r ? "#FFFFFF" : THEME.ivoryDim }}
+            >
+              {r === "all" ? T.allReps[lang] : `${r || T.noRep[lang]} (${repCounts.get(r)})`}
+            </button>
+          ))}
+        </div>
+      )}
+
       <input type="search" dir="auto" value={find} onChange={(e) => setFind(e.target.value)} placeholder={PRODUCT_FORM_T.find[lang]} aria-label={PRODUCT_FORM_T.find[lang]} className="w-full px-3 py-2.5 rounded-lg text-sm mb-3" style={{ background: THEME.surface, color: THEME.ivory, border: `1px solid ${THEME.surfaceLine}` }} />
       {hasAiFlag && (
         <select value={filterAi} onChange={(e) => setFilterAi(e.target.value)} aria-label={PRODUCT_FORM_T.aiAny[lang]} className="w-full px-3 py-2 rounded-lg text-sm mb-4" style={{ background: THEME.surface, color: THEME.ivory, border: `1px solid ${THEME.surfaceLine}` }}>
@@ -3432,6 +3458,11 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
         </select>
       )}
 
+      {visibleProducts.length > 0 && (
+        <p data-count className="text-xs text-center mb-3" style={{ color: THEME.ivoryDim }}>
+          {PRODUCT_FORM_T.shownCount[lang]}: <b>{visibleProducts.length}</b> · {PRODUCT_FORM_T.shownPieces[lang]}: <b>{visibleProducts.reduce((n, p) => n + (p.stock || 0), 0)}</b>
+        </p>
+      )}
       {visibleProducts.length === 0 && (
         <p className="text-sm text-center" style={{ color: THEME.ivoryDim }}>{T.noProductsYet[lang]}</p>
       )}
@@ -3447,6 +3478,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
               <div className="flex-1 min-w-0">
                 <p className="text-sm truncate" style={{ color: THEME.ivory }}>{p.name[lang]}</p>
                 <p className="text-xs" style={{ color: THEME.ivoryDim }}>{(categories.find((c) => c.id === p.cat)?.name[lang]) || p.cat} · {fmtPrice(p.price)}{p.wholesalePrice > 0 && ` · ${W.price[lang]}: ${fmtPrice(p.wholesalePrice)}`}</p>
+                <p className="text-xs mt-0.5" style={{ color: THEME.ivory }}>{PRODUCT_FORM_T.repIs[lang]}: <b>{p.rep || T.noRep[lang]}</b></p>
                 {stats && <p className="text-xs mt-0.5" style={{ color: THEME.ivory }}>{K.likes[lang]}: <b>{statOf(stats, p.id).likes}</b> · {K.visitorsShort[lang]}: <b>{statOf(stats, p.id).visitors}</b></p>}
                 {p.aiEdited !== undefined && <p className="text-xs mt-0.5" style={{ color: p.aiEdited ? "#256B45" : "#A3271F" }}>{(p.aiEdited ? PRODUCT_FORM_T.aiYes : PRODUCT_FORM_T.aiNo)[lang]}</p>}
                 {p.hasVariants && <p className="text-xs mt-0.5" style={{ color: THEME.ivory }}>{V.options[lang]}: <b>{p.allVariants.length}</b> · {PRODUCT_FORM_T.allStock[lang]}: <b>{p.allVariants.reduce((n, v) => n + v.stock, 0)}</b></p>}
