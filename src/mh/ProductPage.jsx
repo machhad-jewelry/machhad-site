@@ -183,7 +183,7 @@ export function ProductPage({ p: base, active, onVariant, onDesign, ctx, categor
             <TradeNote p={p} lang={lang} fmtPrice={fmtPrice} />
           </p>
           <div className="mh-facts">
-            <span className={"mh-avail" + (sold ? " no" : "")} role="status">{sold ? (active ? V : S).soldOut[lang] : p.stock === 1 ? `${S.inStock[lang]} · ${S.unique[lang]}` : S.inStock[lang]}</span>
+            <span className={"mh-avail" + (sold ? " no" : "")} role="status">{sold ? (active ? V : S).soldOut[lang] : p.stock === 1 ? `${S.inStock[lang]} · ${S.unique[lang]}` : (p.madeToOrder ? S.onOrder : S.inStock)[lang]}</span>
             {f.purity === "925" && <span><Award size={14} /> {S.s925[lang]}</span>}
             {f.natural && <span><Gem size={14} /> {S.natural[lang]}</span>}
           </div>

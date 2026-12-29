@@ -95,16 +95,17 @@ export function checkVariants(form, others, lang) {
 }
 export const codesOf = (products, exceptId) => new Set(products.filter((p) => p.id !== exceptId).flatMap((p) => [p.barcode, ...(p.allVariants || []).flatMap((v) => [v.sku, v.barcode])]).filter(Boolean).map(up));
 
-export function TypeSwitch({ lang, on, onChange }) {
+export function TypeSwitch({ lang, on, onChange, title = L.type, off = L.simple, yes = L.variable, hint }) {
   return (
     <fieldset className="mb-5">
-      <legend className="text-sm mb-2" style={{ color: THEME.ivory }}>{L.type[lang]}</legend>
+      <legend className="text-sm mb-2" style={{ color: THEME.ivory }}>{title[lang]}</legend>
       <div className="flex gap-2">
-        {[[false, L.simple], [true, L.variable]].map(([v, l]) => (
+        {[[false, off], [true, yes]].map(([v, l]) => (
           <button key={String(v)} type="button" aria-pressed={on === v} onClick={() => onChange(v)} className="flex-1 px-3 py-2.5 rounded-lg text-sm border"
             style={on === v ? { background: THEME.gold, borderColor: THEME.gold, color: "#fff" } : { borderColor: THEME.surfaceLine, color: THEME.ivory }}>{l[lang]}</button>
         ))}
       </div>
+      {hint && <p className="text-xs mt-2" style={{ color: THEME.ivoryDim }}>{hint[lang]}</p>}
     </fieldset>
   );
 }

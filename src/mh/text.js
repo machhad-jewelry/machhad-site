@@ -52,6 +52,7 @@ export const S = {
   noMatch: t("لا توجد قطع بهذه المواصفات حاليًا.", "No pieces match right now.", "Aucune pièce ne correspond pour le moment."),
   noMatchHint: t("خفّف الفلاتر، أو اطلب قطعة على ذوقك.", "Loosen the filters, or request a piece made for you.", "Élargissez les filtres, ou demandez une pièce sur mesure."),
   inStock: t("متوفر", "In stock", "Disponible"),
+  onOrder: t("يُصنع على الطلب", "Made to order", "Fait sur commande"),
   soldOut: t("مباع", "Sold", "Vendu"),
   unique: t("قطعة فريدة", "One of a kind", "Pièce unique"),
   onlyLeft: t("آخر القطع:", "Only left:", "Dernières pièces :"),

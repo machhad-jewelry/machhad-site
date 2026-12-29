@@ -200,13 +200,15 @@ function getOrCreateAnonSessionId() {
 // دفعة وحدة (كان يسبب 57014 statement timeout، تأكّد 2026-08-18)، ما عاد هالتحفّظ لازم.
 function PRODUCT_COLUMNS(table) {
   const shared =
-    "id,cat,color,name_ar,name_en,name_fr,mat_ar,mat_en,mat_fr,desc_ar,desc_en,desc_fr,price,original_price,stock,sizes,countries,barcode,views,sale_method,weight_grams,metal_type,gold_karat,silver_type,created_at,bead_count,bead_size,featured,images,thumbnails,has_variants,variant_options";
+    "id,cat,color,name_ar,name_en,name_fr,mat_ar,mat_en,mat_fr,desc_ar,desc_en,desc_fr,price,original_price,stock,sizes,countries,barcode,views,sale_method,weight_grams,metal_type,gold_karat,silver_type,created_at,bead_count,bead_size,featured,images,thumbnails,has_variants,variant_options,made_to_order";
   // originals (الصورة الأصلية بدون أي تصغير) موجودة بجدول products فقط، متعمّد عدم إضافتها
   // لعرض products_public — الزبون ما إله أي داعي يشوفها أو يحمّلها إطلاقًا
   return table === "products" ? "*" : shared; // الإدارة تقرأ الصف كاملًا
 }
 
 // تحويل صفوف قاعدة البيانات (Supabase) من/إلى شكل الكائنات المستخدم بالواجهة
+
+const MADE_TO_ORDER_STOCK = 999; // رقم داخلي تثبّته القاعدة (part31) كي لا ينفد الصنف. لا يُعرض ولا يُحسب
 
 function productRowToApp(row) {
   return {
@@ -241,6 +243,7 @@ function productRowToApp(row) {
     createdAt: row.created_at || null,
     hasVariants: row.has_variants, // undefined = العمود غير موجود بعد (part30)
     variantOptions: Array.isArray(row.variant_options) ? row.variant_options : [],
+    madeToOrder: row.made_to_order, // على الطلب: بلا كمية ولا قيمة بالجردة. undefined = العمود غير موجود بعد (part31)
     aiEdited: row.ai_edited, // للإدارة فقط. undefined = العمود غير موجود بعد (part29) أو قراءة من المتجر
   };
 }
@@ -257,7 +260,7 @@ function productAppToRow(p) {
     original_price: p.originalPrice || null,
     cost: p.cost || 0,
     wholesale_price: p.wholesalePrice || null,
-    stock: p.stock || 0,
+    stock: p.madeToOrder && !p.hasVariants ? MADE_TO_ORDER_STOCK : p.stock || 0,
     sizes: p.sizes || [],
     images: p.images || [],
     thumbnails: p.thumbnails || [],
@@ -275,6 +278,7 @@ function productAppToRow(p) {
     bead_size: p.beadSize || null,
     featured: !!p.featured,
     ...(p.hasVariants === undefined ? {} : { has_variants: !!p.hasVariants, variant_options: p.hasVariants ? p.variantOptions || [] : [] }),
+    ...(p.madeToOrder === undefined ? {} : { made_to_order: !!p.madeToOrder && !p.hasVariants }),
     ...(p.aiEdited === undefined ? {} : { ai_edited: !!p.aiEdited }),
   };
 }
@@ -866,7 +870,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
   const [form, setForm] = useState({
     nameAr: "", nameEn: "", nameFr: "", matAr: "", matEn: "", matFr: "",
     descAr: "", descEn: "", descFr: "", cat: "rings", price: "", originalPrice: "", wholesalePrice: "", cost: "", stock: "",
-    color: "#B9A576", countries: [], images: [], thumbnails: [], originals: [], sizesText: "", rep: "", hasVariants: false, variantOptions: [], variants: [],
+    color: "#B9A576", countries: [], images: [], thumbnails: [], originals: [], sizesText: "", rep: "", hasVariants: false, madeToOrder: false, variantOptions: [], variants: [],
     saleMethod: "piece", metalType: "gold", goldKarat: 18, silverType: "male", weightGrams: "",
     beadCount: "", beadSize: "", featured: false,
   });
@@ -1112,7 +1116,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       price: isWeightSale ? weightPricePreview : Number(form.price) || 0,
       originalPrice: Number(form.originalPrice) || 0,
       cost: Number(form.cost) || 0,
-      stock: Number(form.stock) || 0,
+      stock: form.madeToOrder && !form.hasVariants ? MADE_TO_ORDER_STOCK : Number(form.stock) || 0,
       sizes: form.sizesText.split(",").map((s) => s.trim()).filter(Boolean),
       countries: form.countries,
       rep: form.rep.trim(),
@@ -1126,7 +1130,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       beadCount: selectedCategory?.requiresBeadCount && form.beadCount ? Number(form.beadCount) : null,
       beadSize: selectedCategory?.requiresBeadSize ? form.beadSize.trim() || null : null,
       featured: form.featured,
-      ...(form.hasVariants ? { hasVariants: true, variantOptions: form.variantOptions } : {}),
+      ...(form.hasVariants ? { hasVariants: true, variantOptions: form.variantOptions } : form.madeToOrder ? { madeToOrder: true } : {}),
     }, variantRows);
     setSaving(false);
     if (ok !== true) {
@@ -1139,7 +1143,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
     setForm({
       nameAr: "", nameEn: "", nameFr: "", matAr: "", matEn: "", matFr: "",
       descAr: "", descEn: "", descFr: "", cat: "rings", price: "", originalPrice: "", wholesalePrice: "", cost: "", stock: "",
-      color: "#B9A576", countries: [], images: [], thumbnails: [], originals: [], sizesText: "", rep: "", hasVariants: false, variantOptions: [], variants: [],
+      color: "#B9A576", countries: [], images: [], thumbnails: [], originals: [], sizesText: "", rep: "", hasVariants: false, madeToOrder: false, variantOptions: [], variants: [],
       saleMethod: "piece", metalType: "gold", goldKarat: 18, silverType: "male", weightGrams: "",
       beadCount: "", beadSize: "", featured: false,
     });
@@ -1195,6 +1199,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       </div>
 
       {canVary && <TypeSwitch lang={lang} on={form.hasVariants} onChange={(on) => setForm((f) => ({ ...f, hasVariants: on, variantOptions: on && !f.variantOptions.length ? [NAME_OPTION] : f.variantOptions }))} />}
+      {canVary && !form.hasVariants && <TypeSwitch lang={lang} on={form.madeToOrder} onChange={(on) => setForm((f) => ({ ...f, madeToOrder: on }))} title={PRODUCT_FORM_T.supply} off={PRODUCT_FORM_T.supplyStock} yes={PRODUCT_FORM_T.supplyOrder} hint={form.madeToOrder ? PRODUCT_FORM_T.supplyHint : undefined} />}
 
       {/* Product images */}
       <div className="mb-5">
@@ -1287,7 +1292,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
           <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.costLabel[lang]}</label>
           <input type="number" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
         </div>
-        {!form.hasVariants && <div>
+        {!form.hasVariants && !form.madeToOrder && <div>
           <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.stockLabel[lang]}</label>
           <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
         </div>}
@@ -2851,6 +2856,13 @@ function AdminExchangeRates({ lang, rates, setRates }) {
 }
 
 const PRODUCT_FORM_T = {
+  supply: { ar: "توفّر الصنف", en: "Availability", fr: "Disponibilité" },
+  supplyAny: { ar: "كل الأصناف: بالمخزون وعلى الطلب", en: "All: in stock and made to order", fr: "Tous : en stock et sur commande" },
+  supplyStock: { ar: "موجود بالمخزون", en: "In stock", fr: "En stock" },
+  supplyOrder: { ar: "على الطلب", en: "Made to order", fr: "Sur commande" },
+  supplyHint: { ar: "بلا كمية، ولا يدخل بالجردة. الكلفة للعلم ولحساب ربح كل طلب.", en: "No quantity, and left out of the inventory. The cost is for reference and for each order's profit.", fr: "Sans quantité et exclu de l'inventaire. Le coût sert de repère et au calcul du bénéfice par commande." },
+  notCounted: { ar: "خارج الجردة", en: "Not in inventory", fr: "Hors inventaire" },
+  leftOut: { ar: "أصناف على الطلب غير محسوبة بالجردة", en: "Made-to-order products left out of this inventory", fr: "Articles sur commande exclus de cet inventaire" },
   shownCount: { ar: "الأصناف", en: "Products", fr: "Articles" },
   shownPieces: { ar: "القطع بالمخزون", en: "Pieces in stock", fr: "Pièces en stock" },
   repIs: { ar: "المندوب", en: "Rep", fr: "Représentant" },
@@ -2893,7 +2905,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
     nameAr: product.name.ar, nameEn: product.name.en, nameFr: product.name.fr,
     matAr: product.mat.ar, matEn: product.mat.en, matFr: product.mat.fr,
     descAr: product.desc.ar, descEn: product.desc.en, descFr: product.desc.fr,
-    cat: product.cat, price: String(product.price), originalPrice: String(product.originalPrice || ""), cost: String(product.cost || 0), stock: String(product.stock || 0),
+    cat: product.cat, price: String(product.price), originalPrice: String(product.originalPrice || ""), cost: String(product.cost || 0), stock: product.madeToOrder ? "" : String(product.stock || 0),
     color: product.color || "#B9A576",
     countries: product.countries || [],
     sizesText: (product.sizes || []).join(", "),
@@ -2918,6 +2930,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
     barcode: product.barcode || "",
     hidden: !!product.hidden,
     hasVariants: !!product.hasVariants,
+    madeToOrder: !!product.madeToOrder,
     variantOptions: product.variantOptions || [],
     variants: (product.allVariants || []).map(toForm),
   });
@@ -3081,7 +3094,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
       price: isWeightSale ? weightPricePreview : Number(form.price) || 0,
       originalPrice: Number(form.originalPrice) || 0,
       cost: Number(form.cost) || 0,
-      stock: Number(form.stock) || 0,
+      stock: form.madeToOrder && !form.hasVariants ? MADE_TO_ORDER_STOCK : Number(form.stock) || 0,
       sizes: form.sizesText.split(",").map((s) => s.trim()).filter(Boolean),
       countries: form.countries,
       rep: form.rep.trim(),
@@ -3098,6 +3111,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
       hidden: form.hidden,
       aiEdited: product.aiEdited === undefined ? undefined : aiEdited,
       hasVariants: product.hasVariants === undefined ? undefined : form.hasVariants,
+      madeToOrder: product.madeToOrder === undefined ? undefined : form.madeToOrder,
       variantOptions: form.variantOptions,
     }, variantRows);
     setSaving(false);
@@ -3133,6 +3147,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
         </div>
 
         {product.hasVariants !== undefined && <TypeSwitch lang={lang} on={form.hasVariants} onChange={(on) => setForm((f) => ({ ...f, hasVariants: on, variantOptions: on && !f.variantOptions.length ? [NAME_OPTION] : f.variantOptions }))} />}
+        {product.madeToOrder !== undefined && !form.hasVariants && <TypeSwitch lang={lang} on={form.madeToOrder} onChange={(on) => setForm((f) => ({ ...f, madeToOrder: on }))} title={PRODUCT_FORM_T.supply} off={PRODUCT_FORM_T.supplyStock} yes={PRODUCT_FORM_T.supplyOrder} hint={form.madeToOrder ? PRODUCT_FORM_T.supplyHint : undefined} />}
 
         <div className="mb-5">
           <label className="text-xs block mb-2" style={{ color: THEME.ivoryDim }}>{T.productImages[lang]}</label>
@@ -3231,7 +3246,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.costLabel[lang]}</label>
             <input type="number" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
           </div>
-          {!form.hasVariants && <div>
+          {!form.hasVariants && !form.madeToOrder && <div>
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.stockLabel[lang]}</label>
             <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
           </div>}
@@ -3380,6 +3395,8 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
 
   const editingProduct = products.find((p) => p.id === editingId);
   const [filterAi, setFilterAi] = useState("");
+  const [filterSupply, setFilterSupply] = useState("");
+  const hasSupplyFlag = products.some((p) => p.madeToOrder !== undefined);
   const [find, setFind] = useState("");
   const needle = normalizeSearch(find);
   const found = (p) => !needle || normalizeSearch([p.name.ar, p.name.en, p.name.fr, p.barcode, ...(p.allVariants || []).flatMap((v) => [v.sku, v.barcode, ...Object.values(v.values).flatMap((x) => [x.ar, x.en, x.fr])])].filter(Boolean).join(" ")).includes(needle);
@@ -3390,7 +3407,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
   inCountry.forEach((p) => repCounts.set(p.rep || "", (repCounts.get(p.rep || "") || 0) + 1));
   const repNames = [...repCounts.keys()].sort((x, y) => !x - !y || x.localeCompare(y, "ar"));
   const rep = repCounts.has(filterRep) ? filterRep : "all"; // مندوب غير موجود بالبلد الجديد = الكل
-  const visibleProducts = inCountry.filter((p) => (rep === "all" || (p.rep || "") === rep) && found(p) && (!filterAi || !!p.aiEdited === (filterAi === "yes")));
+  const visibleProducts = inCountry.filter((p) => (rep === "all" || (p.rep || "") === rep) && found(p) && (!filterAi || !!p.aiEdited === (filterAi === "yes")) && (!filterSupply || !!p.madeToOrder === (filterSupply === "order")));
   if (stats && sort) visibleProducts.sort((a, b) => statOf(stats, b.id)[sort] - statOf(stats, a.id)[sort]);
 
   return (
@@ -3442,6 +3459,13 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
       )}
 
       <input type="search" dir="auto" value={find} onChange={(e) => setFind(e.target.value)} placeholder={PRODUCT_FORM_T.find[lang]} aria-label={PRODUCT_FORM_T.find[lang]} className="w-full px-3 py-2.5 rounded-lg text-sm mb-3" style={{ background: THEME.surface, color: THEME.ivory, border: `1px solid ${THEME.surfaceLine}` }} />
+      {hasSupplyFlag && (
+        <select value={filterSupply} onChange={(e) => setFilterSupply(e.target.value)} aria-label={PRODUCT_FORM_T.supply[lang]} className="w-full px-3 py-2 rounded-lg text-sm mb-3" style={{ background: THEME.surface, color: THEME.ivory, border: `1px solid ${THEME.surfaceLine}` }}>
+          <option value="">{PRODUCT_FORM_T.supplyAny[lang]}</option>
+          <option value="stock">{PRODUCT_FORM_T.supplyStock[lang]}</option>
+          <option value="order">{PRODUCT_FORM_T.supplyOrder[lang]}</option>
+        </select>
+      )}
       {hasAiFlag && (
         <select value={filterAi} onChange={(e) => setFilterAi(e.target.value)} aria-label={PRODUCT_FORM_T.aiAny[lang]} className="w-full px-3 py-2 rounded-lg text-sm mb-4" style={{ background: THEME.surface, color: THEME.ivory, border: `1px solid ${THEME.surfaceLine}` }}>
           <option value="">{PRODUCT_FORM_T.aiAny[lang]}</option>
@@ -3460,7 +3484,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
 
       {visibleProducts.length > 0 && (
         <p data-count className="text-xs text-center mb-3" style={{ color: THEME.ivoryDim }}>
-          {PRODUCT_FORM_T.shownCount[lang]}: <b>{visibleProducts.length}</b> · {PRODUCT_FORM_T.shownPieces[lang]}: <b>{visibleProducts.reduce((n, p) => n + (p.stock || 0), 0)}</b>
+          {PRODUCT_FORM_T.shownCount[lang]}: <b>{visibleProducts.length}</b> · {PRODUCT_FORM_T.shownPieces[lang]}: <b>{visibleProducts.reduce((n, p) => n + (p.madeToOrder ? 0 : p.stock || 0), 0)}</b>
         </p>
       )}
       {visibleProducts.length === 0 && (
@@ -3482,6 +3506,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
                 {stats && <p className="text-xs mt-0.5" style={{ color: THEME.ivory }}>{K.likes[lang]}: <b>{statOf(stats, p.id).likes}</b> · {K.visitorsShort[lang]}: <b>{statOf(stats, p.id).visitors}</b></p>}
                 {p.aiEdited !== undefined && <p className="text-xs mt-0.5" style={{ color: p.aiEdited ? "#256B45" : "#A3271F" }}>{(p.aiEdited ? PRODUCT_FORM_T.aiYes : PRODUCT_FORM_T.aiNo)[lang]}</p>}
                 {p.hasVariants && <p className="text-xs mt-0.5" style={{ color: THEME.ivory }}>{V.options[lang]}: <b>{p.allVariants.length}</b> · {PRODUCT_FORM_T.allStock[lang]}: <b>{p.allVariants.reduce((n, v) => n + v.stock, 0)}</b></p>}
+                {p.madeToOrder && <p className="text-xs mt-0.5" style={{ color: "#7A5A12" }}><b>{PRODUCT_FORM_T.supplyOrder[lang]}</b> · {PRODUCT_FORM_T.notCounted[lang]}</p>}
                 {p.barcode && <p className="text-[10px] mt-0.5" style={{ color: THEME.ivoryDim, opacity: 0.7 }}>{T.barcodeLabel[lang]}: {p.barcode}</p>}
                 {p.hidden && <p className="text-[10px] mt-0.5" style={{ color: THEME.garnet }}>{T.hiddenBadge[lang]}</p>}
               </div>
@@ -3553,7 +3578,9 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
   );
 }
 
-function AdminInventory({ lang, products, rates }) {
+function AdminInventory({ lang, products: allProducts, rates }) {
+  // ما هو موجود فعلًا فقط: أصناف "على الطلب" لا كمية لها ولا قيمة
+  const products = useMemo(() => allProducts.filter((p) => !p.madeToOrder), [allProducts]);
   const today = new Date().toLocaleDateString(localeFor(lang));
   const [filterCountry, setFilterCountry] = useState("all");
   const [invCurrency, setInvCurrency] = useState("USD");
@@ -3583,6 +3610,9 @@ function AdminInventory({ lang, products, rates }) {
   const visibleProducts = products.filter(
     (p) => !p.hidden && (filterRep === "all" || p.rep === filterRep) && (filterCountry === "all" || p.countries.includes(filterCountry))
   );
+  const leftOut = allProducts.filter(
+    (p) => p.madeToOrder && !p.hidden && (filterRep === "all" || p.rep === filterRep) && (filterCountry === "all" || p.countries.includes(filterCountry))
+  ).length;
   const grandTotal = visibleProducts.reduce((sum, p) => sum + p.stock * (p.cost || 0), 0);
 
   return (
@@ -3728,6 +3758,7 @@ function AdminInventory({ lang, products, rates }) {
           <span className="text-sm" style={{ color: THEME.ivory }}>{T.grandTotal[lang]}</span>
           <span className="text-sm" style={{ color: THEME.goldSoft }}>{fmtPrice(grandTotal)}</span>
         </div>
+        {leftOut > 0 && <p data-left-out className="text-xs mt-3" style={{ color: THEME.ivoryDim }}>{PRODUCT_FORM_T.leftOut[lang]}: {leftOut}</p>}
       </div>
     </div>
   );
@@ -4012,7 +4043,7 @@ function AdminPOS({ lang, products, categories, onSale }) {
                     <div className="flex items-center justify-between mt-1">
                       <span className="text-sm font-semibold" style={{ color: THEME.goldSoft }}>{posUsd(p.price)}</span>
                       <span className="text-[10px]" style={{ color: out ? THEME.garnet : THEME.ivoryDim }}>
-                        {out ? POS_T.outOfStock[lang] : `${POS_T.inStock[lang]} ${p.stock}`}
+                        {out ? POS_T.outOfStock[lang] : p.madeToOrder ? PRODUCT_FORM_T.supplyOrder[lang] : `${POS_T.inStock[lang]} ${p.stock}`}
                       </span>
                     </div>
                   </div>
@@ -6415,7 +6446,7 @@ export default function JewelryStore({ admin, onSignOut }) {
                     const live = liveProduct(item);
                     const hasDiscount = live.originalPrice > live.price;
                     const discountPct = hasDiscount ? Math.round((1 - live.price / live.originalPrice) * 100) : 0;
-                    const maxQty = Math.max(item.qty, live.stock ?? item.qty);
+                    const maxQty = Math.max(item.qty, live.madeToOrder ? 20 : live.stock ?? item.qty);
                     return (
                       <div key={key} className="flex items-start gap-4 border-b pb-5" style={{ borderColor: THEME.surfaceLine }}>
                         <input

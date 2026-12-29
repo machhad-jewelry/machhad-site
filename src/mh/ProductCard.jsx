@@ -58,7 +58,7 @@ export function ProductCard({ p, ctx, eager }) {
           {off > 0 && <s>{fmtPrice(p.originalPrice)}</s>}
           <TradeNote p={p} lang={lang} fmtPrice={fmtPrice} />
         </p>
-        <span className={"mh-avail" + (sold ? " no" : "")}>{sold ? S.soldOut[lang] : S.inStock[lang]}{f.purity === "925" && !sold ? " · 925" : ""}</span>
+        <span className={"mh-avail" + (sold ? " no" : "")}>{(sold ? S.soldOut : p.madeToOrder ? S.onOrder : S.inStock)[lang]}{f.purity === "925" && !sold ? " · 925" : ""}</span>
         <CardVisitors id={p.id} stats={ctx.stats} lang={lang} />
       </a>
       <div className="mh-card-over">
