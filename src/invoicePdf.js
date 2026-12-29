@@ -32,20 +32,24 @@ async function imageUrlToDataUri(url) {
   }
 }
 
+// خط الفاتورة لا يرسم العربية، فالاسم يُكتب باللاتينية إن وُجد، والكود يحدد القطعة دائمًا
+const latinLabel = (l) => [l?.en, l?.fr].find((x) => x && !/[\u0600-\u06FF]/.test(x)) || "";
+
 async function buildLineItems(order, products) {
   return Promise.all((order.items || []).map(async (it) => {
     const product = products.find((p) => p.id === it.id) || null;
+    const label = latinLabel(it.variantLabel);
     return {
-      name: (product?.name?.en || product?.name?.ar || it.id || "").toString(),
+      name: (product?.name?.en || product?.name?.ar || it.id || "").toString() + (label ? ` — ${label}` : ""),
       description: product?.desc?.en || product?.mat?.en || "",
-      sku: product?.barcode || "",
+      sku: it.sku || product?.barcode || "",
       qty: it.qty,
       unitPrice: it.price,
-      image: await imageUrlToDataUri(product?.images?.[0]),
+      image: await imageUrlToDataUri(it.variantImage || product?.images?.[0]),
       size: it.size || null,
       sizeNote: it.sizeNote || null,
       saleMethod: product?.saleMethod || "piece",
-      weightGrams: product?.weightGrams || null,
+      weightGrams: product?.variants?.find((v) => v.variantId === it.variantId)?.weightGrams || product?.weightGrams || null,
       metalType: product?.metalType || null,
       goldKarat: product?.goldKarat || null,
       silverType: product?.silverType || null,

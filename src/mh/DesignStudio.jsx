@@ -62,7 +62,7 @@ function Photo({ g, lang, onUse }) {
   return <article className="ds-real"><div>{g.type === "video" ? <video src={g.url} muted loop playsInline controls preload="metadata" aria-label={g.name[lang]} /> : <img src={g.url} alt={g.name[lang]} loading="lazy" decoding="async" />}<em>{W.realTag[lang]}</em></div><h3>{g.name[lang]}</h3><button type="button" className="mh-btn line" onClick={onUse}>{W.similar[lang]}</button></article>;
 }
 
-export function DesignStudio({ lang, profile, whatsapp, initialText = "", shared, admin, config, onClose, onAi }) {
+export function DesignStudio({ lang, profile, whatsapp, initialText = "", model = "", shared, admin, config, onClose, onAi }) {
   const cat = useMemo(() => buildCatalog(config), [config]), own = !admin;
   const [d, setD] = useState(() => {
     if (admin) return { ...DRAFT, ...cleanDesign(admin.design) };
@@ -74,7 +74,7 @@ export function DesignStudio({ lang, profile, whatsapp, initialText = "", shared
   const [seen, setSeen] = useState(step), [view, setView] = useState("edit"); // edit | mine | done
   const [saved, setSaved] = useState(() => read(K_SAVED, []).map((x) => ({ ...DRAFT, ...cleanDesign(x), id: x.id })));
   const [refs, setRefs] = useState(() => (own ? read(K_REFS, [], sessionStorage).filter((x) => /^data:image\/jpeg;base64,/.test(x)).slice(0, MAX_REFS) : []));
-  const [info, setInfo] = useState({ name: profile?.name || "", phone: profile?.phone || "", country: COUNTRIES[0].id, notes: "", budget: "", review: false });
+  const [info, setInfo] = useState({ name: profile?.name || "", phone: profile?.phone || "", country: COUNTRIES[0].id, notes: model, budget: "", review: false });
   const [zoom, setZoom] = useState(1), [pan, setPan] = useState([0, 0]), [back, setBack] = useState(false), [facts, setFacts] = useState(null);
   const [busy, setBusy] = useState(""), [err, setErr] = useState(""), [note, setNote] = useState(shared ? W.sharedIn[lang] : ""), [reqId, setReqId] = useState(null);
   const [tplCat, setTplCat] = useState(""), [realOf, setRealOf] = useState("");

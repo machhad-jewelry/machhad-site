@@ -9,6 +9,8 @@ import { factsOf } from "./facts";
 import { productPath } from "./routes";
 import { TradeNote } from "./wholesale";
 import { LikeButton, VisitorsNote } from "./likes";
+import { V, askFor } from "./variants";
+import { VariantPicker, matchVariant, selectionOf } from "./VariantPicker";
 
 const RING_TABLE = [[49.3, 15.7, 5], [51.9, 16.5, 6], [54.4, 17.3, 7], [57.0, 18.1, 8], [59.5, 18.9, 9], [62.1, 19.8, 10], [64.6, 20.6, 11], [67.2, 21.4, 12], [69.7, 22.2, 13]];
 
@@ -33,8 +35,9 @@ export function SizeGuide({ lang, onClose }) {
 function ShareMenu({ product, lang }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const url = window.location.origin + productPath(product) + (lang === "ar" ? "" : "?lang=" + lang);
-  const name = product.name[lang];
+  const q = new URLSearchParams({ ...(product.variantId ? { v: product.variantId } : {}), ...(lang === "ar" ? {} : { lang }) }).toString();
+  const url = window.location.origin + productPath(product) + (q ? "?" + q : "");
+  const name = product.name[lang] + (product.variantLabel ? " — " + product.variantLabel[lang] : "");
   const click = async () => {
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
       try { await navigator.share({ title: name, url }); } catch { /* أغلق الزبون نافذة المشاركة */ }
@@ -58,8 +61,12 @@ function ShareMenu({ product, lang }) {
   );
 }
 
-export function ProductPage({ p, ctx, category, related, mayLike, reviewsNode, weightNode, onBack, onCategory, onZoom, onBuyNow, whatsapp, pages }) {
+// base = المنتج الرئيسي، p = ما يُعرض: الاسم المختار (صوره وسعره ووزنه ومخزونه) أو المنتج نفسه قبل الاختيار
+export function ProductPage({ p: base, active, onVariant, onDesign, ctx, category, related, mayLike, reviewsNode, weightNode, onBack, onCategory, onZoom, onBuyNow, whatsapp, pages }) {
   const { lang, isRTL, fmtPrice, favorites, toggleFavorite, addToCart, ratingSummary, categories } = ctx;
+  const p = active || base, multi = !!(base.hasVariants && base.variants?.length), pending = !!base.hasVariants && !active;
+  const [sel, setSel] = useState(() => selectionOf(base, active));
+  const [needVariant, setNeedVariant] = useState(false);
   const [img, setImg] = useState(0);
   const [size, setSize] = useState(p.sizes?.length === 1 ? p.sizes[0] : null);
   const [sizeRequest, setSizeRequest] = useState("");
@@ -72,7 +79,17 @@ export function ProductPage({ p, ctx, category, related, mayLike, reviewsNode, w
 
   useEffect(() => { headRef.current?.focus({ preventScroll: true }); }, []);
 
-  const f = factsOf(p);
+  const chooseVariant = (next) => { setSel(next); setNeedVariant(false); onVariant(matchVariant(base, next)?.variantId); };
+  // رابط أو بحث أو زر الرجوع غيّر الاسم من الخارج
+  useEffect(() => { if (active && matchVariant(base, sel)?.variantId !== active.variantId) setSel(selectionOf(base, active)); }, [active?.variantId]);
+  const shownVariant = useRef(p.variantId);
+  useEffect(() => {
+    if (shownVariant.current === p.variantId) return;
+    shownVariant.current = p.variantId;
+    setImg(0); setDone(false); setQty(1); stripRef.current?.scrollTo({ left: 0, behavior: "instant" });
+  }, [p.variantId]);
+
+  const f = factsOf(base);
   const photos = p.images?.length ? p.images : p.thumbnails || [];
   const sold = !(p.stock > 0);
   const off = discountOf(p);
@@ -94,6 +111,12 @@ export function ProductPage({ p, ctx, category, related, mayLike, reviewsNode, w
   };
   const add = (buy) => {
     if (sold) return;
+    if (pending) {
+      setNeedVariant(true);
+      const first = base.variantOptions.find((o) => !sel[o.key]) || base.variantOptions[0];
+      document.getElementById("mh-opt-" + first?.key)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (p.sizes?.length > 1 && !size) { setNeedSize(true); document.getElementById("mh-sizes")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     const ok = addToCart(p, size || p.sizes?.[0], qty, sizeRequest);
     if (buy) return onBuyNow();
@@ -102,6 +125,7 @@ export function ProductPage({ p, ctx, category, related, mayLike, reviewsNode, w
   };
 
   const spec = [
+    ...(active ? base.variantOptions.map((o) => [o.name[lang] || o.name.ar, active.variantValues[o.key]?.[lang] || active.variantValues[o.key]?.ar]) : []),
     [S.metal[lang], f.metal ? S[f.metal][lang] : null],
     [S.hallmark[lang], f.purity ? (f.metal === "gold" ? `${f.purity}${lang === "ar" ? "" : "K"}` : f.purity) : null],
     [S.stone[lang], f.stone?.name[lang]],
@@ -110,10 +134,11 @@ export function ProductPage({ p, ctx, category, related, mayLike, reviewsNode, w
     [S.sizes[lang], p.sizes?.length ? p.sizes.join(" · ") : null],
     [T.beadCountLabel[lang], p.beadCount],
     [T.beadSizeLabel[lang], p.beadSize],
+    [V.sku[lang], active?.sku],
     [S.ref[lang], p.barcode],
   ].filter(([, v]) => v);
   const shipCountries = COUNTRIES.filter((c) => productShipsTo(p, c.id)).map((c) => c[lang]).join(lang === "ar" ? "، " : ", ");
-  const wa = whatsapp && `https://wa.me/${whatsapp}?text=${encodeURIComponent(`${S.waHello[lang]}\n${p.name[lang]}\n${window.location.origin + productPath(p)}`)}`;
+  const wa = whatsapp && `https://wa.me/${whatsapp}?text=${encodeURIComponent(`${S.waHello[lang]}\n${p.name[lang]}${active ? ` — ${active.variantLabel[lang]} (${active.sku})` : ""}\n${window.location.origin + productPath(p) + (active ? "?v=" + active.variantId : "")}`)}`;
 
   return (
     <main className="mh-pp">
@@ -137,8 +162,8 @@ export function ProductPage({ p, ctx, category, related, mayLike, reviewsNode, w
           <div className="mh-stage">
             <div className="mh-strip" ref={stripRef} onScroll={onStripScroll}>
               {(photos.length ? photos : [null]).map((src, i) => (
-                <button key={i} onClick={() => photos.length && onZoom(i)} aria-label={T.zoomHint[lang]}>
-                  {src ? <Pic src={src} fallback={p.thumbnails?.[i]} widths={[640, 960, 1280]} sizes="(min-width:1024px) 46vw, 100vw" alt={i === 0 ? p.name[lang] : ""} eager={i === 0} /> : <ProductPhoto product={p} lang={lang} />}
+                <button key={(p.variantId || "") + i} onClick={() => photos.length && onZoom(i)} aria-label={T.zoomHint[lang]}>
+                  {src ? <Pic src={src} fallback={p.thumbnails?.[i]} widths={[640, 960, 1280]} sizes="(min-width:1024px) 46vw, 100vw" alt={i === 0 ? p.name[lang] + (active ? " — " + active.variantLabel[lang] : "") : ""} eager={i === 0} /> : <ProductPhoto product={p} lang={lang} />}
                 </button>
               ))}
             </div>
@@ -152,18 +177,22 @@ export function ProductPage({ p, ctx, category, related, mayLike, reviewsNode, w
           <h1 ref={headRef} tabIndex={-1}>{p.name[lang]}</h1>
           {rating && <p className="mh-pp-rate"><StarRating value={rating.avg} size={14} /> {rating.avg.toFixed(1)} ({rating.count})</p>}
           <p className="mh-pp-price">
+            {pending && base.priceFrom && <span className="mh-from">{V.from[lang]}</span>}
             <b>{fmtPrice(p.price)}</b>
             {off > 0 && <><s>{fmtPrice(p.originalPrice)}</s><i dir="ltr">−{off}%</i></>}
             <TradeNote p={p} lang={lang} fmtPrice={fmtPrice} />
           </p>
           <div className="mh-facts">
-            <span className={"mh-avail" + (sold ? " no" : "")}>{sold ? S.soldOut[lang] : p.stock === 1 ? `${S.inStock[lang]} · ${S.unique[lang]}` : S.inStock[lang]}</span>
+            <span className={"mh-avail" + (sold ? " no" : "")} role="status">{sold ? (active ? V : S).soldOut[lang] : p.stock === 1 ? `${S.inStock[lang]} · ${S.unique[lang]}` : S.inStock[lang]}</span>
             {f.purity === "925" && <span><Award size={14} /> {S.s925[lang]}</span>}
             {f.natural && <span><Gem size={14} /> {S.natural[lang]}</span>}
           </div>
           {weightNode}
           {p.desc[lang] && <p className="mh-pp-desc">{p.desc[lang]}</p>}
           <VisitorsNote id={p.id} stats={ctx.stats} lang={lang} />
+
+          {multi && <VariantPicker p={base} sel={sel} onSel={chooseVariant} lang={lang} need={needVariant} onDesign={(text) => onDesign(base, text || (active && sold ? active.variantLabel[lang] : ""))} />}
+          {multi && !active && base.variantOptions.length > 1 && base.variantOptions.every((o) => sel[o.key]) && <p className="mh-err" role="alert">{V.notMade[lang]}</p>}
 
           {p.sizes?.length > 0 && (
             <div id="mh-sizes" className="mh-field">
@@ -182,15 +211,15 @@ export function ProductPage({ p, ctx, category, related, mayLike, reviewsNode, w
 
           {!sold && (
             <div className="mh-cta">
-              {p.stock > 1 && (
+              {p.stock > 1 && !pending && (
                 <div className="mh-qty" dir="ltr">
                   <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="-"><Minus size={14} /></button>
                   <output>{qty}</output>
                   <button onClick={() => setQty((q) => Math.min(p.stock, q + 1))} aria-label="+"><Plus size={14} /></button>
                 </div>
               )}
-              <button className="mh-btn dark grow" onClick={() => add(false)}>{done ? <><Check size={17} /> {S.addedShort[lang]}</> : T.addToCart[lang]}</button>
-              <button className="mh-btn line grow" onClick={() => add(true)}>{T.buyNow[lang]}</button>
+              <button className="mh-btn dark grow" onClick={() => add(false)}>{done ? <><Check size={17} /> {S.addedShort[lang]}</> : pending ? askFor(base.variantOptions[0] || { key: "name" }, lang) : T.addToCart[lang]}</button>
+              {!pending && <button className="mh-btn line grow" onClick={() => add(true)}>{T.buyNow[lang]}</button>}
             </div>
           )}
           {wa && <a className="mh-btn wa" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} /> {S.askWa[lang]}</a>}
@@ -221,7 +250,7 @@ export function ProductPage({ p, ctx, category, related, mayLike, reviewsNode, w
       {!sold && (
         <div className="mh-sticky-buy">
           <b>{fmtPrice(p.price)}</b>
-          <button className="mh-btn dark grow" onClick={() => add(false)}>{done ? <><Check size={17} /> {S.addedShort[lang]}</> : T.addToCart[lang]}</button>
+          <button className="mh-btn dark grow" onClick={() => add(false)}>{done ? <><Check size={17} /> {S.addedShort[lang]}</> : pending ? askFor(base.variantOptions[0] || { key: "name" }, lang) : T.addToCart[lang]}</button>
         </div>
       )}
       {guide && <SizeGuide lang={lang} onClose={() => setGuide(false)} />}

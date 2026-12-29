@@ -10,7 +10,7 @@ import { useMarket } from "./mh/market";
 import { useNav } from "./mh/useNav";
 import { categoryImage } from "./mh/img";
 import { applySeo } from "./mh/seo";
-import { STONES, factsOf, isRecent } from "./mh/facts";
+import { STONES, factsOf, isRecent, normalizeSearch } from "./mh/facts";
 import { CountryBar, EMPTY_FILTERS, FilterPanel, applyFilters, sortProducts } from "./mh/Filters";
 import { MarketTicker, MarketPanel } from "./mh/Ticker";
 import { HeroRotator, HeroTitle } from "./mh/Hero";
@@ -20,6 +20,8 @@ import { Splash, Header, MobileNav, MenuSheet, TrustStrip, CategoryTiles, EditTa
 import { K, LikeButton, VisitorsNote, rowsToStats, statOf } from "./mh/likes";
 import { StoryPage, StoryTeaser } from "./mh/StoryPage";
 import { W, RETAIL_ONLY, TradeNote, withWholesale } from "./mh/wholesale";
+import { TypeSwitch, VariantEditor, checkVariants, codesOf, serverError, toForm, toRow } from "./mh/AdminVariants";
+import { V, labelOf, lineVisual, variantRowToApp, withVariants } from "./mh/variants";
 import "./mh/store.css";
 
 // __ADMIN__ ثابت وقت البناء (vite.config.js): بناء المتجر false فيُحذف منه كل كود الإدارة
@@ -172,7 +174,7 @@ function generateOrderId(existingIds = []) {
   return id;
 }
 
-const cartKey = (item) => item.id + "__" + (item.size || "");
+const cartKey = (item) => item.id + "__" + (item.size || "") + (item.variantId ? "__" + item.variantId : "");
 
 // معرّف زيارة مجهول محلي (ليس هوية حقيقية) — يُستخدم فقط لتجميع سلوك التصفح لزائر لم يسجّل دخوله
 // بعد، حتى يعمل التخصيص/التوصيات قبل إنشاء حساب. يبقى نفسه بين الزيارات على نفس المتصفح/الجهاز.
@@ -197,7 +199,7 @@ function getOrCreateAnonSessionId() {
 // دفعة وحدة (كان يسبب 57014 statement timeout، تأكّد 2026-08-18)، ما عاد هالتحفّظ لازم.
 function PRODUCT_COLUMNS(table) {
   const shared =
-    "id,cat,color,name_ar,name_en,name_fr,mat_ar,mat_en,mat_fr,desc_ar,desc_en,desc_fr,price,original_price,stock,sizes,countries,barcode,views,sale_method,weight_grams,metal_type,gold_karat,silver_type,created_at,bead_count,bead_size,featured,images,thumbnails";
+    "id,cat,color,name_ar,name_en,name_fr,mat_ar,mat_en,mat_fr,desc_ar,desc_en,desc_fr,price,original_price,stock,sizes,countries,barcode,views,sale_method,weight_grams,metal_type,gold_karat,silver_type,created_at,bead_count,bead_size,featured,images,thumbnails,has_variants,variant_options";
   // originals (الصورة الأصلية بدون أي تصغير) موجودة بجدول products فقط، متعمّد عدم إضافتها
   // لعرض products_public — الزبون ما إله أي داعي يشوفها أو يحمّلها إطلاقًا
   return table === "products" ? "*" : shared; // الإدارة تقرأ الصف كاملًا
@@ -236,6 +238,8 @@ function productRowToApp(row) {
     beadSize: row.bead_size || null,
     featured: !!row.featured,
     createdAt: row.created_at || null,
+    hasVariants: row.has_variants, // undefined = العمود غير موجود بعد (part30)
+    variantOptions: Array.isArray(row.variant_options) ? row.variant_options : [],
     aiEdited: row.ai_edited, // للإدارة فقط. undefined = العمود غير موجود بعد (part29) أو قراءة من المتجر
   };
 }
@@ -269,6 +273,7 @@ function productAppToRow(p) {
     bead_count: p.beadCount || null,
     bead_size: p.beadSize || null,
     featured: !!p.featured,
+    ...(p.hasVariants === undefined ? {} : { has_variants: !!p.hasVariants, variant_options: p.hasVariants ? p.variantOptions || [] : [] }),
     ...(p.aiEdited === undefined ? {} : { ai_edited: !!p.aiEdited }),
   };
 }
@@ -297,6 +302,9 @@ function orderRowToApp(row, items) {
       price: Number(it.price) || 0,
       cost: Number(it.cost) || 0,
       rep: it.rep || "",
+      itemId: it.id,
+      variantId: it.variant_id || null, variantLabel: it.variant_label || null, sku: it.sku || "", variantImage: it.variant_image || null,
+      returnedBy: it.returned_by || null,
     })),
   };
 }
@@ -832,11 +840,13 @@ function QuickViewModal({ product, lang, isRTL, displayFont, bodyFont, fmtPrice,
   );
 }
 
-function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPrices }) {
+const NAME_OPTION = { key: "name", name: { ar: "الاسم", en: "Name", fr: "Prénom" } };
+
+function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPrices, canVary }) {
   const [form, setForm] = useState({
     nameAr: "", nameEn: "", nameFr: "", matAr: "", matEn: "", matFr: "",
     descAr: "", descEn: "", descFr: "", cat: "rings", price: "", originalPrice: "", wholesalePrice: "", cost: "", stock: "",
-    color: "#B9A576", countries: [], images: [], thumbnails: [], originals: [], sizesText: "", rep: "",
+    color: "#B9A576", countries: [], images: [], thumbnails: [], originals: [], sizesText: "", rep: "", hasVariants: false, variantOptions: [], variants: [],
     saleMethod: "piece", metalType: "gold", goldKarat: 18, silverType: "male", weightGrams: "",
     beadCount: "", beadSize: "", featured: false,
   });
@@ -852,6 +862,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
   };
 
   const [aiDesc, setAiDesc] = useState("");
+  const newId = useRef(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState("");
   const [listening, setListening] = useState(false);
@@ -1039,6 +1050,11 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       setMsg(T.invalidStock[lang]);
       return;
     }
+    const variantError = form.hasVariants && checkVariants(form, codesOf(products), lang);
+    if (variantError) {
+      setMsg(variantError);
+      return;
+    }
     if (!form.rep) {
       setMsg(T.repRequired[lang]);
       return;
@@ -1047,11 +1063,12 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       setMsg(T.countriesRequired[lang]);
       return;
     }
-    const id = "custom-" + Date.now();
-    const barcode = generateBarcode(products.map((p) => p.barcode).filter(Boolean));
+    const id = newId.current ||= "custom-" + Date.now(); // إعادة المحاولة بعد فشل حفظ الخيارات تكمل المنتج نفسه
+    const barcode = generateBarcode([...codesOf(products), ...form.variants.flatMap((v) => [v.sku, v.barcode])]);
     setSaving(true);
-    let uploadedImages, uploadedThumbnails, uploadedOriginals;
+    let uploadedImages, uploadedThumbnails, uploadedOriginals, variantRows = null;
     try {
+      if (form.hasVariants) variantRows = await uploadVariantRows(id, form.variants);
       [uploadedImages, uploadedThumbnails, uploadedOriginals] = await Promise.all([
         uploadProductAssetList(id, form.images, "full"),
         uploadProductAssetList(id, form.thumbnails, "thumb"),
@@ -1089,18 +1106,20 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       beadCount: selectedCategory?.requiresBeadCount && form.beadCount ? Number(form.beadCount) : null,
       beadSize: selectedCategory?.requiresBeadSize ? form.beadSize.trim() || null : null,
       featured: form.featured,
-    });
+      ...(form.hasVariants ? { hasVariants: true, variantOptions: form.variantOptions } : {}),
+    }, variantRows);
     setSaving(false);
-    if (!ok) {
-      setMsg(T.updateFailed[lang]);
+    if (ok !== true) {
+      setMsg(ok ? serverError(ok, lang) : T.updateFailed[lang]);
       return;
     }
+    newId.current = null;
     setMsg(T.productSaved[lang]);
     setTimeout(() => setMsg(""), 2000);
     setForm({
       nameAr: "", nameEn: "", nameFr: "", matAr: "", matEn: "", matFr: "",
       descAr: "", descEn: "", descFr: "", cat: "rings", price: "", originalPrice: "", wholesalePrice: "", cost: "", stock: "",
-      color: "#B9A576", countries: [], images: [], thumbnails: [], originals: [], sizesText: "", rep: "",
+      color: "#B9A576", countries: [], images: [], thumbnails: [], originals: [], sizesText: "", rep: "", hasVariants: false, variantOptions: [], variants: [],
       saleMethod: "piece", metalType: "gold", goldKarat: 18, silverType: "male", weightGrams: "",
       beadCount: "", beadSize: "", featured: false,
     });
@@ -1154,6 +1173,8 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
           {aiLoading ? T.aiGenerating[lang] : T.aiGenerate[lang]}
         </button>
       </div>
+
+      {canVary && <TypeSwitch lang={lang} on={form.hasVariants} onChange={(on) => setForm((f) => ({ ...f, hasVariants: on, variantOptions: on && !f.variantOptions.length ? [NAME_OPTION] : f.variantOptions }))} />}
 
       {/* Product images */}
       <div className="mb-5">
@@ -1246,11 +1267,12 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
           <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.costLabel[lang]}</label>
           <input type="number" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
         </div>
-        <div>
+        {!form.hasVariants && <div>
           <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.stockLabel[lang]}</label>
           <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
-        </div>
+        </div>}
       </div>
+      {form.hasVariants && <VariantEditor lang={lang} form={form} setForm={setForm} products={products} readPhotos={readPhotoFiles} basePrice={isWeightSale ? weightPricePreview : Number(form.price)} />}
       <WholesaleField lang={lang} form={form} setForm={setForm} inputStyle={inputStyle} retail={isWeightSale ? weightPricePreview : Number(form.price)} weight={isWeightSale} />
 
       {isWeightSale && (
@@ -2811,6 +2833,8 @@ const PRODUCT_FORM_T = {
   notLower: { ar: "سعر الجملة يجب أن يكون أكبر من صفر وأقل من سعر المبيع.", en: "The wholesale price must be above zero and lower than the retail price.", fr: "Le prix de gros doit être supérieur à zéro et inférieur au prix de vente." },
   badBarcode: { ar: "الباركود مطلوب: أرقام أو أحرف إنجليزية فقط.", en: "Barcode is required: digits or Latin letters only.", fr: "Code-barres requis : chiffres ou lettres latines uniquement." },
   usedBarcode: { ar: "هذا الباركود مستخدم لصنف آخر.", en: "Another product already uses this barcode.", fr: "Ce code-barres est déjà utilisé par un autre article." },
+  find: { ar: "ابحث بالاسم أو الباركود أو كود الصنف (SKU)", en: "Search by name, barcode or item code (SKU)", fr: "Rechercher par nom, code-barres ou code article (SKU)" },
+  allStock: { ar: "إجمالي مخزون الخيارات", en: "Total stock of all options", fr: "Stock total des options" },
   aiAll: { ar: "كل صور هذا الصنف معدّلة بالذكاء الاصطناعي", en: "All photos of this item are AI-edited", fr: "Toutes les photos de cet article sont retouchées par IA" },
   aiYes: { ar: "معدّل بالذكاء الاصطناعي", en: "AI-edited", fr: "Retouché par IA" },
   aiNo: { ar: "غير معدّل بالذكاء الاصطناعي", en: "Not AI-edited", fr: "Non retouché par IA" },
@@ -2865,6 +2889,9 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
     wholesalePrice: product.wholesalePrice ? String(product.wholesalePrice) : "",
     barcode: product.barcode || "",
     hidden: !!product.hidden,
+    hasVariants: !!product.hasVariants,
+    variantOptions: product.variantOptions || [],
+    variants: (product.allVariants || []).map(toForm),
   });
 
   // قواعد التصنيف المختار — نفس منطق نموذج إضافة المنتج، بس هون لا نلقّن طريقة البيع عند التحميل
@@ -2973,7 +3000,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
       setFormError(PRODUCT_FORM_T.badBarcode[lang]);
       return;
     }
-    if (products.some((p) => p.id !== product.id && p.barcode === barcode)) {
+    if (codesOf(products, product.id).has(barcode.toUpperCase())) {
       setFormError(PRODUCT_FORM_T.usedBarcode[lang]);
       return;
     }
@@ -2983,6 +3010,11 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
     }
     if (form.stock !== "" && Number(form.stock) < 0) {
       setFormError(T.invalidStock[lang]);
+      return;
+    }
+    const variantError = form.hasVariants && checkVariants({ ...form, barcode }, codesOf(products, product.id), lang);
+    if (variantError) {
+      setFormError(variantError);
       return;
     }
     if (!form.countries.length) {
@@ -2995,8 +3027,9 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
     }
     if (saving) return;
     setSaving(true);
-    let uploadedImages, uploadedThumbnails, uploadedOriginals;
+    let uploadedImages, uploadedThumbnails, uploadedOriginals, variantRows = null;
     try {
+      if (form.hasVariants) variantRows = await uploadVariantRows(product.id, form.variants);
       [uploadedImages, uploadedThumbnails, uploadedOriginals] = await Promise.all([
         uploadProductAssetList(product.id, form.images, "full"),
         uploadProductAssetList(product.id, form.thumbnails, "thumb"),
@@ -3036,10 +3069,12 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
       barcode,
       hidden: form.hidden,
       aiEdited: product.aiEdited === undefined ? undefined : aiEdited,
-    });
+      hasVariants: product.hasVariants === undefined ? undefined : form.hasVariants,
+      variantOptions: form.variantOptions,
+    }, variantRows);
     setSaving(false);
-    if (!ok) {
-      setFormError(T.updateFailed[lang]);
+    if (ok !== true) {
+      setFormError(ok ? serverError(ok, lang) : T.updateFailed[lang]);
       return;
     }
     // بعد نجاح الحفظ فقط: أي رابط Storage كان موجود بالصنف الأصلي وما عاد موجود بالنتيجة النهائية
@@ -3068,6 +3103,8 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
           <p className="text-sm uppercase tracking-widest" style={{ color: THEME.goldSoft }}>{T.editProductTitle[lang]}</p>
           <button onClick={onCancel}><X size={18} color={THEME.ivoryDim} /></button>
         </div>
+
+        {product.hasVariants !== undefined && <TypeSwitch lang={lang} on={form.hasVariants} onChange={(on) => setForm((f) => ({ ...f, hasVariants: on, variantOptions: on && !f.variantOptions.length ? [NAME_OPTION] : f.variantOptions }))} />}
 
         <div className="mb-5">
           <label className="text-xs block mb-2" style={{ color: THEME.ivoryDim }}>{T.productImages[lang]}</label>
@@ -3166,10 +3203,10 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.costLabel[lang]}</label>
             <input type="number" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
           </div>
-          <div>
+          {!form.hasVariants && <div>
             <label className="text-xs block mb-1" style={{ color: THEME.ivoryDim }}>{T.stockLabel[lang]}</label>
             <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full px-3 py-2 rounded-lg text-sm" style={inputStyle} />
-          </div>
+          </div>}
           {textField(T.barcodeLabel[lang], "barcode", "ltr")}
           {!isWeightSale && (
             <div>
@@ -3178,6 +3215,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
             </div>
           )}
         </div>
+        {form.hasVariants && <VariantEditor lang={lang} form={form} setForm={setForm} products={products} productId={product.id} readPhotos={readPhotoFiles} basePrice={isWeightSale ? weightPricePreview : Number(form.price)} />}
         <WholesaleField lang={lang} form={form} setForm={setForm} inputStyle={inputStyle} retail={isWeightSale ? weightPricePreview : Number(form.price)} weight={isWeightSale} />
 
         {isWeightSale && (
@@ -3313,8 +3351,11 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
 
   const editingProduct = products.find((p) => p.id === editingId);
   const [filterAi, setFilterAi] = useState("");
+  const [find, setFind] = useState("");
+  const needle = normalizeSearch(find);
+  const found = (p) => !needle || normalizeSearch([p.name.ar, p.name.en, p.name.fr, p.barcode, ...(p.allVariants || []).flatMap((v) => [v.sku, v.barcode, ...Object.values(v.values).flatMap((x) => [x.ar, x.en, x.fr])])].filter(Boolean).join(" ")).includes(needle);
   const hasAiFlag = products.some((p) => p.aiEdited !== undefined);
-  const visibleProducts = products.filter((p) => (filterCountry === "all" || p.countries.includes(filterCountry)) && (!filterAi || !!p.aiEdited === (filterAi === "yes")));
+  const visibleProducts = products.filter((p) => (filterCountry === "all" || p.countries.includes(filterCountry)) && found(p) && (!filterAi || !!p.aiEdited === (filterAi === "yes")));
   if (stats && sort) visibleProducts.sort((a, b) => statOf(stats, b.id)[sort] - statOf(stats, a.id)[sort]);
 
   return (
@@ -3349,6 +3390,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
         ))}
       </div>
 
+      <input type="search" dir="auto" value={find} onChange={(e) => setFind(e.target.value)} placeholder={PRODUCT_FORM_T.find[lang]} aria-label={PRODUCT_FORM_T.find[lang]} className="w-full px-3 py-2.5 rounded-lg text-sm mb-3" style={{ background: THEME.surface, color: THEME.ivory, border: `1px solid ${THEME.surfaceLine}` }} />
       {hasAiFlag && (
         <select value={filterAi} onChange={(e) => setFilterAi(e.target.value)} aria-label={PRODUCT_FORM_T.aiAny[lang]} className="w-full px-3 py-2 rounded-lg text-sm mb-4" style={{ background: THEME.surface, color: THEME.ivory, border: `1px solid ${THEME.surfaceLine}` }}>
           <option value="">{PRODUCT_FORM_T.aiAny[lang]}</option>
@@ -3382,6 +3424,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
                 <p className="text-xs" style={{ color: THEME.ivoryDim }}>{(categories.find((c) => c.id === p.cat)?.name[lang]) || p.cat} · {fmtPrice(p.price)}{p.wholesalePrice > 0 && ` · ${W.price[lang]}: ${fmtPrice(p.wholesalePrice)}`}</p>
                 {stats && <p className="text-xs mt-0.5" style={{ color: THEME.ivory }}>{K.likes[lang]}: <b>{statOf(stats, p.id).likes}</b> · {K.visitorsShort[lang]}: <b>{statOf(stats, p.id).visitors}</b></p>}
                 {p.aiEdited !== undefined && <p className="text-xs mt-0.5" style={{ color: p.aiEdited ? "#256B45" : "#A3271F" }}>{(p.aiEdited ? PRODUCT_FORM_T.aiYes : PRODUCT_FORM_T.aiNo)[lang]}</p>}
+                {p.hasVariants && <p className="text-xs mt-0.5" style={{ color: THEME.ivory }}>{V.options[lang]}: <b>{p.allVariants.length}</b> · {PRODUCT_FORM_T.allStock[lang]}: <b>{p.allVariants.reduce((n, v) => n + v.stock, 0)}</b></p>}
                 {p.barcode && <p className="text-[10px] mt-0.5" style={{ color: THEME.ivoryDim, opacity: 0.7 }}>{T.barcodeLabel[lang]}: {p.barcode}</p>}
                 {p.hidden && <p className="text-[10px] mt-0.5" style={{ color: THEME.garnet }}>{T.hiddenBadge[lang]}</p>}
               </div>
@@ -3439,9 +3482,9 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
           categories={categories}
           metalGramPrices={metalGramPrices}
           onCancel={() => setEditingId(null)}
-          onSave={async (updated) => {
-            const ok = await onEdit(updated);
-            if (!ok) return false;
+          onSave={async (updated, variantRows) => {
+            const ok = await onEdit(updated, variantRows);
+            if (ok !== true) return ok;
             setEditingId(null);
             setMsg(T.changesSaved[lang]);
             setTimeout(() => setMsg(""), 2000);
@@ -3604,7 +3647,9 @@ function AdminInventory({ lang, products, rates }) {
                       <td className="py-2">
                         <div className="w-9 h-9"><ProductVisual product={p} /></div>
                       </td>
-                      <td className="py-2" style={{ color: THEME.ivory }}>{p.name[lang]}</td>
+                      <td className="py-2" style={{ color: THEME.ivory }}>{p.name[lang]}
+                        {p.hasVariants && p.allVariants.map((v) => <span key={v.id} className="block text-xs" style={{ color: THEME.ivoryDim }}>{labelOf(p.variantOptions, v.values, lang)} · <bdi>{v.sku}</bdi> · {T.colQty[lang]}: <b style={{ color: v.stock > 0 ? THEME.ivory : "#A3271F" }}>{v.stock}</b></span>)}
+                      </td>
                       <td className="py-2 text-center whitespace-nowrap" style={{ color: THEME.ivoryDim }}>{p.barcode || "—"}</td>
                       <td className="py-2 text-center whitespace-nowrap" style={{ color: THEME.ivoryDim }}>{p.rep || T.noRep[lang]}</td>
                       <td className="py-2 text-center" style={{ color: THEME.ivory }}>{p.stock}</td>
@@ -4104,6 +4149,13 @@ function AdminPOS({ lang, products, categories, onSale }) {
 
 const ORDER_STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled"];
 
+const RET = {
+  back: { ar: "إرجاع القطعة إلى المخزون", en: "Return this item to stock", fr: "Remettre cet article en stock" },
+  sure: { ar: "تأكيد: تعود الكمية إلى المخزون", en: "Confirm: put the quantity back in stock", fr: "Confirmer : remettre la quantité en stock" },
+  done: { ar: "عادت إلى المخزون", en: "Back in stock", fr: "Remis en stock" },
+  noStock: { ar: "لا يمكن إعادة تفعيل الطلب: المخزون لم يعد يكفي.", en: "Can't reactivate this order: not enough stock left.", fr: "Impossible de réactiver : stock insuffisant." },
+};
+
 function orderStatusColor(status) {
   switch (status) {
     case "processing":
@@ -4118,11 +4170,14 @@ function orderStatusColor(status) {
   }
 }
 
-function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, onStatusChange }) {
+function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, onStatusChange, onReturn }) {
   const [filterCountry, setFilterCountry] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
-  const [invoiceOrder, setInvoiceOrder] = useState(null);
+  const [invoiceId, setInvoiceId] = useState(null);
+  const invoiceOrder = orders.find((o) => o.id === invoiceId) || null; // النسخة الحية: حالة الإرجاع تتحدث فورًا
+  const setInvoiceOrder = (o) => { setInvoiceId(o?.id || null); setReturnStep(null); };
   const [statusErrorId, setStatusErrorId] = useState(null);
+  const [returnStep, setReturnStep] = useState(null); // {id, state: ask | busy | fail}
 
   const rows = orders
     .filter((o) => filterCountry === "all" || o.country === filterCountry)
@@ -4254,7 +4309,7 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
                         value={order.status || "pending"}
                         onChange={async (e) => {
                           const ok = await onStatusChange(order.id, e.target.value);
-                          setStatusErrorId(ok ? null : order.id);
+                          setStatusErrorId(ok === true ? null : { id: order.id, stock: ok === "stock" });
                         }}
                         className="text-[11px] px-1 py-1 rounded-lg"
                         style={{ background: THEME.bgSoft, border: `1px solid ${statusColor}`, color: statusColor, maxWidth: "100%" }}
@@ -4265,8 +4320,8 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
                           </option>
                         ))}
                       </select>
-                      {statusErrorId === order.id && (
-                        <div className="text-[9px] mt-0.5" style={{ color: "#E07A7A" }}>{T.updateFailed[lang]}</div>
+                      {statusErrorId?.id === order.id && (
+                        <div role="alert" className="text-xs mt-1 whitespace-normal" style={{ color: "#A3271F" }}>{statusErrorId.stock ? RET.noStock[lang] : T.updateFailed[lang]}</div>
                       )}
                     </td>
                     <td className="px-2 py-2 text-[11px]" style={{ color: THEME.ivory }}>
@@ -4329,13 +4384,15 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
                 {invoiceOrder.items.map((it, idx) => {
                   const product = products.find((p) => p.id === it.id);
                   const unitPrice = it.price != null ? it.price : product ? product.price : 0;
+                  const visual = lineVisual(product, it);
                   return (
                     <div key={idx} className="flex items-center gap-3" style={{ borderBottom: `1px solid ${THEME.surfaceLine}`, paddingBottom: 8 }}>
                       <div className="w-12 h-12 flex-shrink-0">
-                        {product ? <ProductVisual product={product} /> : <div className="w-full h-full rounded-full" style={{ background: THEME.bgSoft }} />}
+                        {visual ? <ProductVisual product={visual} /> : <div className="w-full h-full rounded-full" style={{ background: THEME.bgSoft }} />}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm truncate" style={{ color: THEME.ivory }}>{product ? product.name[lang] : it.id}</p>
+                        {it.variantLabel && <p className="text-sm font-semibold" style={{ color: THEME.gold }}>{it.variantLabel[lang] || it.variantLabel.ar}{it.sku && <span className="text-xs font-normal" style={{ color: THEME.ivoryDim }}> · {V.sku[lang]}: <bdi>{it.sku}</bdi></span>}</p>}
                         <p className="text-xs" style={{ color: THEME.ivoryDim }}>
                           {it.size ? `${it.size} · ` : ""}{T.colQty[lang]}: {it.qty} · {T.unitPrice[lang]}: {fmtPrice(unitPrice)}
                         </p>
@@ -4343,6 +4400,15 @@ function AdminSales({ lang, orders, products, customers, storeInfo, fmtPrice, on
                           <p className="text-xs mt-0.5" style={{ color: THEME.goldSoft }}>
                             {T.sizeRequestNoteLabel[lang]}: {it.sizeNote}
                           </p>
+                        )}
+                        {it.returnedBy ? <p className="text-xs mt-1" style={{ color: "#256B45" }}>{RET.done[lang]}</p> : it.itemId && invoiceOrder.status !== "cancelled" && (
+                          <button type="button" className="dr-no-print text-xs mt-1 underline" disabled={returnStep?.state === "busy"} style={{ color: returnStep?.id === it.itemId ? "#A3271F" : THEME.ivoryDim }}
+                            onClick={async () => {
+                              if (returnStep?.id !== it.itemId || returnStep.state !== "ask") return setReturnStep({ id: it.itemId, state: "ask" });
+                              setReturnStep({ id: it.itemId, state: "busy" });
+                              const ok = await onReturn(invoiceOrder.id, it.itemId);
+                              setReturnStep(ok ? null : { id: it.itemId, state: "fail" });
+                            }}>{returnStep?.id !== it.itemId ? RET.back[lang] : returnStep.state === "fail" ? T.updateFailed[lang] : RET.sure[lang]}</button>
                         )}
                       </div>
                       <span className="text-sm" style={{ color: THEME.ivory }}>{fmtPrice(unitPrice * it.qty)}</span>
@@ -4641,6 +4707,21 @@ async function uploadProductAsset(productId, dataUrl, kind, index) {
 
 // يرفع مصفوفة كاملة (images أو thumbnails أو originals) بالتوازي — الترتيب مضمون لأن كل نتيجة
 // بترجع لنفس فهرسها الأصلي بغض النظر عن ترتيب اكتمال الرفع (Promise.all يحافظ على ترتيب الإدخال)
+// صور كل خيار داخل مجلد المنتج نفسه، ونوع الصورة أول الاسم (api/img.js يمنع ملفات original). خيار بعد خيار حتى لا تنطلق مئات الرفعات معًا
+async function uploadVariantRows(productId, variants) {
+  const rows = [];
+  for (const v of variants) {
+    const [images, thumbnails, originals] = await Promise.all([["images", "full"], ["thumbnails", "thumb"], ["originals", "original"]].map(([k, kind]) => uploadProductAssetList(productId, v[k], `${kind}-${v.id}`)));
+    rows.push(toRow({ ...v, images, thumbnails, originals }));
+  }
+  return rows;
+}
+const readPhotoFiles = async (files, max) => {
+  const out = [];
+  for (const file of files.slice(0, Math.max(0, max))) { try { out.push(await readProductImagePair(file)); } catch { /* ملف تالف: نتابع البقية */ } }
+  return out;
+};
+
 async function uploadProductAssetList(productId, dataUrls, kind) {
   return Promise.all((dataUrls || []).map((src, i) => uploadProductAsset(productId, src, kind, i)));
 }
@@ -5016,13 +5097,15 @@ function CustomerAccountModal({ lang, session, customerProfile, orders, products
                 {invoiceOrder.items.map((it, idx) => {
                   const product = products.find((p) => p.id === it.id);
                   const unitPrice = it.price != null ? it.price : product ? product.price : 0;
+                  const visual = lineVisual(product, it);
                   return (
                     <div key={idx} className="flex items-center gap-3" style={{ borderBottom: `1px solid ${THEME.surfaceLine}`, paddingBottom: 8 }}>
                       <div className="w-12 h-12 flex-shrink-0">
-                        {product ? <ProductVisual product={product} /> : <div className="w-full h-full rounded-full" style={{ background: THEME.bgSoft }} />}
+                        {visual ? <ProductVisual product={visual} /> : <div className="w-full h-full rounded-full" style={{ background: THEME.bgSoft }} />}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm truncate" style={{ color: THEME.ivory }}>{product ? product.name[lang] : it.id}</p>
+                        {it.variantLabel && <p className="text-sm font-semibold" style={{ color: THEME.gold }}>{it.variantLabel[lang] || it.variantLabel.ar}{it.sku && <span className="text-xs font-normal" style={{ color: THEME.ivoryDim }}> · {V.sku[lang]}: <bdi>{it.sku}</bdi></span>}</p>}
                         <p className="text-xs" style={{ color: THEME.ivoryDim }}>
                           {it.size ? `${it.size} · ` : ""}{T.colQty[lang]}: {it.qty} · {T.unitPrice[lang]}: {fmtPrice(unitPrice)}
                         </p>
@@ -5174,13 +5257,33 @@ export default function JewelryStore({ admin, onSignOut }) {
   const [pricesChanged, setPricesChanged] = useState(false);
   // الأصناف "المباعة بالوزن" تُحتسب أسعارها هون تلقائيًا من الأسعار المركزية للجرام —
   // أي تعديل على سعر الجرام ينعكس فورًا على كل مكان بالموقع بيستخدم products.price، بدون لمس كل صنف يدويًا
-  const products = useMemo(
-    () =>
-      rawProducts.map((p) =>
-        withWholesale(p.saleMethod === "weight" ? { ...p, price: computeWeightPrice(p, metalGramPrices) } : p, wholesale.prices)
-      ),
-    [rawProducts, metalGramPrices, wholesale]
-  );
+  const [rawVariants, setRawVariants] = useState([]); // أسماء وخيارات المنتجات متعددة الخيارات
+  const priceAll = (prices) => {
+    const byProduct = {};
+    rawVariants.forEach((v) => (byProduct[v.productId] ||= []).push(v));
+    return rawProducts.map((p) => {
+      const own = p.saleMethod === "weight" ? { ...p, price: computeWeightPrice(p, metalGramPrices) } : p;
+      return p.hasVariants
+        ? withVariants(own, byProduct[p.id], { admin: __ADMIN__, prices, weightPrice: (v) => computeWeightPrice(v, metalGramPrices) })
+        : withWholesale(own, prices);
+    });
+  };
+  const products = useMemo(() => priceAll(wholesale.prices), [rawProducts, rawVariants, metalGramPrices, wholesale]);
+  // تُطلب الخيارات فقط إن وُجد منتج متعدد الخيارات، وقبل عرض المنتجات حتى لا يظهر منتج بلا أسمائه
+  const loadProducts = async (query, table) => {
+    const { data } = await query;
+    if (!data) return false;
+    const rows = data.some((r) => r.has_variants) ? (await supabase.from(table).select("*").order("sort_order").limit(5000)).data || [] : [];
+    setRawVariants(rows.map(variantRowToApp));
+    setRawProducts(data.map(productRowToApp));
+    return true;
+  };
+  const saveVariants = async (productId, rows) => {
+    const { data, error } = await supabase.rpc("save_product_variants", { p_product_id: productId, p_variants: rows });
+    if (error) return error.message || "failed";
+    setRawVariants((prev) => [...prev.filter((v) => v.productId !== productId), ...(data || []).map(variantRowToApp)]);
+    return true;
+  };
   const [orders, setOrders] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
   const [orderCountry, setOrderCountry] = useState(COUNTRIES[0].id);
@@ -5282,13 +5385,7 @@ export default function JewelryStore({ admin, onSignOut }) {
   // محصور بدومين الإدارة فقط: بعد إضافة حسابات الزبائن، أي جلسة "authenticated" ما عادت تعني مشرف تلقائيًا
   useEffect(() => {
     if (!IS_ADMIN_DOMAIN || !currentAdminEmail) return;
-    supabase
-      .from("products")
-      .select("*")
-      .order("created_at")
-      .then(({ data }) => {
-        if (data) setRawProducts(data.map(productRowToApp));
-      });
+    loadProducts(supabase.from("products").select("*").order("created_at"), "product_variants");
   }, [currentAdminEmail]);
 
   // قائمة إيميلات الفواتير حساسة (بيانات إدارية) — تُحمَّل فقط لمشرف مسجّل دخوله على دومين
@@ -5347,10 +5444,8 @@ export default function JewelryStore({ admin, onSignOut }) {
 
       // صور المنتجات مخزّنة بـ Supabase Storage (روابط خفيفة بالأعمدة، مش base64) — الجلب
       // الأساسي بجيب كل الأعمدة دفعة وحدة بأمان (راجع خطة الانتقال لـ Storage).
-      supabase.from(productsTable).select(PRODUCT_COLUMNS(productsTable)).order("created_at").then(({ data }) => {
-        if (data) setRawProducts(data.map(productRowToApp));
-        setProductsReady(true);
-      });
+      loadProducts(supabase.from(productsTable).select(PRODUCT_COLUMNS(productsTable)).order("created_at"), productsTable === "products" ? "product_variants" : "product_variants_public")
+        .catch(() => {}).then(() => setProductsReady(true));
 
       // صور التصنيفات مخزّنة base64 (~11 ميغابايت) وكانت توقف ظهور الموقع. المتجر يجلب البيانات بدونها
       // ويعرض الصور مصغّرة عبر /api/img؛ لوحة الإدارة تحتاج الصف كاملًا لأنها تعيد حفظه
@@ -5458,6 +5553,7 @@ export default function JewelryStore({ admin, onSignOut }) {
   const shipTo = COUNTRIES.some((c) => c.id === filters.ship) ? filters.ship : "all";
   const country = COUNTRIES.some((c) => c.id === filters.country) ? filters.country : shipTo;
   const selected = route.product ? products.find((p) => p.id === route.product && !p.hidden) || null : null;
+  const activeVariant = selected?.variants?.find((v) => v.variantId === route.variant) || (selected?.variants?.length === 1 ? selected.variants[0] : null);
   const overlayIs = (name) => overlay?.name === name;
   const cartOpen = overlayIs("cart"), favoritesOpen = overlayIs("favorites"), customerAuthOpen = overlayIs("account");
   const setOverlayOpen = (name) => (v) => (v ? nav.open(name) : nav.close());
@@ -5489,6 +5585,8 @@ export default function JewelryStore({ admin, onSignOut }) {
   const goStory = () => nav.go({ page: "story" }, { replace: !!overlay });
   const goSection = (id) => { if (route.product || route.page) nav.go({}, { scroll: id }); else document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
   const openStudio = (text = "") => { studioLink.current = null; nav.open("studio", text); };
+  // "صمّم اسمك الخاص" من صفحة منتج: طلب تصنيع منفصل عن المخزون، ومعه معلومات الموديل
+  const designFrom = (p, text) => { studioLink.current = null; nav.open("studio", { text: text || "", model: `${V.model[lang]}: ${p.name[lang] || p.name.ar}${p.barcode ? ` (${p.barcode})` : ""}` }); };
   // روابط الاستوديو: تصميم مشترك (#design=) أو موافقة على طلب (#review=). تُقرأ مرة واحدة ثم تُحذف من العنوان
   const studioLink = useRef(null), firstHash = useRef(window.location.hash); // التنقّل يعيد كتابة العنوان قبل القراءة
   useEffect(() => {
@@ -5573,7 +5671,14 @@ export default function JewelryStore({ admin, onSignOut }) {
       .then(loadStats, () => {});
   };
 
-  const openProduct = (product) => nav.go({ product: product.id }, { replace: overlayIs("quick") });
+  // الصنف الحي لسطر السلة: الخيار نفسه للمنتج متعدد الخيارات، و null إن حُذف أو عُطّل أو تغيّر نوع المنتج
+  const findLive = (item, list = products) => {
+    const p = list.find((x) => x.id === item.id);
+    if (!p) return null;
+    if (item.variantId) return p.variants?.find((v) => v.variantId === item.variantId) || null;
+    return p.hasVariants ? null : p;
+  };
+  const openProduct = (product, variant) => nav.go({ product: product.id, variant: typeof variant === "string" ? variant : product.variantId || null }, { replace: overlayIs("quick") });
   useEffect(() => {
     if (!selected) return;
     trackView(selected.id);
@@ -5596,13 +5701,13 @@ export default function JewelryStore({ admin, onSignOut }) {
       const saved = JSON.parse(localStorage.getItem("mh_cart") || "[]");
       const own = saved.filter((i) => i.custom && !products.some((p) => p.id === i.id)).map((i) => i.custom);
       if (own.length) setRawProducts((prev) => [...prev, ...own]);
-      const items = saved.map((i) => { const p = products.find((x) => x.id === i.id) || i.custom; return p && p.stock > 0 ? { ...p, size: i.size ?? null, sizeNote: i.sizeNote || null, qty: Math.max(1, Math.min(Number(i.qty) || 1, p.stock)) } : null; }).filter(Boolean);
+      const items = saved.map((i) => { const p = findLive(i) || i.custom; return p && p.stock > 0 ? { ...p, size: i.size ?? null, sizeNote: i.sizeNote || null, qty: Math.max(1, Math.min(Number(i.qty) || 1, p.stock)) } : null; }).filter(Boolean);
       if (items.length) setCart((prev) => (prev.length ? prev : items));
     } catch { /* سلة محفوظة تالفة: نبدأ فارغة */ }
   }, [productsReady]);
   useEffect(() => {
     if (IS_ADMIN_DOMAIN || !cartLoaded.current) return;
-    try { localStorage.setItem("mh_cart", JSON.stringify(cart.map((i) => ({ id: i.id, size: i.size, qty: i.qty, sizeNote: i.sizeNote, custom: i.hidden ? { ...i, qty: undefined } : undefined })))); } catch { /* متابعة */ }
+    try { localStorage.setItem("mh_cart", JSON.stringify(cart.map((i) => ({ id: i.id, variantId: i.variantId, size: i.size, qty: i.qty, sizeNote: i.sizeNote, custom: i.hidden ? { ...i, qty: undefined } : undefined })))); } catch { /* متابعة */ }
   }, [cart]);
   useEffect(() => { if (!cartOpen || cart.length === 0) setCheckoutStep("items"); }, [cartOpen, cart.length]);
   useEffect(() => { setToast(null); }, [overlay?.name, route.product]); // لا يغطي زرًا داخل نافذة فُتحت بعده
@@ -5643,7 +5748,7 @@ export default function JewelryStore({ admin, onSignOut }) {
 
   // يرجّع أحدث نسخة من الصنف (السعر خصوصًا) من الحالة الحيّة بدل النسخة المجمّدة وقت الإضافة للسلة —
   // ضروري لأصناف "البيع بالوزن" اللي سعرها بيتغيّر مع سعر الغرام حتى بعد ما تنضاف للسلة
-  const liveProduct = (item) => products.find((p) => p.id === item.id) || item;
+  const liveProduct = (item) => findLive(item) || item;
 
   const selectedCart = cart.filter((i) => selectedCartKeys.includes(cartKey(i)));
   const subtotal = selectedCart.reduce((s, i) => s + i.qty * liveProduct(i).price, 0);
@@ -5669,19 +5774,21 @@ export default function JewelryStore({ admin, onSignOut }) {
   };
 
   const addToCart = (product, size, qty = 1, sizeNote = "") => {
+    if (product.hasVariants && !product.variantId) { openProduct(product); return false; } // لا شراء قبل اختيار الاسم
+    const same = (i) => i.id === product.id && (i.variantId || null) === (product.variantId || null);
     const finalSize = size || (product.sizes && product.sizes[0]) || null;
     const finalSizeNote = sizeNote.trim() || null;
-    const inCart = cart.filter((i) => i.id === product.id).reduce((n, i) => n + i.qty, 0);
+    const inCart = cart.filter(same).reduce((n, i) => n + i.qty, 0);
     const room = (product.stock ?? 0) > inCart;
     setToast({ ok: room, key: Date.now() });
     if (!room) return false;
     setCart((prev) => {
-      const alreadyInCart = prev.filter((i) => i.id === product.id).reduce((s, i) => s + i.qty, 0);
+      const alreadyInCart = prev.filter(same).reduce((s, i) => s + i.qty, 0);
       const available = Math.max(0, (product.stock ?? 0) - alreadyInCart);
       const addQty = Math.min(qty, available);
       if (addQty <= 0) return prev;
-      const found = prev.find((i) => i.id === product.id && i.size === finalSize);
-      if (found) return prev.map((i) => (i.id === product.id && i.size === finalSize ? { ...i, qty: i.qty + addQty, sizeNote: finalSizeNote || i.sizeNote } : i));
+      const found = prev.find((i) => same(i) && i.size === finalSize);
+      if (found) return prev.map((i) => (same(i) && i.size === finalSize ? { ...i, qty: i.qty + addQty, sizeNote: finalSizeNote || i.sizeNote } : i));
       return [...prev, { ...product, size: finalSize, qty: addQty, sizeNote: finalSizeNote }];
     });
     return true;
@@ -5777,11 +5884,15 @@ export default function JewelryStore({ admin, onSignOut }) {
           {adminTab === "add" && (
             <AdminAddProduct
               lang={lang}
-              onSave={async (p) => {
+              canVary={rawProducts.some((p) => p.hasVariants !== undefined)}
+              onSave={async (p, variantRows) => {
+                // محاولة ثانية بعد فشل حفظ الخيارات: المنتج موجود، فنكمل خياراته فقط
+                if (!rawProducts.some((x) => x.id === p.id)) {
                 const { error } = await supabase.from("products").insert(productAppToRow(p));
                 if (error) return false;
-                setRawProducts((prev) => [...prev, { ...p, aiEdited: prev.some((x) => x.aiEdited !== undefined) ? false : undefined }]);
-                return true;
+                setRawProducts((prev) => [...prev, { hasVariants: prev.some((x) => x.hasVariants !== undefined) ? false : undefined, variantOptions: [], ...p, aiEdited: prev.some((x) => x.aiEdited !== undefined) ? false : undefined }]);
+                }
+                return variantRows ? saveVariants(p.id, variantRows) : true;
               }}
               reps={reps}
               products={products}
@@ -5801,7 +5912,7 @@ export default function JewelryStore({ admin, onSignOut }) {
                 setRawProducts((prev) => prev.filter((p) => p.id !== id));
                 // تنظيف Storage بعد نجاح حذف الصف مباشرة — list() بادئة معرّف الصنف بترجع كل
                 // ملفاته (thumb/full/original) بغض النظر عن عددها، بدون داعي لمعرفة الروابط نفسها
-                const { data: files } = await supabase.storage.from("product-images").list(id);
+                const { data: files } = await supabase.storage.from("product-images").list(id, { limit: 1000 });
                 if (files && files.length > 0) {
                   await supabase.storage.from("product-images").remove(files.map((f) => `${id}/${f.name}`));
                 }
@@ -5815,11 +5926,11 @@ export default function JewelryStore({ admin, onSignOut }) {
                 setRawProducts((prev) => prev.map((p) => (p.id === id ? { ...p, hidden: !p.hidden } : p)));
                 return true;
               }}
-              onEdit={async (updated) => {
+              onEdit={async (updated, variantRows) => {
                 const { error } = await supabase.from("products").update(productAppToRow(updated)).eq("id", updated.id);
-                if (error) return false;
+                if (error) return /barcode_taken/.test(error.message) ? error.message : false;
                 setRawProducts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-                return true;
+                return variantRows ? saveVariants(updated.id, variantRows) : true;
               }}
               reps={reps}
               categories={categories}
@@ -5835,8 +5946,18 @@ export default function JewelryStore({ admin, onSignOut }) {
               fmtPrice={fmtPrice}
               onStatusChange={async (orderId, status) => {
                 const { error } = await supabase.from("orders").update({ status }).eq("id", orderId);
-                if (error) return false;
-                setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+                if (error) return /insufficient stock/.test(error.message) ? "stock" : false;
+                const flip = (it) => (status === "cancelled" ? it.returnedBy || "cancel" : it.returnedBy === "cancel" ? null : it.returnedBy);
+                const was = orders.find((o) => o.id === orderId)?.status;
+                setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status, items: (o.status === "cancelled") === (status === "cancelled") ? o.items : o.items.map((it) => ({ ...it, returnedBy: flip(it) })) } : o)));
+                if ((was === "cancelled") !== (status === "cancelled")) loadProducts(supabase.from("products").select("*").order("created_at"), "product_variants"); // المخزون تغيّر على الخادم
+                return true;
+              }}
+              onReturn={async (orderId, itemId) => {
+                const { data, error } = await supabase.rpc("return_order_item", { p_item: itemId });
+                if (error || !data) return false;
+                setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, items: o.items.map((it) => (it.itemId === itemId ? { ...it, returnedBy: "item" } : it)) } : o)));
+                loadProducts(supabase.from("products").select("*").order("created_at"), "product_variants");
                 return true;
               }}
             />
@@ -6024,7 +6145,7 @@ export default function JewelryStore({ admin, onSignOut }) {
 
   const whatsapp = whatsappDigits(storefront.contact.whatsapp);
   const show = storefront.sections;
-  const ctx = { lang, isRTL, fmtPrice, favorites, toggleFavorite, likes, toggleLike, stats, openProduct, addToCart, setQuickView: (p) => nav.open("quick", p.id), ratingSummary, bestIds, categories };
+  const ctx = { lang, isRTL, fmtPrice, favorites, toggleFavorite, likes, toggleLike, stats, openProduct, addToCart, setQuickView: (p) => (p.hasVariants ? openProduct(p) : nav.open("quick", p.id)), ratingSummary, bestIds, categories };
   const phrases = [heroTitle[lang], ...storefront.hero.slogans.map((x) => x[lang])].filter((x, i, a) => x && a.indexOf(x) === i);
   const recent = byIds([...recentIds, ...viewedIds]).filter((p) => p.id !== selected?.id);
   const storyProduct = shopList.find((p) => p.cat === "rings" && p.images?.length > 1) || shopList.find((p) => p.images?.length);
@@ -6081,19 +6202,20 @@ export default function JewelryStore({ admin, onSignOut }) {
         </main>
       )}
       {selected && (() => {
+        const shown = activeVariant || selected;
         const sameCat = shopList.filter((p) => p.id !== selected.id && p.cat === selected.cat);
         const stone = factsOf(selected).stone;
         const related = sameCat.slice().sort((a, b) => (factsOf(b).stone === stone) - (factsOf(a).stone === stone)).slice(0, 10);
         const relatedTop = new Set(related.slice(0, 5).map((p) => p.id));
         const mayLike = [...byIds([...recommendedIds, ...trendingIds]), ...shopList.filter((p) => p.featured)].filter((p, i, a) => p.id !== selected.id && !relatedTop.has(p.id) && a.indexOf(p) === i).slice(0, 10);
         return (
-          <ProductPage key={selected.id} p={selected} ctx={ctx} category={categories.find((c) => c.id === selected.cat)} related={related} mayLike={mayLike}
+          <ProductPage key={selected.id} p={selected} active={activeVariant} onVariant={nav.pickVariant} onDesign={designFrom} ctx={ctx} category={categories.find((c) => c.id === selected.cat)} related={related} mayLike={mayLike}
             reviewsNode={renderReviews()} pages={storefront.pages} whatsapp={whatsapp}
-            weightNode={selected.saleMethod === "weight" && selected.weightGrams > 0 ? (
+            weightNode={shown.saleMethod === "weight" && shown.weightGrams > 0 ? (
               <div className="mh-weight">
-                <div><span>{T.weightGramsLabel[lang]}</span><span>{selected.weightGrams}{T.gramLabelShort[lang]}</span></div>
-                <div><span>{T.perGramLabel[lang]}</span><span>{fmtPrice(metalGramRateFor(selected, metalGramPrices) || 0)}</span></div>
-                <div><b>{T.weightTotalLabel[lang]}</b><b>{fmtPrice(selected.retailPrice || selected.price)}</b></div>
+                <div><span>{T.weightGramsLabel[lang]}</span><span>{shown.weightGrams}{T.gramLabelShort[lang]}</span></div>
+                <div><span>{T.perGramLabel[lang]}</span><span>{fmtPrice(metalGramRateFor(shown, metalGramPrices) || 0)}</span></div>
+                <div><b>{T.weightTotalLabel[lang]}</b><b>{fmtPrice(shown.retailPrice || shown.price)}</b></div>
               </div>
             ) : null}
             onBack={() => (nav.canBack() ? window.history.back() : nav.go({}, { scroll: "shop", replace: true }))}
@@ -6110,7 +6232,7 @@ export default function JewelryStore({ admin, onSignOut }) {
       {overlayIs("search") && <SearchPanel lang={lang} products={shopList} cats={activeCats} query={searchQuery} setQuery={setSearchQuery} recent={recentSearches} clearRecent={clearRecentSearches} commit={commitSearch} fmtPrice={fmtPrice}
         onOpen={openProduct} onCategory={goShop} onStone={(stone) => goShop("all", { stone })} onClose={() => { setSearchQuery(""); nav.close(); }} />}
       {overlayIs("review") && <React.Suspense fallback={null}><DesignReview lang={lang} token={overlay.arg} onClose={nav.close} /></React.Suspense>}
-      {overlayIs("studio") && <React.Suspense fallback={null}><DesignStudio lang={lang} profile={customerProfile} whatsapp={whatsapp} initialText={overlay.arg || ""} shared={studioLink.current} config={storefront.studio} onClose={nav.close} onAi={() => nav.swap(session ? "ai" : "account")} /></React.Suspense>}
+      {overlayIs("studio") && <React.Suspense fallback={null}><DesignStudio lang={lang} profile={customerProfile} whatsapp={whatsapp} initialText={overlay.arg?.text ?? overlay.arg ?? ""} model={overlay.arg?.model} shared={studioLink.current} config={storefront.studio} onClose={nav.close} onAi={() => nav.swap(session ? "ai" : "account")} /></React.Suspense>}
       {toast && <div className="mh-toast" role="status" key={toast.key}>{(toast.text || (toast.ok ? S.added : S.allInCart))[lang]}{!toast.text && !cartOpen && <button onClick={() => { setToast(null); nav.open("cart"); }}>{S.viewCart[lang]}</button>}</div>}
 
       {favoritesOpen && (
@@ -6236,7 +6358,7 @@ export default function JewelryStore({ admin, onSignOut }) {
                     const live = liveProduct(item);
                     const hasDiscount = live.originalPrice > live.price;
                     const discountPct = hasDiscount ? Math.round((1 - live.price / live.originalPrice) * 100) : 0;
-                    const maxQty = Math.max(item.qty, item.stock ?? item.qty);
+                    const maxQty = Math.max(item.qty, live.stock ?? item.qty);
                     return (
                       <div key={key} className="flex items-start gap-4 border-b pb-5" style={{ borderColor: THEME.surfaceLine }}>
                         <input
@@ -6248,6 +6370,8 @@ export default function JewelryStore({ admin, onSignOut }) {
                         <div className="w-24 flex-shrink-0"><ProductVisual product={item} /></div>
                         <div className="flex-1 min-w-0">
                           <p className="text-[15px]" style={{ color: THEME.ivory }}>{item.name[lang]}</p>
+                          {item.variantId && <p className="text-[15px] font-semibold" style={{ color: THEME.gold }}>{item.variantLabel[lang]}</p>}
+                          {item.variantId && <p className="text-[13.5px]" style={{ color: THEME.ivoryDim }}>{V.sku[lang]}: <bdi>{item.sku}</bdi></p>}
                           {item.size && <p className="text-[13.5px] mt-0.5" style={{ color: THEME.ivoryDim }}>{T.sizeLabel[lang]}: {item.size}</p>}
                           <div className="flex items-center gap-3 mt-2 mb-1 flex-wrap">
                             <span className="text-[15px]" style={{ color: THEME.goldSoft }}>{fmtPrice(live.price)}</span>
@@ -6269,7 +6393,7 @@ export default function JewelryStore({ admin, onSignOut }) {
                               value={item.qty}
                               onChange={(e) =>
                                 setCart((prev) =>
-                                  prev.map((i) => (i.id === item.id && i.size === item.size ? { ...i, qty: Number(e.target.value) } : i))
+                                  prev.map((i) => (cartKey(i) === key ? { ...i, qty: Number(e.target.value) } : i))
                                 )
                               }
                               className="px-2 py-1 rounded-lg text-[13.5px]"
@@ -6283,7 +6407,7 @@ export default function JewelryStore({ admin, onSignOut }) {
                         </div>
                         <div className="flex flex-col items-end gap-2 flex-shrink-0">
                           <button
-                            onClick={() => setCart((prev) => prev.filter((i) => !(i.id === item.id && i.size === item.size)))}
+                            onClick={() => setCart((prev) => prev.filter((i) => cartKey(i) !== key))}
                             aria-label={T.deleteProduct[lang]}
                             className="p-1"
                           >
@@ -6410,7 +6534,7 @@ export default function JewelryStore({ admin, onSignOut }) {
                       return;
                     }
                     const outOfStock = selectedCart.some((i) => {
-                      const live = products.find((p) => p.id === i.id);
+                      const live = findLive(i);
                       return !live || i.qty > (live.stock ?? 0);
                     });
                     if (outOfStock) {
@@ -6418,7 +6542,7 @@ export default function JewelryStore({ admin, onSignOut }) {
                       return;
                     }
                     const outOfCountry = selectedCart.some((i) => {
-                      const live = products.find((p) => p.id === i.id) || i;
+                      const live = liveProduct(i);
                       return !productShipsTo(live, orderCountry);
                     });
                     if (outOfCountry) {
@@ -6448,7 +6572,8 @@ export default function JewelryStore({ admin, onSignOut }) {
                       status: "pending",
                       items: selectedCart.map((i) => {
                         const live = liveProduct(i);
-                        return { id: i.id, qty: i.qty, size: i.size, sizeNote: i.sizeNote || "", price: live.price, cost: live.cost || 0, rep: i.rep || "" };
+                        return { id: i.id, qty: i.qty, size: i.size, sizeNote: i.sizeNote || "", price: live.price, cost: live.cost || 0, rep: i.rep || "",
+                          variantId: i.variantId || null, variantLabel: i.variantLabel || null, sku: i.sku || "", variantImage: i.variantId ? i.thumbnails?.[0] || i.images?.[0] || null : null };
                       }),
                     };
 
@@ -6459,7 +6584,7 @@ export default function JewelryStore({ admin, onSignOut }) {
                       p_payment: newOrder.payment,
                       p_customer_name: newOrder.customerName,
                       p_customer_phone: newOrder.customerPhone,
-                      p_items: newOrder.items.map((i) => ({ id: i.id, qty: i.qty, size: i.size, price: i.price, cost: i.cost, rep: i.rep, size_note: i.sizeNote })),
+                      p_items: newOrder.items.map((i) => ({ id: i.id, qty: i.qty, size: i.size, price: i.price, cost: i.cost, rep: i.rep, size_note: i.sizeNote, variant_id: i.variantId || undefined })),
                     });
                     placing.current = false;
                     if (error) {
@@ -6478,6 +6603,7 @@ export default function JewelryStore({ admin, onSignOut }) {
                         return orderedQty ? { ...p, stock: Math.max(0, p.stock - orderedQty) } : p;
                       })
                     );
+                    setRawVariants((prev) => prev.map((v) => ({ ...v, stock: Math.max(0, v.stock - selectedCart.filter((i) => i.variantId === v.id).reduce((s, i) => s + i.qty, 0)) })));
                     setOrders((prev) => [...prev, newOrder]);
                     setCart((prev) => prev.filter((i) => !selectedCartKeys.includes(cartKey(i))));
                     setStockError(false);
@@ -6507,7 +6633,7 @@ export default function JewelryStore({ admin, onSignOut }) {
 
       {overlayIs("zoom") && selected && (
         <ImageLightbox
-          product={selected}
+          product={activeVariant || selected}
           startIndex={overlay.arg || 0}
           isRTL={isRTL}
           onClose={nav.close}

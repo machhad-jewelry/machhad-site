@@ -83,7 +83,7 @@ export function searchProducts(list, categories, query) {
   if (!terms.length) return [];
   return list
     .map((p) => {
-      const name = normalizeSearch([p.name?.ar, p.name?.en, p.name?.fr].join(" "));
+      const name = normalizeSearch([p.name?.ar, p.name?.en, p.name?.fr].join(" ")) + " " + (p.searchText || ""); // مع أسماء الخيارات
       const cat = categories.find((c) => c.id === p.cat);
       const rest = normalizeSearch([factsOf(p).text, p.mat?.fr, cat?.name?.ar, cat?.name?.en, cat?.name?.fr, p.barcode].join(" "));
       let score = 0;

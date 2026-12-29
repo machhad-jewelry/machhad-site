@@ -7,7 +7,7 @@ const STORE = "mh_scroll";
 const newKey = () => Math.random().toString(36).slice(2, 10);
 
 export function useNav({ enabled, ready, lang, findProduct }) {
-  const [route, setRoute] = useState(() => (enabled ? parseRoute() : { page: null, product: null, category: "all", filters: {} }));
+  const [route, setRoute] = useState(() => (enabled ? parseRoute() : { page: null, product: null, variant: null, category: "all", filters: {} }));
   const [overlay, setOverlay] = useState(() => (enabled && history.state?.ov ? { name: history.state.ov, arg: history.state.arg } : null));
   const pos = useRef(null);
   if (!pos.current) { try { pos.current = JSON.parse(sessionStorage.getItem(STORE)) || {}; } catch { pos.current = {}; } }
@@ -17,7 +17,7 @@ export function useNav({ enabled, ready, lang, findProduct }) {
   const live = useRef({});
   live.current = { route, lang, findProduct };
 
-  const urlOf = (r) => buildUrl({ page: r.page, product: r.product ? live.current.findProduct(r.product) || { id: r.product } : null, category: r.category, filters: r.filters, lang: live.current.lang });
+  const urlOf = (r) => buildUrl({ page: r.page, product: r.product ? live.current.findProduct(r.product) || { id: r.product } : null, variant: r.variant, category: r.category, filters: r.filters, lang: live.current.lang });
 
   useEffect(() => {
     if (!enabled) return;
@@ -60,7 +60,7 @@ export function useNav({ enabled, ready, lang, findProduct }) {
 
   // scroll: رقم، أو معرّف قسم، أو "keep"
   const go = useCallback((patch, { replace = false, scroll = 0 } = {}) => {
-    const next = { ...live.current.route, page: null, product: null, ...patch };
+    const next = { ...live.current.route, page: null, product: null, variant: null, ...patch };
     const samePage = scroll === "keep";
     const k = samePage && replace ? history.state?.k || newKey() : newKey();
     if (samePage) pos.current[k] = window.scrollY;
@@ -90,6 +90,13 @@ export function useNav({ enabled, ready, lang, findProduct }) {
     try { history.replaceState(history.state, "", urlOf(next)); } catch { /* حد المتصفح لتغيير العنوان السريع */ }
     setRoute(next);
   }, []);
+  // اختيار اسم داخل صفحة المنتج: نفس خطوة السجل، والرابط يصبح قابلًا للمشاركة على هذا الاسم
+  const pickVariant = useCallback((variant) => {
+    const next = { ...live.current.route, variant: variant || null };
+    live.current.route = next;
+    try { history.replaceState(history.state, "", urlOf(next)); } catch { /* حد المتصفح لتغيير العنوان السريع */ }
+    setRoute(next);
+  }, []);
   // يستبدل النافذة المفتوحة بأخرى بدون خطوة إضافية
   const swap = useCallback((name, arg) => { history.replaceState({ k: history.state?.k, n: history.state?.n || 0, ov: name, arg }, "", location.href); setOverlay({ name, arg }); }, []);
 
@@ -99,5 +106,5 @@ export function useNav({ enabled, ready, lang, findProduct }) {
   // هل هناك صفحة سابقة داخل الموقع نفسه؟
   const canBack = useCallback(() => (history.state?.n || 0) > 0, []);
 
-  return { canBack, route, overlay, go, open, close, swap, patchFilters };
+  return { canBack, route, overlay, go, open, close, swap, patchFilters, pickVariant };
 }

@@ -62,20 +62,25 @@ export default async function handler(req, res) {
         jsonld: { "@context": "https://schema.org", "@type": "AboutPage", name: ST.nav[lang], headline: ST.title[lang], description: ST.seoDesc[lang], url, inLanguage: lang, mainEntity: org },
       });
     } else if (type === "product") {
-      const [p] = await rest(`products_public?id=eq.${encodeURIComponent(id)}&select=id,name_ar,name_en,name_fr,mat_ar,mat_en,mat_fr,desc_ar,desc_en,desc_fr,price,stock,images,thumbnails,sale_method,barcode`);
+      const [p] = await rest(`products_public?id=eq.${encodeURIComponent(id)}&select=id,name_ar,name_en,name_fr,mat_ar,mat_en,mat_fr,desc_ar,desc_en,desc_fr,price,stock,images,thumbnails,sale_method,barcode,has_variants,variant_options`);
       if (p) {
         const pick = (k) => latinDigits(p[`${k}_${lang}`] || p[`${k}_ar`] || p[`${k}_en`] || "");
         const url = productUrl(p);
-        const image = p.images?.[0] || p.thumbnails?.[0];
+        // منتج متعدد الخيارات: رابط اسم معيّن (?v=) يُعرض بصورته واسمه، والسعر مجال من أقل خيار إلى أعلاه
+        const variants = p.has_variants ? await rest(`product_variants_public?product_id=eq.${encodeURIComponent(id)}&select=id,values,images,stock,price`) : [];
+        const one = variants.find((v) => v.id === q.get("v"));
+        const label = one ? (p.variant_options || []).map((o) => one.values?.[o.key]?.[lang] || one.values?.[o.key]?.ar).filter(Boolean).join(" · ") : "";
+        const prices = variants.map((v) => Number(v.price ?? p.price)).filter((x) => x > 0);
+        const image = one?.images?.[0] || p.images?.[0] || p.thumbnails?.[0];
         html = injectHead(html, {
           lang, url, image, type: "product",
-          title: `${pick("name")} | ${BRAND[lang]}`,
+          title: `${pick("name")}${label ? " — " + label : ""} | ${BRAND[lang]}`,
           desc: (pick("desc") || pick("mat")).slice(0, 160),
           jsonld: {
             "@context": "https://schema.org", "@type": "Product", name: pick("name"), description: pick("desc") || pick("mat"),
             image: p.images || [], sku: p.barcode || p.id, material: pick("mat"), brand: { "@type": "Brand", name: "Machhad" },
             // أصناف الوزن يتغيّر سعرها مع سعر الغرام، فلا نثبّت لها سعرًا هنا
-            ...(p.sale_method !== "weight" && Number(p.price) > 0 ? { offers: { "@type": "Offer", price: Number(p.price), priceCurrency: "USD", url, availability: `https://schema.org/${p.stock > 0 ? "InStock" : "OutOfStock"}` } } : {}),
+            ...(p.sale_method !== "weight" && Number(p.price) > 0 ? { offers: { ...(prices.length ? { "@type": "AggregateOffer", lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length } : { "@type": "Offer", price: Number(p.price) }), priceCurrency: "USD", url, availability: `https://schema.org/${p.stock > 0 ? "InStock" : "OutOfStock"}` } } : {}),
           },
         });
       } else status = 404;

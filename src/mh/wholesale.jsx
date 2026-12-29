@@ -15,7 +15,7 @@ export const RETAIL_ONLY = { member: false, prices: {} };
 // السعر الأصلي يبقى في retailPrice. "قبل الخصم" يُصفَّر حتى لا يظهر سعر الجملة كأنه تنزيل للجميع
 export const withWholesale = (p, prices) => {
   const w = Number(prices[p.id]);
-  return w > 0 && w < p.price ? { ...p, price: w, retailPrice: p.price, originalPrice: 0 } : p;
+  return !p.noTrade && w > 0 && w < p.price ? { ...p, price: w, retailPrice: p.price, originalPrice: 0 } : p;
 };
 
 export const TradeNote = ({ p, lang, fmtPrice }) =>

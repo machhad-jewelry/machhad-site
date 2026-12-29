@@ -8,6 +8,7 @@ import { productPath } from "./routes";
 import { factsOf, isRecent } from "./facts";
 import { TradeNote } from "./wholesale";
 import { LikeButton, CardVisitors } from "./likes";
+import { V } from "./variants";
 
 export const discountOf = (p) => (p.originalPrice > p.price && p.price > 0 ? Math.round((1 - p.price / p.originalPrice) * 100) : 0);
 const photosOf = (p) => (p.thumbnails?.length ? p.thumbnails : p.images || []);
@@ -32,7 +33,7 @@ export function ProductCard({ p, ctx, eager }) {
   const second = photosOf(p).length > 1 && photosOf(p)[1] !== photosOf(p)[0];
   const add = (e) => {
     e.preventDefault(); e.stopPropagation();
-    if (p.sizes?.length > 1) openProduct(p); else { addToCart(p, p.sizes?.[0]); }
+    if (p.hasVariants || p.sizes?.length > 1) openProduct(p); else { addToCart(p, p.sizes?.[0]); }
   };
   const badge = bestIds.has(p.id) ? S.best[lang] : isRecent(p) ? S.isNew[lang] : p.stock === 1 ? S.unique[lang] : p.stock > 1 && p.stock <= 3 ? `${S.onlyLeft[lang]} ${p.stock}` : null;
   return (
@@ -49,9 +50,10 @@ export function ProductCard({ p, ctx, eager }) {
           </div>
         </div>
         <h3>{p.name[lang] || p.name.ar}</h3>
-        <p className="mh-card-mat">{p.mat[lang]}</p>
+        <p className="mh-card-mat">{p.variants?.length > 1 ? `${V.options[lang]}: ${p.variants.length}${p.mat[lang] ? " · " + p.mat[lang] : ""}` : p.mat[lang]}</p>
         {rating && <span className="mh-card-rate"><StarRating value={rating.avg} size={11} /> ({rating.count})</span>}
         <p className="mh-card-price">
+          {p.priceFrom && <span className="mh-from">{V.from[lang]}</span>}
           <b className={off ? "sale" : ""}>{fmtPrice(p.price)}</b>
           {off > 0 && <s>{fmtPrice(p.originalPrice)}</s>}
           <TradeNote p={p} lang={lang} fmtPrice={fmtPrice} />

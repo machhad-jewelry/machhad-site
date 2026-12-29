@@ -354,3 +354,15 @@
   .mh-country .mh-chips button { padding-inline: 7px; gap: 5px; font-size: 13.5px; }
   .mh-country .flag { width: 19.5px; height: 13px; }
 }
+/* ---- اختيار الاسم والخيارات ---- */
+.mh-variant-list { display: flex; flex-wrap: wrap; gap: 8px; max-height: 330px; overflow-y: auto; padding: 1px; }
+.mh-variant-list button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 74px; min-height: 48px; padding: 6px 16px; border: 1px solid #BDB3A4; background: var(--paper); font-size: 16px; line-height: 1.35; transition: border-color .2s; }
+.mh-variant-list button:hover { border-color: var(--ink); }
+.mh-variant-list button[aria-pressed="true"] { background: var(--ink); color: var(--ivory); border-color: var(--ink); }
+.mh-variant-list button[data-out] { border-style: dashed; } .mh-variant-list button[data-out]:not([aria-pressed="true"]) { color: var(--dim); background: transparent; }
+.mh-variant-list button[data-out]:not([aria-pressed="true"]) span { text-decoration: line-through; } .mh-variant-list button[data-off]:not([aria-pressed="true"]) { opacity: .55; }
+.mh-variant-list small { font-size: 12px; }
+.mh-variant-search { position: relative; display: block; margin-bottom: 10px; } .mh-variant-search svg { position: absolute; inset-inline-start: 13px; top: 50%; translate: 0 -50%; color: var(--dim); pointer-events: none; }
+.mh-field .mh-variant-search input:not([type="file"]) { padding-inline-start: 40px; font-size: 16px; }
+.mh-variant-own { border-inline-start: 2px solid var(--wine); padding-inline-start: 14px; } .mh-variant-own p { font-size: 13.5px; color: var(--dim); margin-top: 2px; }
+.mh-from { font-size: 15px; font-weight: 400; color: var(--dim); } .mh-card .mh-from { font-size: 12.5px; }

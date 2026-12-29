@@ -10,6 +10,7 @@ import { STONES, factsOf, genderOf, isRecent, searchProducts } from "./facts";
 import { categoryImage } from "./img";
 import { socialUrl, PAGE_IDS } from "./config";
 import { StoryLink } from "./StoryPage";
+import { V, variantFor } from "./variants";
 
 const Fwd = ({ lang, size = 16 }) => (lang === "ar" ? <ChevronLeft size={size} /> : <ChevronRight size={size} />);
 const hasPhoto = (p) => !!(p.thumbnails?.length || p.images?.length);
@@ -369,7 +370,7 @@ export function SearchPanel({ lang, products, cats, query, setQuery, recent, cle
   const hits = useMemo(() => searchProducts(products, cats, q).slice(0, 12), [products, cats, q]);
   useEffect(() => setCursor(-1), [q]);
   const stones = STONES.filter((s) => products.some((p) => factsOf(p).stone === s));
-  const go = (p) => { commit(q || p.name[lang]); onOpen(p); };
+  const go = (p) => { commit(q || p.name[lang]); onOpen(p, variantFor(p, q)?.variantId); };
   const onKey = (e) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (hits.length) setCursor((c) => (c + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length); }
     else if (e.key === "Enter") { commit(q); if (hits.length && (cursor >= 0 || hits.length === 1)) go(hits[Math.max(0, cursor)]); }
@@ -379,7 +380,7 @@ export function SearchPanel({ lang, products, cats, query, setQuery, recent, cle
       <div className="mh-sheet mh-search" role="dialog" aria-modal="true" aria-label={T.search[lang]} onClick={(e) => e.stopPropagation()}>
         <div className="bar"><Search size={20} /><input autoFocus type="search" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKey} placeholder={T.searchPlaceholder[lang]} aria-label={T.search[lang]} /><button className="mh-x" onClick={onClose} aria-label={T.close[lang]}><X size={20} /></button></div>
         <div className="mh-sheet-body">
-          {q ? (hits.length ? <div className="mh-hits">{hits.map((p, i) => <button key={p.id} className="mh-hit" data-on={i === cursor} onClick={() => go(p)}><div className="ph"><ProductPhoto product={p} lang={lang} sizes="54px" /></div><span><b>{p.name[lang]}</b><small>{fmtPrice(p.price)} · {cats.find((c) => c.id === p.cat)?.name[lang]}</small></span></button>)}</div> : <p className="mh-note">{T.noSearchResults[lang]}</p>) : <>
+          {q ? (hits.length ? <div className="mh-hits">{hits.map((p, i) => { const v = variantFor(p, q); return <button key={p.id} className="mh-hit" data-on={i === cursor} onClick={() => go(p)}><div className="ph"><ProductPhoto key={v?.variantId} product={v || p} lang={lang} sizes="54px" /></div><span><b>{p.name[lang]}{v && ` — ${v.variantLabel[lang]}`}</b><small>{v && !(v.stock > 0) ? `${V.soldOut[lang]} · ` : ""}{p.priceFrom && !v ? V.from[lang] + " " : ""}{fmtPrice((v || p).price)} · {cats.find((c) => c.id === p.cat)?.name[lang]}</small></span></button>; })}</div> : <p className="mh-note">{T.noSearchResults[lang]}</p>) : <>
             {recent.length > 0 && <section><h3>{T.recentSearchesLabel[lang]}<button className="mh-textlink" onClick={clearRecent}>{T.clearLabel[lang]}</button></h3><div className="mh-chips">{recent.map((r) => <button key={r} onClick={() => setQuery(r)}><Clock size={13} /> {r}</button>)}</div></section>}
             <section><h3>{S.categories[lang]}</h3><div className="mh-chips">{cats.map((c) => <button key={c.id} onClick={() => onCategory(c.id)}>{c.name[lang]}</button>)}</div></section>
             {stones.length > 0 && <section><h3>{S.stone[lang]}</h3><div className="mh-chips">{stones.map((s) => <button key={s.key} onClick={() => onStone(s.key)}>{s.name[lang]}</button>)}</div></section>}

@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
 
     const { data: items } = await supabaseAdmin
       .from("order_items")
-      .select("id, order_id, product_id, qty, size, price, size_note")
+      .select("id, order_id, product_id, qty, size, price, size_note, variant_id, variant_label, sku")
       .eq("order_id", orderId);
 
     const productIds = [...new Set((items ?? []).map((it: any) => it.product_id).filter(Boolean))];
@@ -169,12 +169,21 @@ Deno.serve(async (req) => {
       .eq("id", 1)
       .maybeSingle();
 
+    // خط الـ PDF لا يرسم العربية: الاسم باللاتينية إن وُجد، والكود (SKU) يحدد القطعة دائمًا
+    const latin = (l: any) => [l?.en, l?.fr].find((x: string) => x && !/[\u0600-\u06FF]/.test(x)) || "";
+    const variantIds = [...new Set((items ?? []).map((it: any) => it.variant_id).filter(Boolean))];
+    const { data: variantRows } = variantIds.length
+      ? await supabaseAdmin.from("product_variants").select("id, weight_grams").in("id", variantIds) : { data: [] as any[] };
+    const weightOf = Object.fromEntries((variantRows ?? []).map((v: any) => [v.id, v.weight_grams]));
+
     const invoiceItems = (items ?? []).map((it: any) => {
       const product = productsById[it.product_id] || {};
+      const label = latin(it.variant_label);
+      const weight = weightOf[it.variant_id] ?? product.weight_grams;
       return {
-        name: product.name_en || product.name_ar || it.product_id || "",
+        name: (product.name_en || product.name_ar || it.product_id || "") + (label ? ` — ${label}` : ""),
         description: product.desc_en || product.mat_en || "",
-        sku: product.barcode || "",
+        sku: it.sku || product.barcode || "",
         qty: it.qty,
         unitPrice: Number(it.price) || 0,
         // لا نُضمّن صور المنتجات الحقيقية بالفاتورة المُرسَلة بالإيميل عمدًا: doc.addImage/getImageProperties
@@ -187,7 +196,7 @@ Deno.serve(async (req) => {
         size: it.size || null,
         sizeNote: it.size_note || null,
         saleMethod: product.sale_method || "piece",
-        weightGrams: product.weight_grams != null ? Number(product.weight_grams) : null,
+        weightGrams: weight != null ? Number(weight) : null,
         metalType: product.metal_type || null,
         goldKarat: product.gold_karat != null ? Number(product.gold_karat) : null,
         silverType: product.silver_type || null,
@@ -218,6 +227,13 @@ Deno.serve(async (req) => {
     });
     const pdfBase64 = doc.output("datauristring").split(",")[1];
 
+    // القطع بنص الرسالة نفسها، حتى تُحضَّر القطعة الصحيحة بدون فتح المرفق
+    const rows = (items ?? []).map((it: any) => {
+      const product = productsById[it.product_id] || {};
+      return `<li>${escapeHtml(product.name_ar || product.name_en || it.product_id)}${it.variant_label ? ` — <b>${escapeHtml(it.variant_label.ar || it.variant_label.en)}</b>` : ""}` +
+        `${it.sku ? ` (<bdi>${escapeHtml(it.sku)}</bdi>)` : ""}${it.size ? ` · المقاس: ${escapeHtml(it.size)}` : ""} · الكمية: ${Number(it.qty) || 0} · السعر: ${(Number(it.price) || 0).toFixed(2)} USD</li>`;
+    }).join("");
+
     const html = `
       <div dir="rtl" style="font-family: sans-serif;">
         <h2>طلب جديد — مشهد</h2>
@@ -226,6 +242,7 @@ Deno.serve(async (req) => {
         <p>الزبون: ${escapeHtml(order.customer_name)} — ${escapeHtml(order.customer_phone)}</p>
         <p>البلد: ${escapeHtml(order.country)}</p>
         <p>طريقة الدفع: ${escapeHtml(order.payment)}</p>
+        <p>القطع:</p><ul>${rows}</ul>
         <p>الإجمالي: ${total.toFixed(2)} USD</p>
         <p>الفاتورة الكاملة مرفقة بصيغة PDF.</p>
       </div>
