@@ -227,7 +227,8 @@
 .mh-country { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 22px; }
 .mh-country > b { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; }
 .mh-country .mh-chips button { min-height: 42px; }
-.mh-country .flag { flex: none; box-shadow: 0 0 0 1px rgba(0,0,0,.14); }
+.mh-popup-lands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; } .mh-popup-lands button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 6px; border: 1px solid #D8C9A8; font-size: 14px; background: #fff; } .mh-popup-lands button:hover { border-color: #722B3A; }
+.mh-country .flag, .mh-popup-lands .flag { flex: none; box-shadow: 0 0 0 1px rgba(0,0,0,.14); }
 .mh-country-top { padding-block: 22px; } .mh-country-top .mh-country { margin: 0; justify-content: center; }
 .mh-empty { grid-column: 1/-1; padding: 48px 20px; text-align: center; background: var(--ivory2); display: grid; justify-items: center; gap: 12px; } .mh-empty b { font-family: var(--head); font-size: 24px; font-weight: 500; }
 .mh-empty > div { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }

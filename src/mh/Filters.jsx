@@ -62,7 +62,7 @@ const FLAGS = {
   congo: <><path fill="#009543" d="M0 0h20L0 20z" /><path fill="#FBDE4A" d="M20 0h10L10 20H0z" /><path fill="#DC241F" d="M30 0v20H10z" /></>,
   lebanon: <><path fill="#EE161F" d="M0 0h30v20H0z" /><path fill="#fff" d="M0 5h30v10H0z" /><path fill="#00A651" d="M15 5.4l2.2 2.4-.9-.1 2.6 2.1-1.2 0 3 2.3-4.9-.3.3 2.6h-2.2l.3-2.6-4.9.3 3-2.3-1.2 0 2.6-2.1-.9.1z" /></>,
 };
-const Flag = ({ id }) => <svg className="flag" viewBox="0 0 30 20" width="24" height="16" aria-hidden="true">{FLAGS[id]}</svg>;
+export const Flag = ({ id }) => <svg className="flag" viewBox="0 0 30 20" width="24" height="16" aria-hidden="true">{FLAGS[id]}</svg>;
 
 // بلد وجود القطعة نفسها (وليس البلدان التي تُشحن إليها)
 export function CountryBar({ lang, value, base, onPick }) {

@@ -21,6 +21,7 @@ import { K, LikeButton, VisitorsNote, rowsToStats, statOf } from "./mh/likes";
 import { StoryPage, StoryTeaser } from "./mh/StoryPage";
 import { W, RETAIL_ONLY, TradeNote, withWholesale } from "./mh/wholesale";
 import { TypeSwitch, VariantEditor, checkVariants, codesOf, serverError, toForm, toRow } from "./mh/AdminVariants";
+import { TIP_KINDS, TIP_NAMES, TipCard, freeShown, namePlaque, nextTip } from "./mh/tips";
 import { V, labelOf, lineVisual, variantRowToApp, withVariants } from "./mh/variants";
 import "./mh/store.css";
 
@@ -327,7 +328,8 @@ const LIRA_GRAMS = 7.2; // وزن الليرة الذهبية التقليدية
 const DEFAULT_MARKETING_POPUP = {
   enabled: true,
   delaySeconds: 3,
-  maxShows: 3, // عدد الزيارات التي تظهر فيها لنفس الزائر (0 = كل زيارة) — ودائمًا مرة واحدة بالزيارة
+  maxShows: 0, // عدد الزيارات التي تظهر فيها لنفس الزائر (0 = كل زيارة)
+  tipsOff: [], // رسائل أوقفها المشرف (TIP_KINDS)
   ctaLink: "#shop",
   freeDelivery: { enabled: false, countries: [], minOrder: 0 },
   title: { ar: "أهلاً بك في عالم مشهد", en: "Welcome to the world of MASHHAD", fr: "Bienvenue dans l’univers MASHHAD" },
@@ -359,6 +361,7 @@ function normalizeMarketingPopup(raw) {
     enabled: typeof r.enabled === "boolean" ? r.enabled : d.enabled,
     delaySeconds: int(r.delaySeconds, 0, 120, d.delaySeconds),
     maxShows: int(r.maxShows, 0, 100, d.maxShows),
+    tipsOff: TIP_KINDS.filter((k) => Array.isArray(r.tipsOff) && r.tipsOff.includes(k)),
     ctaLink: safePopupLink(r.ctaLink),
     freeDelivery: {
       enabled: r.freeDelivery?.enabled === true,
@@ -454,11 +457,14 @@ function WelcomePopupCard({ config, lang, country = "all", fmtPrice, onClose, on
 
 // config = null لحد ما تصل الإعدادات من القاعدة، حتى ما تظهر نافذة أوقفها المشرف
 // hold: نافذة أخرى أو صفحة منتج مفتوحة، فلا تظهر فوقها. news: قطعة جديدة أو عرض حقيقي من الكتالوج
-function WelcomePopup({ config, lang, country, fmtPrice, hold, news, onLink, onProduct }) {
+// أول زيارة ترحيب، ثم رسالة مختلفة كل مرة: الأولى عند الدخول وثانية بعد TIP_GAP لمن بقي يتصفح، ولا أكثر من اثنتين بالزيارة
+const TIPS_PER_VISIT = 2, TIP_GAP = 45000;
+function WelcomePopup({ config, lang, country, fmtPrice, hold, news, plaque, onLink, onProduct, onCountry, onStudio }) {
   const [phase, setPhase] = useState("idle"); // idle | open | closing | done
+  const [tip, setTip] = useState(null); // null = بطاقة الترحيب
   const [item, setItem] = useState(null);
-  const newsRef = useRef(news);
-  newsRef.current = news;
+  const live = useRef({});
+  live.current = { news, plaque, country, config };
   const [compact, setCompact] = useState(true);
   const enabled = !!config?.enabled;
   const delaySeconds = config?.delaySeconds;
@@ -466,24 +472,33 @@ function WelcomePopup({ config, lang, country, fmtPrice, hold, news, onLink, onP
 
   useEffect(() => {
     if (!enabled || hold || phase !== "idle") return;
-    let shows = 0;
+    let shows = 0, inVisit = 0;
     try {
-      if (sessionStorage.getItem("mh_popup_session")) return;
+      inVisit = Number(sessionStorage.getItem("mh_popup_session")) || 0;
+      if (inVisit >= TIPS_PER_VISIT) return;
       shows = Number(localStorage.getItem("mh_popup_shows")) || 0;
     } catch { /* التخزين غير متاح: تظهر مرة لكل تحميل */ }
-    if (maxShows > 0 && shows >= maxShows) return;
+    if (maxShows > 0 && shows - (inVisit ? 1 : 0) >= maxShows) return;
     // العدّ من لحظة دخول الموقع (يشمل شاشة التحميل)، مع مهلة قصيرة حتى يستقر المتجر أمام الزائر أولًا
-    const wait = Math.max(800, delaySeconds * 1000 - performance.now());
+    const wait = inVisit ? TIP_GAP : Math.max(800, delaySeconds * 1000 - performance.now());
     const id = setTimeout(() => {
-      try {
-        sessionStorage.setItem("mh_popup_session", "1");
-        localStorage.setItem("mh_popup_shows", String(shows + 1));
-      } catch { /* متابعة */ }
-      // الزيارة الأولى ترحيب؛ بعدها أحدث قطعة أو عرض لم يره الزائر من قبل
-      if (shows > 0 && newsRef.current) {
-        setItem(newsRef.current);
-        try { localStorage.setItem("mh_news_seen", newsRef.current.kind + newsRef.current.product.id); } catch { /* متابعة */ }
+      const now = live.current;
+      let kind = null, log = {};
+      if (shows > 0) {
+        try { log = JSON.parse(localStorage.getItem("mh_tips")) || {}; } catch { /* متابعة */ }
+        const on = (k) => !now.config.tipsOff.includes(k);
+        kind = nextTip({ country: on("country") && now.country === "all", free: on("free") && freeShown(now.config.freeDelivery, now.country), names: on("names") && !!now.plaque, design: on("design"), news: on("news") && !!now.news }, log);
+        // بنفس الزيارة: لا شيء أفضل من تكرار الرسالة التي ظهرت قبل دقيقة
+        if (inVisit && (!kind || log[kind] === Math.max(0, ...Object.values(log)))) return;
       }
+      try {
+        sessionStorage.setItem("mh_popup_session", String(inVisit + 1));
+        if (!inVisit) localStorage.setItem("mh_popup_shows", String(shows + 1));
+        if (kind) localStorage.setItem("mh_tips", JSON.stringify({ ...log, [kind]: Math.max(0, ...Object.values(log)) + 1 }));
+        if (kind === "news") localStorage.setItem("mh_news_seen", now.news.kind + now.news.product.id);
+      } catch { /* متابعة */ }
+      setTip(kind);
+      setItem(kind === "news" ? now.news : null);
       setPhase("open");
     }, wait);
     return () => clearTimeout(id);
@@ -507,12 +522,14 @@ function WelcomePopup({ config, lang, country, fmtPrice, hold, news, onLink, onP
 
   useEffect(() => {
     if (phase !== "closing") return;
-    const id = setTimeout(() => setPhase("done"), 350);
+    const id = setTimeout(() => setPhase("idle"), 350); // idle: يبدأ انتظار الرسالة الثانية إن بقيت
     return () => clearTimeout(id);
   }, [phase]);
 
   if (!config || hold || (phase !== "open" && phase !== "closing")) return null;
   const close = () => setPhase("closing");
+  const go = (fn) => { setPhase("idle"); fn(); };
+  if (tip === "names" && !plaque) return null; // بيعت كلها أو تبدّلت القائمة والرسالة مفتوحة
   const onCta = (e) => {
     if (config.ctaLink.startsWith("#")) {
       e.preventDefault();
@@ -521,7 +538,7 @@ function WelcomePopup({ config, lang, country, fmtPrice, hold, news, onLink, onP
     close();
   };
   return (
-    <aside className={`mh-popup-dock ${compact ? "compact" : ""} ${phase === "closing" ? "closing" : ""}`} aria-label={config.title[lang]}
+    <aside className={`mh-popup-dock ${compact ? "compact" : ""} ${phase === "closing" ? "closing" : ""}`} aria-label={tip ? "Machhad" : config.title[lang]}
       onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
       {item ? (
         <div className="mh-popup mh-popup-news">
@@ -531,9 +548,12 @@ function WelcomePopup({ config, lang, country, fmtPrice, hold, news, onLink, onP
             <span>{(item.kind === "offer" ? S.newsOffer : S.newsNew)[lang]}</span>
             <b>{item.product.name[lang]}</b>
             <p>{fmtPrice(item.product.price)}{item.kind === "offer" && <s>{fmtPrice(item.product.originalPrice)}</s>}</p>
-            <button type="button" className="mh-textlink" onClick={() => { setPhase("done"); onProduct(item.product); }}>{S.see[lang]}</button>
+            <button type="button" className="mh-textlink" onClick={() => go(() => onProduct(item.product))}>{S.see[lang]}</button>
           </div>
         </div>
+      ) : tip ? (
+        <TipCard kind={tip} lang={lang} config={config} plaque={plaque} fmtPrice={fmtPrice} onClose={close}
+          onCountry={(id) => go(() => onCountry(id))} onProduct={(p) => go(() => onProduct(p))} onStudio={() => go(onStudio)} onShop={() => go(() => onLink("shop"))} />
       ) : <WelcomePopupCard config={config} lang={lang} country={country} fmtPrice={fmtPrice} onClose={close} onCta={onCta} />}
     </aside>
   );
@@ -2422,7 +2442,8 @@ const POPUP_ADMIN_T = {
   enabled: { ar: "تفعيل النافذة", en: "Pop-up enabled", fr: "Pop-up activé" },
   delay: { ar: "مدة الانتظار قبل الظهور (بالثواني)", en: "Delay before showing (seconds)", fr: "Délai avant affichage (secondes)" },
   shows: { ar: "عدد مرات الظهور لنفس الزائر (0 = كل زيارة)", en: "Times shown per visitor (0 = every visit)", fr: "Nombre d'affichages par visiteur (0 = chaque visite)" },
-  showsHint: { ar: "لا تظهر أكثر من مرة واحدة خلال الزيارة نفسها.", en: "Never more than once within the same visit.", fr: "Jamais plus d'une fois par visite." },
+  showsHint: { ar: "أول زيارة ترحيب، ثم رسالة مختلفة كل مرة. رسالتان كحد أقصى في الزيارة الواحدة.", en: "The first visit shows the welcome, then a different message each time. Two at most per visit.", fr: "Première visite : bienvenue, puis un message différent à chaque fois. Deux au maximum par visite." },
+  tips: { ar: "الرسائل المتناوبة", en: "Rotating messages", fr: "Messages alternés" },
   link: { ar: "رابط زر التسوق", en: "Shop button link", fr: "Lien du bouton" },
   linkHint: { ar: "#shop للانتقال إلى المنتجات، أو رابط يبدأ بـ https://", en: "#shop goes to the products, or a link starting with https://", fr: "#shop mène aux produits, ou un lien commençant par https://" },
   linkBad: { ar: "الرابط غير صالح: استخدم #shop أو رابطًا يبدأ بـ https://", en: "Invalid link: use #shop or a link starting with https://", fr: "Lien invalide : utilisez #shop ou un lien commençant par https://" },
@@ -2500,6 +2521,10 @@ function AdminMarketingPopup({ lang, config, onSaved, fmtPrice }) {
           </label>
         </div>
         {hint(M.showsHint[lang])}
+        <fieldset className="p-4 rounded-lg space-y-2.5" style={{ border: `1px solid ${THEME.surfaceLine}` }}>
+          <legend className="text-sm px-1"><b>{M.tips[lang]}</b></legend>
+          {TIP_KINDS.map((k) => <React.Fragment key={k}>{check(!draft.tipsOff.includes(k), (v) => set({ tipsOff: v ? draft.tipsOff.filter((x) => x !== k) : [...draft.tipsOff, k] }), TIP_NAMES[k][lang])}</React.Fragment>)}
+        </fieldset>
         <div>
           <label className="block">{label(M.link[lang])}
             <input dir="ltr" value={draft.ctaLink} onChange={(e) => set({ ctaLink: e.target.value })} className={inputClass} style={inputStyle} />
@@ -6640,7 +6665,8 @@ export default function JewelryStore({ admin, onSignOut }) {
         />
       )}
 
-      <WelcomePopup config={marketingPopup} lang={lang} country={country} fmtPrice={fmtPrice} hold={!!overlay || !!route.product || !!route.page} news={news} onLink={goSection} onProduct={openProduct} />
+      <WelcomePopup config={marketingPopup} lang={lang} country={country} fmtPrice={fmtPrice} hold={!!overlay || !!route.product || !!route.page} news={news} plaque={namePlaque(shopList)} onLink={goSection} onProduct={openProduct} onStudio={() => openStudio()}
+        onCountry={(id) => { setFilters({ country: id }); goSection("shop"); }} />
 
       <MobileNav lang={lang} active={overlay ? overlay.name : route.product || route.page ? "" : "home"} open={(n) => (overlay ? nav.swap(n) : nav.open(n))} onHome={goHome} favCount={favorites.size} cartCount={cartCount} />
 
