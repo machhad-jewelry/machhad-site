@@ -1032,6 +1032,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       )
     : 0;
 
+  const progress = useUploadProgress();
   const submit = async () => {
     if (saving) return;
     if (!form.nameAr && !form.nameEn) {
@@ -1100,7 +1101,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       ]);
     } catch {
       setSaving(false);
-      setMsg(T.updateFailed[lang]);
+      setMsg(PRODUCT_FORM_T.uploadCut[lang]);
       return;
     }
     const ok = await onSave({
@@ -1416,7 +1417,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
 
       {msg && <p className="text-sm mb-3" style={{ color: THEME.goldSoft }}>{msg}</p>}
       <button onClick={submit} disabled={saving} className="w-full py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold" style={{ opacity: saving ? 0.6 : 1, cursor: saving ? "not-allowed" : "pointer" }}>
-        {saving ? T.uploadingImages[lang] : T.saveProduct[lang]}
+        {saving ? T.uploadingImages[lang] + progress : T.saveProduct[lang]}
       </button>
     </div>
   );
@@ -2856,6 +2857,7 @@ function AdminExchangeRates({ lang, rates, setRates }) {
 }
 
 const PRODUCT_FORM_T = {
+  uploadCut: { ar: "انقطع الإنترنت أثناء رفع الصور. اضغط حفظ مرة ثانية، والصور التي رُفعت لن تُرفع من جديد.", en: "The connection dropped while uploading. Press save again; photos already uploaded are kept.", fr: "Connexion coupée pendant l'envoi. Appuyez à nouveau sur enregistrer ; les photos déjà envoyées sont conservées." },
   supply: { ar: "توفّر الصنف", en: "Availability", fr: "Disponibilité" },
   supplyAny: { ar: "كل الأصناف: بالمخزون وعلى الطلب", en: "All: in stock and made to order", fr: "Tous : en stock et sur commande" },
   supplyStock: { ar: "موجود بالمخزون", en: "In stock", fr: "En stock" },
@@ -3002,6 +3004,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
   const inputStyle = { background: THEME.bgSoft, border: `1px solid ${THEME.surfaceLine}`, color: THEME.ivory };
 
   const [repError, setRepError] = useState(false);
+  const progress = useUploadProgress();
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -3078,7 +3081,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
       ]);
     } catch {
       setSaving(false);
-      setFormError(T.updateFailed[lang]);
+      setFormError(PRODUCT_FORM_T.uploadCut[lang]);
       return;
     }
     const ok = await onSave({
@@ -3359,7 +3362,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
         {formError && <p className="text-xs mb-3" style={{ color: "#E07A7A" }}>{formError}</p>}
         <div className="flex gap-3">
           <button onClick={submit} disabled={saving} className="flex-1 py-3 rounded-lg text-sm tracking-widest uppercase dr-btn-gold" style={{ opacity: saving ? 0.6 : 1, cursor: saving ? "not-allowed" : "pointer" }}>
-            {saving ? T.uploadingImages[lang] : T.saveChanges[lang]}
+            {saving ? T.uploadingImages[lang] + progress : T.saveChanges[lang]}
           </button>
           <button onClick={onCancel} className="px-6 py-3 rounded-lg text-sm border" style={{ borderColor: THEME.surfaceLine, color: THEME.ivoryDim }}>{T.confirmCancel[lang]}</button>
         </div>
@@ -4748,14 +4751,16 @@ function readProductImagePair(file, thumbMaxDim = 480, fullMaxDim = 2000) {
       img.onload = () => {
         let full = raw;
         const fullScale = Math.min(1, fullMaxDim / Math.max(img.width, img.height));
-        if (fullScale < 1) {
-          const fw = Math.round(img.width * fullScale);
-          const fh = Math.round(img.height * fullScale);
+        if (fullScale < 1 || raw.length > 550000) { // كبيرة بالأبعاد أو بالحجم (نحو 400 كيلوبايت)
           const fullCanvas = document.createElement("canvas");
-          fullCanvas.width = fw;
-          fullCanvas.height = fh;
-          fullCanvas.getContext("2d").drawImage(img, 0, 0, fw, fh);
-          full = fullCanvas.toDataURL("image/jpeg", 0.92);
+          fullCanvas.width = Math.round(img.width * fullScale);
+          fullCanvas.height = Math.round(img.height * fullScale);
+          const ctx = fullCanvas.getContext("2d");
+          ctx.fillStyle = "#FFFFFF"; // صورة PNG بخلفية شفافة تصير سوداء عند الحفظ JPEG
+          ctx.fillRect(0, 0, fullCanvas.width, fullCanvas.height);
+          ctx.drawImage(img, 0, 0, fullCanvas.width, fullCanvas.height);
+          const small = fullCanvas.toDataURL("image/jpeg", 0.88);
+          if (fullScale < 1 || small.length < raw.length) full = small;
         }
 
         const thumbScale = Math.min(1, thumbMaxDim / Math.max(img.width, img.height));
@@ -4766,10 +4771,9 @@ function readProductImagePair(file, thumbMaxDim = 480, fullMaxDim = 2000) {
         thumbCanvas.height = th;
         thumbCanvas.getContext("2d").drawImage(img, 0, 0, tw, th);
 
-        // "original" هو الملف الخام كما ورفعه المشرف بدون أي تصغير أو ضغط إطلاقًا — يُخزَّن
-        // بـ Storage كطبقة أرشيفية بأعلى جودة ممكنة، ما تستخدمه أي صفحة تواجه الزبون (راجع
-        // uploadProductAsset تحت)، فما إله أي تكلفة على سرعة التصفح العادي
-        resolve({ full, thumbnail: thumbCanvas.toDataURL("image/jpeg", 0.82), original: raw });
+        // لا نرفع ملف الكاميرا الخام: كان نحو 85% من حجم كل رفعة (قرابة 2 ميغا للصورة) ويوقف الحفظ دقائق على إنترنت
+        // الهاتف، ولا يراه الزبون. original تبقى فارغة، وعند تعديل صورة تُنقل نسختها الكاملة إليها (applyPhoto)
+        resolve({ full, thumbnail: thumbCanvas.toDataURL("image/jpeg", 0.82), original: null });
       };
       img.src = raw;
     };
@@ -4781,16 +4785,47 @@ function readProductImagePair(file, thumbMaxDim = 480, fullMaxDim = 2000) {
 // كما هي لو كانت أصلًا رابط Storage (يعني صورة موجودة من قبل ما تغيّرت بهالحفظة — لا داعي لإعادة
 // رفعها). productId لازم يكون معروف مسبقًا (الصنف الجديد ياخذ id فور توليده بدالة submit، قبل
 // أي رفع) — راجع خطة الانتقال من base64 داخل قاعدة البيانات إلى Storage حقيقي + CDN
+// على إنترنت ضعيف: ملفان معًا فقط، وكل ملف يُعاد حتى ثلاث مرات، وما نجح لا يُرفع ثانية إن أُعيد الحفظ
+const uploadedAssets = new Map(); // مجلد المنتج + النوع + محتوى الصورة ← رابطها
+const uploadQueue = { free: 2, waiting: [], total: 0, done: 0, listeners: new Set() };
+const uploadTick = () => uploadQueue.listeners.forEach((fn) => fn({ total: uploadQueue.total, done: uploadQueue.done }));
 async function uploadProductAsset(productId, dataUrl, kind, index) {
   if (!dataUrl || !dataUrl.startsWith("data:")) return dataUrl;
-  const blob = await (await fetch(dataUrl)).blob();
-  const path = `${productId}/${kind}-${index}-${Date.now()}.jpg`;
-  const { error } = await supabase.storage.from("product-images").upload(path, blob, {
-    contentType: "image/jpeg",
-    cacheControl: "31536000",
-  });
-  if (error) throw error;
-  return supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+  const key = `${productId}|${kind.split("-")[0]}|${dataUrl}`;
+  if (uploadedAssets.has(key)) return uploadedAssets.get(key);
+  uploadQueue.total++; uploadTick();
+  if (uploadQueue.free > 0) uploadQueue.free--;
+  else await new Promise((go) => uploadQueue.waiting.push(go));
+  try {
+    const blob = await (await fetch(dataUrl)).blob();
+    for (let attempt = 1; ; attempt++) {
+      const path = `${productId}/${kind}-${index}-${Date.now()}.jpg`;
+      let timer;
+      const { error } = await Promise.race([
+        supabase.storage.from("product-images").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" }),
+        new Promise((resolve) => { timer = setTimeout(() => resolve({ error: new Error("upload timeout") }), 90000); }),
+      ]).catch((error) => ({ error }));
+      clearTimeout(timer);
+      if (!error) {
+        const url = supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+        uploadedAssets.set(key, url);
+        return url;
+      }
+      if (attempt === 3) throw error;
+      await new Promise((go) => setTimeout(go, attempt * 1500));
+    }
+  } finally {
+    uploadQueue.done++;
+    const next = uploadQueue.waiting.shift();
+    if (next) next(); else uploadQueue.free++;
+    if (uploadQueue.done === uploadQueue.total) uploadQueue.done = uploadQueue.total = 0;
+    uploadTick();
+  }
+}
+function useUploadProgress() {
+  const [p, setP] = useState({ total: 0, done: 0 });
+  useEffect(() => { uploadQueue.listeners.add(setP); return () => { uploadQueue.listeners.delete(setP); }; }, []);
+  return p.total ? ` ${p.done}/${p.total}` : "";
 }
 
 // يرفع مصفوفة كاملة (images أو thumbnails أو originals) بالتوازي — الترتيب مضمون لأن كل نتيجة
@@ -4828,6 +4863,7 @@ function storagePathFromUrl(url) {
 async function removeProductAssets(urls) {
   const paths = (urls || []).map(storagePathFromUrl).filter(Boolean);
   if (paths.length === 0) return;
+  uploadedAssets.forEach((url, key) => { if (urls.includes(url)) uploadedAssets.delete(key); });
   await supabase.storage.from("product-images").remove(paths);
 }
 
