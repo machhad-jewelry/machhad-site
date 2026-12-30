@@ -1,10 +1,9 @@
 -- أصناف "على الطلب": تُصنع عند الطلب، فلا كمية لها ولا قيمة بالجردة. إضافة فقط، وآمن لإعادة التشغيل.
 --   • made_to_order = true: الكمية ثابتة على 999 تضبطها القاعدة نفسها، فلا تنفد من البيع ولا تغيّرها شاشة قديمة. 999 ليست كمية حقيقية ولا تُعرض
 --   • الجردة تستثني هذه الأصناف كليًا (الكمية والقيمة). الكلفة تبقى محفوظة لحساب ربح كل طلب
---   • لا يجتمع مع خيارات المنتج (has_variants): لكل خيار مخزونه الفعلي
+--   • مع خيارات المنتج (has_variants): انظر part32
 alter table public.products add column if not exists made_to_order boolean not null default false;
 alter table public.products drop constraint if exists products_made_to_order_simple;
-alter table public.products add constraint products_made_to_order_simple check (not (made_to_order and has_variants));
 
 create or replace function public.made_to_order_stock() returns trigger as $$
 begin

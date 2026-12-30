@@ -111,14 +111,14 @@ export function TypeSwitch({ lang, on, onChange, title = L.type, off = L.simple,
 }
 
 export function VariantEditor({ lang, form, setForm, products, productId, readPhotos, basePrice, weightSale }) {
-  const options = form.variantOptions, rows = form.variants;
+  const options = form.variantOptions, rows = form.variants, onDemand = !!form.madeToOrder; // على الطلب: لا مخزون
   const [draft, setDraft] = useState({});
   const [prefix, setPrefix] = useState(() => rows[0]?.sku?.split("-")[0] || "");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState(null);
   const [delId, setDelId] = useState(null);
   const [marked, setMarked] = useState(() => new Set());
-  const [bulk, setBulk] = useState({ op: "setStock", v: "" });
+  const [bulk, setBulk] = useState({ op: form.madeToOrder ? "setWeight" : "setStock", v: "" });
   const [custom, setCustom] = useState(null);
   const others = useMemo(() => codesOf(products, productId), [products, productId]);
 
@@ -221,14 +221,14 @@ export function VariantEditor({ lang, form, setForm, products, productId, readPh
 
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
           <p className="text-sm font-semibold" style={{ color: THEME.ivory }}>{L.list[lang]} ({rows.length})</p>
-          <p className="text-sm" style={{ color: THEME.ivory }}>{L.total[lang]}: <b>{total}</b>{live !== total && <> · {L.activeTotal[lang]}: <b>{live}</b></>}</p>
+          {!onDemand && <p className="text-sm" style={{ color: THEME.ivory }}>{L.total[lang]}: <b>{total}</b>{live !== total && <> · {L.activeTotal[lang]}: <b>{live}</b></>}</p>}
         </div>
         {rows.length === 0 ? <p className="text-sm py-4" style={{ color: THEME.ivoryDim }}>{L.empty[lang]}</p> : <>
           <label className="relative block mb-3"><Search size={15} className="absolute top-1/2 -translate-y-1/2 start-3" color={THEME.ivoryDim} />{box({ type: "search", dir: "auto", value: query, onChange: (e) => setQuery(e.target.value), placeholder: L.search[lang], "aria-label": L.search[lang], className: "ps-9" })}</label>
           <div className="flex flex-wrap items-center gap-2 mb-3 p-3 rounded-lg" style={{ background: THEME.bgSoft }}>
             <label className="text-sm inline-flex items-center gap-2" style={{ color: THEME.ivory }}><input type="checkbox" checked={shown.length > 0 && shown.every((v) => marked.has(v.id))} onChange={(e) => setMarked((m) => { const n = new Set(m); shown.forEach((v) => (e.target.checked ? n.add(v.id) : n.delete(v.id))); return n; })} /> {L.all[lang]}</label>
             <span className="text-xs" style={{ color: THEME.ivoryDim }}>{L.chosen[lang]}: {picked.length}</span>
-            <select value={bulk.op} aria-label={L.bulk[lang]} onChange={(e) => setBulk({ op: e.target.value, v: "" })} className="px-2 py-2 rounded-lg text-sm" style={{ ...input, background: THEME.surface }}>{["setStock", "addStock", "setPrice", "useParent", "setWeight", "enable", "disable"].map((k) => <option key={k} value={k}>{L[k][lang]}</option>)}</select>
+            <select value={bulk.op} aria-label={L.bulk[lang]} onChange={(e) => setBulk({ op: e.target.value, v: "" })} className="px-2 py-2 rounded-lg text-sm" style={{ ...input, background: THEME.surface }}>{["setStock", "addStock", "setPrice", "useParent", "setWeight", "enable", "disable"].filter((k) => !onDemand || !/Stock/.test(k)).map((k) => <option key={k} value={k}>{L[k][lang]}</option>)}</select>
             {needsValue && <input inputMode="decimal" dir="ltr" value={bulk.v} aria-label={L[bulk.op][lang]} onChange={(e) => setBulk({ ...bulk, v: latinDigits(e.target.value) })} className="w-20 px-2 py-2 rounded-lg text-sm" style={{ ...input, background: THEME.surface }} />}
             <button type="button" disabled={!bulkOk} onClick={applyBulk} className={btn} style={{ ...line, background: THEME.surface }}>{L.apply[lang]}</button>
           </div>
@@ -244,9 +244,9 @@ export function VariantEditor({ lang, form, setForm, products, productId, readPh
                     <button type="button" className="flex-1 min-w-[120px] text-start" onClick={() => setOpenId(isOpen ? null : v.id)}>
                       <b className="text-sm block" style={{ color: THEME.ivory }}>{name}</b>
                       <span className="text-xs block" style={{ color: THEME.ivoryDim }}><bdi>{v.sku || "—"}</bdi></span>
-                      {!v.active ? <span className="text-xs" style={{ color: "#A3271F" }}>{L.off[lang]}</span> : !(Number(v.stock) > 0) && <span className="text-xs" style={{ color: "#A3271F" }}>{L.out[lang]}</span>}
+                      {!v.active ? <span className="text-xs" style={{ color: "#A3271F" }}>{L.off[lang]}</span> : !onDemand && !(Number(v.stock) > 0) && <span className="text-xs" style={{ color: "#A3271F" }}>{L.out[lang]}</span>}
                     </button>
-                    <label className="text-xs" style={{ color: THEME.ivoryDim }}>{L.stock[lang]}<input inputMode="numeric" dir="ltr" value={v.stock} onChange={(e) => patch(v.id, { stock: latinDigits(e.target.value) })} className="block w-16 mt-0.5 px-2 py-1.5 rounded-lg text-sm" style={input} /></label>
+                    {!onDemand && <label className="text-xs" style={{ color: THEME.ivoryDim }}>{L.stock[lang]}<input inputMode="numeric" dir="ltr" value={v.stock} onChange={(e) => patch(v.id, { stock: latinDigits(e.target.value) })} className="block w-16 mt-0.5 px-2 py-1.5 rounded-lg text-sm" style={input} /></label>}
                     <label className="text-xs" style={{ color: THEME.ivoryDim }}>{L.price[lang]}<input inputMode="decimal" dir="ltr" value={v.price} placeholder={basePrice > 0 ? String(basePrice) : ""} onChange={(e) => patch(v.id, { price: latinDigits(e.target.value) })} className="block w-20 mt-0.5 px-2 py-1.5 rounded-lg text-sm" style={input} /></label>
                     <span className="inline-flex gap-1">
                       <button type="button" className={icon} style={line} disabled={i === 0 || !!needle} onClick={() => move(v.id, -1)} aria-label={`${L.up[lang]} ${name}`} title={L.up[lang]}><ArrowUp size={15} /></button>

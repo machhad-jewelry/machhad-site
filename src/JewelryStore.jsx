@@ -260,7 +260,7 @@ function productAppToRow(p) {
     original_price: p.originalPrice || null,
     cost: p.cost || 0,
     wholesale_price: p.wholesalePrice || null,
-    stock: p.madeToOrder && !p.hasVariants ? MADE_TO_ORDER_STOCK : p.stock || 0,
+    stock: p.madeToOrder ? MADE_TO_ORDER_STOCK : p.stock || 0,
     sizes: p.sizes || [],
     images: p.images || [],
     thumbnails: p.thumbnails || [],
@@ -278,7 +278,7 @@ function productAppToRow(p) {
     bead_size: p.beadSize || null,
     featured: !!p.featured,
     ...(p.hasVariants === undefined ? {} : { has_variants: !!p.hasVariants, variant_options: p.hasVariants ? p.variantOptions || [] : [] }),
-    ...(p.madeToOrder === undefined ? {} : { made_to_order: !!p.madeToOrder && !p.hasVariants }),
+    ...(p.madeToOrder === undefined ? {} : { made_to_order: !!p.madeToOrder }),
     ...(p.aiEdited === undefined ? {} : { ai_edited: !!p.aiEdited }),
   };
 }
@@ -1117,7 +1117,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       price: isWeightSale ? weightPricePreview : Number(form.price) || 0,
       originalPrice: Number(form.originalPrice) || 0,
       cost: Number(form.cost) || 0,
-      stock: form.madeToOrder && !form.hasVariants ? MADE_TO_ORDER_STOCK : Number(form.stock) || 0,
+      stock: form.madeToOrder ? MADE_TO_ORDER_STOCK : Number(form.stock) || 0,
       sizes: form.sizesText.split(",").map((s) => s.trim()).filter(Boolean),
       countries: form.countries,
       rep: form.rep.trim(),
@@ -1131,7 +1131,8 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       beadCount: selectedCategory?.requiresBeadCount && form.beadCount ? Number(form.beadCount) : null,
       beadSize: selectedCategory?.requiresBeadSize ? form.beadSize.trim() || null : null,
       featured: form.featured,
-      ...(form.hasVariants ? { hasVariants: true, variantOptions: form.variantOptions } : form.madeToOrder ? { madeToOrder: true } : {}),
+      ...(form.hasVariants ? { hasVariants: true, variantOptions: form.variantOptions } : {}),
+      ...(form.madeToOrder ? { madeToOrder: true } : {}),
     }, variantRows);
     setSaving(false);
     if (ok !== true) {
@@ -1200,7 +1201,7 @@ function AdminAddProduct({ lang, onSave, reps, products, categories, metalGramPr
       </div>
 
       {canVary && <TypeSwitch lang={lang} on={form.hasVariants} onChange={(on) => setForm((f) => ({ ...f, hasVariants: on, variantOptions: on && !f.variantOptions.length ? [NAME_OPTION] : f.variantOptions }))} />}
-      {canVary && !form.hasVariants && <TypeSwitch lang={lang} on={form.madeToOrder} onChange={(on) => setForm((f) => ({ ...f, madeToOrder: on }))} title={PRODUCT_FORM_T.supply} off={PRODUCT_FORM_T.supplyStock} yes={PRODUCT_FORM_T.supplyOrder} hint={form.madeToOrder ? PRODUCT_FORM_T.supplyHint : undefined} />}
+      {canVary && <TypeSwitch lang={lang} on={form.madeToOrder} onChange={(on) => setForm((f) => ({ ...f, madeToOrder: on }))} title={PRODUCT_FORM_T.supply} off={PRODUCT_FORM_T.supplyStock} yes={PRODUCT_FORM_T.supplyOrder} hint={form.madeToOrder ? PRODUCT_FORM_T.supplyHint : undefined} />}
 
       {/* Product images */}
       <div className="mb-5">
@@ -2934,7 +2935,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
     hasVariants: !!product.hasVariants,
     madeToOrder: !!product.madeToOrder,
     variantOptions: product.variantOptions || [],
-    variants: (product.allVariants || []).map(toForm),
+    variants: (product.allVariants || []).map((v) => (product.madeToOrder ? { ...toForm(v), stock: "0", stockBase: undefined } : toForm(v))), // كمية "على الطلب" رقم داخلي
   });
 
   // قواعد التصنيف المختار — نفس منطق نموذج إضافة المنتج، بس هون لا نلقّن طريقة البيع عند التحميل
@@ -3097,7 +3098,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
       price: isWeightSale ? weightPricePreview : Number(form.price) || 0,
       originalPrice: Number(form.originalPrice) || 0,
       cost: Number(form.cost) || 0,
-      stock: form.madeToOrder && !form.hasVariants ? MADE_TO_ORDER_STOCK : Number(form.stock) || 0,
+      stock: form.madeToOrder ? MADE_TO_ORDER_STOCK : Number(form.stock) || 0,
       sizes: form.sizesText.split(",").map((s) => s.trim()).filter(Boolean),
       countries: form.countries,
       rep: form.rep.trim(),
@@ -3150,7 +3151,7 @@ function AdminEditProduct({ lang, product, products, onSave, onCancel, reps, cat
         </div>
 
         {product.hasVariants !== undefined && <TypeSwitch lang={lang} on={form.hasVariants} onChange={(on) => setForm((f) => ({ ...f, hasVariants: on, variantOptions: on && !f.variantOptions.length ? [NAME_OPTION] : f.variantOptions }))} />}
-        {product.madeToOrder !== undefined && !form.hasVariants && <TypeSwitch lang={lang} on={form.madeToOrder} onChange={(on) => setForm((f) => ({ ...f, madeToOrder: on }))} title={PRODUCT_FORM_T.supply} off={PRODUCT_FORM_T.supplyStock} yes={PRODUCT_FORM_T.supplyOrder} hint={form.madeToOrder ? PRODUCT_FORM_T.supplyHint : undefined} />}
+        {product.madeToOrder !== undefined && <TypeSwitch lang={lang} on={form.madeToOrder} onChange={(on) => setForm((f) => ({ ...f, madeToOrder: on }))} title={PRODUCT_FORM_T.supply} off={PRODUCT_FORM_T.supplyStock} yes={PRODUCT_FORM_T.supplyOrder} hint={form.madeToOrder ? PRODUCT_FORM_T.supplyHint : undefined} />}
 
         <div className="mb-5">
           <label className="text-xs block mb-2" style={{ color: THEME.ivoryDim }}>{T.productImages[lang]}</label>
@@ -3508,7 +3509,7 @@ function AdminManageProducts({ lang, products, fmtPrice, onDelete, onToggleHide,
                 <p className="text-xs mt-0.5" style={{ color: THEME.ivory }}>{PRODUCT_FORM_T.repIs[lang]}: <b>{p.rep || T.noRep[lang]}</b></p>
                 {stats && <p className="text-xs mt-0.5" style={{ color: THEME.ivory }}>{K.likes[lang]}: <b>{statOf(stats, p.id).likes}</b> · {K.visitorsShort[lang]}: <b>{statOf(stats, p.id).visitors}</b></p>}
                 {p.aiEdited !== undefined && <p className="text-xs mt-0.5" style={{ color: p.aiEdited ? "#256B45" : "#A3271F" }}>{(p.aiEdited ? PRODUCT_FORM_T.aiYes : PRODUCT_FORM_T.aiNo)[lang]}</p>}
-                {p.hasVariants && <p className="text-xs mt-0.5" style={{ color: THEME.ivory }}>{V.options[lang]}: <b>{p.allVariants.length}</b> · {PRODUCT_FORM_T.allStock[lang]}: <b>{p.allVariants.reduce((n, v) => n + v.stock, 0)}</b></p>}
+                {p.hasVariants && <p className="text-xs mt-0.5" style={{ color: THEME.ivory }}>{V.options[lang]}: <b>{p.allVariants.length}</b>{!p.madeToOrder && <> · {PRODUCT_FORM_T.allStock[lang]}: <b>{p.allVariants.reduce((n, v) => n + v.stock, 0)}</b></>}</p>}
                 {p.madeToOrder && <p className="text-xs mt-0.5" style={{ color: "#7A5A12" }}><b>{PRODUCT_FORM_T.supplyOrder[lang]}</b> · {PRODUCT_FORM_T.notCounted[lang]}</p>}
                 {p.barcode && <p className="text-[10px] mt-0.5" style={{ color: THEME.ivoryDim, opacity: 0.7 }}>{T.barcodeLabel[lang]}: {p.barcode}</p>}
                 {p.hidden && <p className="text-[10px] mt-0.5" style={{ color: THEME.garnet }}>{T.hiddenBadge[lang]}</p>}
