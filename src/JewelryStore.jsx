@@ -5889,11 +5889,11 @@ export default function JewelryStore({ admin, onSignOut }) {
     }
   }, [cart, selectedCartKeys.join(","), orderCountryOptions.map((c) => c.id).join(",")]);
 
-  const fmtPrice = (usd) => {
+  const fmtPrice = (usd, exact) => {
     const cur = CURRENCIES.find((c) => c.id === currency) || CURRENCIES[0];
     const rate = rates[cur.id] ?? 1;
     // أسعار الجملة تُضرب بالكميات: التاجر ولوحة الإدارة يريان السنتات بالدولار بدل التقريب
-    const cents = (IS_ADMIN_DOMAIN || wholesale.member) && cur.id === "USD" ? 100 : 1;
+    const cents = (exact || IS_ADMIN_DOMAIN || wholesale.member) && cur.id === "USD" ? 100 : 1;
     const val = Math.round(usd * rate * cents) / cents;
     return `${val.toLocaleString(localeFor(lang))} ${cur.symbol}`;
   };
@@ -6336,10 +6336,10 @@ export default function JewelryStore({ admin, onSignOut }) {
         return (
           <ProductPage key={selected.id} p={selected} active={activeVariant} onVariant={nav.pickVariant} onDesign={designFrom} ctx={ctx} category={categories.find((c) => c.id === selected.cat)} related={related} mayLike={mayLike}
             reviewsNode={renderReviews()} pages={storefront.pages} whatsapp={whatsapp}
-            weightNode={shown.saleMethod === "weight" && shown.weightGrams > 0 ? (
+            weightNode={shown.saleMethod === "weight" && shown.weightGrams > 0 && (activeVariant || !selected.priceFrom) ? ( // قبل اختيار الوزن لا معنى للحسبة
               <div className="mh-weight">
                 <div><span>{T.weightGramsLabel[lang]}</span><span>{shown.weightGrams}{T.gramLabelShort[lang]}</span></div>
-                <div><span>{T.perGramLabel[lang]}</span><span>{fmtPrice(metalGramRateFor(shown, metalGramPrices) || 0)}</span></div>
+                <div><span>{T.perGramLabel[lang]}</span><span>{fmtPrice(metalGramRateFor(shown, metalGramPrices) || 0, true)}</span></div>
                 <div><b>{T.weightTotalLabel[lang]}</b><b>{fmtPrice(shown.retailPrice || shown.price)}</b></div>
               </div>
             ) : null}

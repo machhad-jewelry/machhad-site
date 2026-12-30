@@ -7,6 +7,7 @@ import { Gemstone } from "./visual";
 import { THEME } from "./theme";
 import { S } from "./text";
 import { sized } from "./img";
+import { V } from "./variants";
 
 const FADE_MS = 1600;
 const MIN_WIDTH = 800; // صورة أضيق من ذلك تظهر ضبابية بهذا الحجم
@@ -139,7 +140,7 @@ export function HeroRotator({ products, pinned, seconds, categories, lang, fmtPr
         <button className="mh-hero-tag" onClick={() => onOpen(product)}>
           <span key={activeSeq}>
             <small>{cat}</small><b>{product.name[lang]}</b>
-            <em>{fmtPrice(product.price)}<span>{S.see[lang]} <Arrow size={15} /></span></em>
+            <em>{product.priceFrom ? `${V.from[lang]} ` : ""}{fmtPrice(product.price)}<span>{S.see[lang]} <Arrow size={15} /></span></em>
           </span>
         </button>
       )}
